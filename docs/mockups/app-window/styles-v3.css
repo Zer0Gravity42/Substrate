@@ -1,0 +1,448 @@
+/* Substrate app window, layout A v3: one full-screen Reading page. Used by layout-a-single-v3.html only.
+   Sized in rem, and the rem follows the window: 1 rem = 1.95 % of the height (or 1.1 % of the width, if
+   that is smaller). So the page keeps the same shape at 1920 x 1080 (1 rem = 21 px) and 1280 x 720
+   (1 rem = 14 px) and never scrolls; the type grows with the window instead of leaving it empty.
+   Flat panels: no glow, no text shadow, no drop shadow, no pulsing, no gradient on any data.
+   The ONLY gradients are the optional starfield (.sky), and no text ever sits on it. */
+
+:root {
+  --page:   #121212;  /* base */
+  --panel:  #1A1B1F;  /* every piece of text sits on this, the title bar, or the mock bar */
+  --field:  #232429;
+  --title:  #0E0E10;
+  --line:   #34373F;
+  --rule:   #26282E;  /* row separators */
+  --text:   #E4E6EB;  /* 13.8:1 on panel */
+  --muted:  #9EA4B4;  /* 6.9:1 panel, 6.3:1 hit row */
+  --sample: #9EA4B4;  /* the dotted box and the word SAMPLE carry the meaning, not a dim colour */
+  --gold:   #FBC02D;  /* the single accent: quality hit and the active tab, nothing else */
+  --ongold: #1B1406;  /* text on solid gold: 11:1 */
+  --good:   #5FC08C;  /* CAN BREAK, 7.6:1 panel */
+  --bad:    #EC7C87;  /* CANNOT BREAK, 6.4:1 panel */
+  --unsure: #8EC5E8;  /* reader unsure: cool blue, dashed, never filled, 9.3:1 panel */
+  --tagline:#80869A;  /* tag and chip borders, 4.7:1 panel (non-text minimum is 3:1) */
+  --hitrow: #26231A;  /* flat tint under a quality-hit row */
+  --mono: "Roboto Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --gap: .75rem;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  font-size: clamp(12px, min(1.95vh, 1.1vw), 28px);
+  height: 100%;
+}
+body {
+  margin: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  color: var(--text);
+  font: 400 1rem/1.35 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Which state is shown: elements marked .s plus state names appear only in those states. */
+body[data-state="can"]     .s:not(.can),
+body[data-state="cannot"]  .s:not(.cannot),
+body[data-state="waiting"] .s:not(.waiting),
+body[data-state="unsure"]  .s:not(.unsure),
+body[data-state="quality"] .s:not(.quality) { display: none !important; }
+
+/* ------------------------------------------------------------ mock-up chrome (not part of the app) */
+
+.mock {
+  flex: none;
+  height: 2.3rem;
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  padding: 0 .8rem;
+  background: #0A0A0B;
+  border-bottom: 1px dashed var(--line);
+  font-size: .86rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.mock .mtitle { color: var(--text); font-weight: 700; }
+.mock nav { display: flex; gap: .4rem; }
+.mock nav a {
+  color: var(--muted);
+  text-decoration: none;
+  padding: .15rem .6rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.mock nav a:hover { color: var(--text); }
+.mock nav a.on { color: var(--text); border-color: var(--text); }
+.mock .legend { margin-left: auto; display: flex; align-items: center; gap: .4rem; }
+
+/* ------------------------------------------------------------ the app window (fills the screen) */
+
+.app {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------ starfield (owner-approved exception)
+   A black-to-navy sky with two layers of tiny dots. Tile heights all divide 600 px, so moving a layer
+   600 px loops with no seam. Brightest star #55585F: dimmer than any text, and only seen in the gaps
+   between panels. On/off: the "Stars" switch in the title bar, CSS only (:has, Chromium 105+).
+   Two copies of the switch, one per motion preference, so each starts right with no script:
+   normal = on and drifting; reduced motion = off, and if turned on the stars stay still. */
+
+.sky {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  display: none;
+  background: linear-gradient(180deg, #060709 0%, #080B14 55%, #0C1428 100%);
+}
+.stars {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -600px;
+  height: calc(100% + 600px);
+  will-change: transform;
+}
+.stars.near {
+  background-image:
+    radial-gradient(circle at 23px 41px,  #55585F 0 1px,   transparent 1.5px),
+    radial-gradient(circle at 131px 17px, #4A4D55 0 .9px,  transparent 1.4px),
+    radial-gradient(circle at 170px 131px,#55585F 0 .9px,  transparent 1.4px),
+    radial-gradient(circle at 61px 97px,  #43464E 0 .8px,  transparent 1.3px);
+  background-size: 211px 200px, 173px 150px, 263px 300px, 197px 120px;
+  animation: drift 240s linear infinite;
+}
+.stars.far {
+  background-image:
+    radial-gradient(circle at 9px 63px,   #33363D 0 .7px,  transparent 1.2px),
+    radial-gradient(circle at 87px 12px,  #2E3138 0 .6px,  transparent 1.1px),
+    radial-gradient(circle at 40px 30px,  #383B44 0 .7px,  transparent 1.2px);
+  background-size: 61px 100px, 127px 75px, 89px 60px;
+  animation: drift 480s linear infinite;
+}
+@keyframes drift {
+  from { transform: translateY(0); }
+  to   { transform: translateY(600px); }
+}
+
+.sw { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+.sw input { margin: 0; width: .9rem; height: .9rem; accent-color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .sw-rm { display: none; }
+  .app:has(#stars:checked) .sky { display: block; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw-np { display: none; }
+  .app:has(#stars-rm:checked) .sky { display: block; }
+  .sky .stars { animation: none; }
+}
+
+/* ------------------------------------------------------------ title bar */
+
+.titlebar {
+  flex: none;
+  height: 2.7rem;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 0 .9rem;
+  background: var(--title);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .95rem;
+  white-space: nowrap;
+}
+.brand { font-weight: 700; font-size: 1.05rem; color: var(--text); letter-spacing: .08em; }
+.tabs { display: flex; gap: 1.1rem; height: 100%; }
+.tabs span { display: flex; align-items: center; border-bottom: 2px solid transparent; padding-top: 2px; }
+.tabs .on { color: var(--text); border-bottom-color: var(--gold); }
+.grow { flex: 1; }
+
+.status { display: flex; align-items: center; gap: .55rem; }
+.status .what { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+.status.unsure .what { color: var(--unsure); }
+.status .when { color: var(--muted); }
+
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; flex: none; }
+.dot.ok { background: var(--good); }
+/* unsure: a hollow dashed ring, so shape and colour both differ from the filled green dot */
+.dot.unsure { width: .85rem; height: .85rem; background: transparent; border: 2px dashed var(--unsure); }
+
+.chip {
+  font-size: .86rem;
+  color: var(--muted);
+  border: 1px solid var(--tagline);
+  border-radius: 3px;
+  padding: 0 .45rem;
+  line-height: 1.35rem;
+}
+
+/* ------------------------------------------------------------ the Reading page grid
+   Row 1: the verdict band, full width. Row 2: rock (left) and loadout + recent rocks (right).
+   Row 3: reader health, one line. Every box has a fixed place; only its contents change. */
+
+.reading {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  grid-template-rows: 9rem minmax(0, 1fr) 2.7rem;
+  gap: var(--gap);
+  padding: .8rem;
+}
+.band  { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 25rem; gap: var(--gap); min-height: 0; }
+.left  { display: grid; grid-template-rows: 6rem minmax(0, 1fr); gap: var(--gap); min-height: 0; }
+.right { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--gap); min-height: 0; }
+.health { grid-column: 1 / -1; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: .7rem 1rem;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.h {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  height: 1.5rem;
+  margin: 0 0 .45rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.h .right-note { margin-left: auto; font-size: .9rem; font-weight: 400; color: var(--muted); }
+.h .right-note b { color: var(--text); font-weight: 700; }
+.muted { color: var(--muted); }
+
+/* ------------------------------------------------------------ 1. verdict: first and largest
+   The word, then the power as the second half of the same sentence. */
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 1.3rem;
+  padding: .25rem 1.3rem;
+  border-left-width: .45rem;
+}
+.v-ico {
+  flex: none;
+  width: 5.2rem;
+  height: 5.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 3.3rem/1 "Segoe UI Symbol", "Segoe UI", sans-serif;
+  border-radius: .3rem;
+}
+.v-text { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.v-word { font-size: 4rem; line-height: 1.05; font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
+.v-need { font-size: 1.8rem; line-height: 1.25; font-weight: 700; display: flex; align-items: center; gap: .7rem; white-space: nowrap; }
+.v-src  { font-size: .95rem; color: var(--muted); display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
+
+.verdict.can     { border-left-color: var(--good); }
+.verdict.can     .v-word { color: var(--good); }
+.verdict.can     .v-ico  { background: var(--good); color: #0F1A14; }
+
+.verdict.cannot  { border-left-color: var(--bad); }
+.verdict.cannot  .v-word { color: var(--bad); }
+.verdict.cannot  .v-ico  { background: var(--bad); color: #1F0A0D; }
+
+/* unsure: cool blue, dashed all round, hollow "?" icon. Never amber, never filled. */
+.verdict.unknown { border: 1px dashed var(--unsure); border-left: .45rem dashed var(--unsure); }
+.verdict.unknown .v-word { color: var(--unsure); }
+.verdict.unknown .v-ico  { border: 3px dashed var(--unsure); color: var(--unsure); border-radius: 50%; font-family: var(--mono); }
+
+.verdict.none    { border-left-color: var(--line); }
+.verdict.none    .v-word { color: var(--muted); }
+.verdict.none    .v-ico  { border: 2px solid var(--line); color: var(--muted); font-family: var(--mono); }
+
+/* quality slot: always beside the verdict, same size in every state. Solid gold only for a hit. */
+.qslot { display: flex; flex-direction: column; justify-content: center; gap: .25rem; padding: .6rem 1.1rem; }
+.qslot .q-k { font-size: .95rem; color: var(--muted); }
+.qslot .q-v { font-size: 1.35rem; font-weight: 700; color: var(--text); }
+.qslot .q-sub { font-size: .95rem; color: var(--muted); }
+.qslot.hit { background: var(--gold); border-color: var(--gold); color: var(--ongold); }
+.qslot.hit .q-word { font-size: 2rem; line-height: 1.1; font-weight: 700; }
+.qslot.hit .q-word::before { content: "\25C6\00A0"; }
+.qslot.hit .q-v, .qslot.hit .q-sub { color: var(--ongold); }
+
+/* ------------------------------------------------------------ 2. the rock's figures: all one size */
+
+.figs { display: grid; grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); gap: var(--gap); min-height: 0; }
+.fig { display: flex; flex-direction: column; justify-content: center; gap: .15rem; padding: .5rem 1rem; }
+.fig .k { font-size: .95rem; color: var(--muted); white-space: nowrap; }
+.fig .v { font-size: 2.1rem; line-height: 1.15; font-weight: 700; white-space: nowrap; }
+.fig .v.none { color: var(--muted); }
+.fig .v.held { font-size: 1.35rem; color: var(--muted); line-height: 1.75; }
+.unit { font-size: .95rem; color: var(--muted); font-weight: 400; margin-left: .35rem; }
+
+.unconfirmed {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--unsure);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.6;
+  border: 1px dashed var(--unsure);
+  border-radius: 3px;
+  padding: 0 .5rem;
+  white-space: nowrap;
+}
+.unconfirmed::before { content: "?"; }
+
+/* ------------------------------------------------------------ 3. composition and value */
+
+.comp { display: flex; flex-direction: column; }
+table { border-collapse: collapse; width: 100%; }
+th {
+  text-align: left;
+  font-size: .9rem;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 0 .9rem .35rem 0;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+td { padding: .4rem .9rem .4rem 0; border-bottom: 1px solid var(--rule); vertical-align: baseline; white-space: nowrap; }
+th:last-child, td:last-child { padding-right: 0; }
+td.num, th.num { text-align: right; }
+
+.ctable { font-size: 1.3rem; table-layout: fixed; }
+/* fixed columns, so Quality, SCU and Value sit at the same x for every rock */
+.ctable th:nth-child(1) { width: 12%; }
+.ctable th:nth-child(2) { width: 38%; }
+.ctable th:nth-child(3) { width: 14%; }
+.ctable th:nth-child(4) { width: 13%; }
+.ctable th:nth-child(5) { width: 23%; }
+.ctable td { padding-top: .5rem; padding-bottom: .5rem; }
+.ctable tr.inert td { color: var(--muted); }
+.ctable td .q { font-weight: 700; }
+.ctable tr.hit td { background: var(--hitrow); }
+.ctable td:first-child, .ctable th:first-child { border-left: 3px solid transparent; padding-left: .5rem; } /* same width as the gold edge, so a hit row moves nothing */
+.ctable tr.hit td:first-child { border-left-color: var(--gold); }
+.ctable tr.hit .q { color: var(--gold); }
+.ctable tr.total td { border-bottom: 0; border-top: 1px solid var(--line); font-weight: 700; padding-top: .55rem; }
+.ctable tr.total .sv { font-weight: 700; }
+.comp .foot { margin-top: auto; padding-top: .5rem; font-size: .9rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* waiting: far-scan pings in the composition box */
+.empty-line { font-size: 1.3rem; font-weight: 700; color: var(--muted); margin: .3rem 0 1rem; }
+.ptable { font-size: 1.15rem; }
+.ptable td.n { width: 7rem; }
+
+/* unsure: dashed blue note in place of the rows */
+.unsure-note {
+  border: 1px dashed var(--unsure);
+  border-radius: 4px;
+  padding: .8rem 1rem;
+  font-size: 1.15rem;
+  line-height: 1.45;
+  margin-top: .3rem;
+}
+.unsure-note b { color: var(--unsure); }
+.todo { margin-top: 1.1rem; font-size: 1.1rem; line-height: 1.5; }
+.todo .h { margin-bottom: .3rem; }
+.todo ol { margin: 0; padding-left: 1.6rem; }
+.todo li + li { margin-top: .35rem; }
+kbd { font: 700 .95rem/1.3 var(--mono); border: 1px solid var(--tagline); background: var(--field); padding: 0 .35rem; border-radius: 3px; white-space: nowrap; }
+.unsure-note .sub { font-size: .95rem; color: var(--muted); margin-top: .5rem; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+
+/* ------------------------------------------------------------ tags */
+
+.tag {
+  display: inline-block;
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  line-height: 1.25rem;
+  padding: 0 .35rem;
+  margin-left: .3rem;
+  border-radius: 2px;
+  border: 1px solid var(--tagline);
+  color: var(--text);
+  vertical-align: .15em;
+  white-space: nowrap;
+}
+/* quality: solid gold fill with a filled diamond. Unsure never uses a fill. */
+.tag.hit { color: var(--ongold); background: var(--gold); border-color: var(--gold); }
+.tag.hit::before { content: "\25C6\00A0"; }
+
+/* verdict chips in recent rocks: outline only, word carries the meaning */
+.vchip { font-size: .8rem; font-weight: 700; letter-spacing: .04em; padding: 0 .35rem; border: 1px solid; border-radius: 2px; line-height: 1.25rem; display: inline-block; }
+.vchip.can { color: var(--good); }
+.vchip.cannot { color: var(--bad); }
+
+/* ------------------------------------------------------------ 4. loadout, recent rocks */
+
+.ltable { font-size: 1rem; table-layout: fixed; }
+.ltable th:first-child { width: 22%; }
+.ltable th.num { width: 16%; }
+.ltable + .ltable { margin-top: .5rem; }
+.ltable td { padding-top: .22rem; padding-bottom: .22rem; }
+.ltable td.pw { font-weight: 700; }
+
+.rtable { font-size: 1rem; table-layout: fixed; }
+.rtable td:nth-child(1) { width: 22%; }
+.rtable td:nth-child(2) { width: 23%; }
+.rtable td:nth-child(3) { width: 21%; }
+.rtable td:nth-child(4) { width: 20%; }
+.rtable td:nth-child(5) { width: 14%; }
+.rtable td { padding-top: .25rem; padding-bottom: .25rem; }
+.rtable tr:last-child td { border-bottom: 0; }
+
+/* ------------------------------------------------------------ 5. reader health: one line */
+
+.health { display: flex; align-items: center; gap: 1.25rem; padding: 0 1rem; white-space: nowrap; font-size: .95rem; }
+.health .h { margin: 0; }
+.health .kv .k { color: var(--muted); margin-right: .45rem; }
+.health .kv b { font-weight: 700; }
+.health .kv b.flag-unsure { color: var(--unsure); }
+
+/* ------------------------------------------------------------ "sample": data the app does not have today
+   The word SAMPLE plus a dotted box. Sample values use --muted, never the accent, so a made-up number
+   never outshines a real one. */
+
+.smp {
+  display: inline-block;
+  font-size: .8rem;
+  font-weight: 700;
+  line-height: 1.2rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--sample);
+  border: 1px dotted var(--sample);
+  padding: 0 .3rem;
+  border-radius: 2px;
+  white-space: nowrap;
+  flex: none;
+  vertical-align: .15em;
+}
+/* inside a table whose header carries SAMPLE: muted only, no box on every cell */
+td .svc { color: var(--muted); }
+.sv {
+  color: var(--muted);
+  outline: 1px dotted var(--sample);
+  outline-offset: 2px;
+  border-radius: 2px;
+  padding: 0 .2rem;
+}

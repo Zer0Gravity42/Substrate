@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Substrate palettes</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px 32px 40px; background: #0A0A0B; color: #D6D8DE; font: 400 14px/1.4 Bahnschrift, "Segoe UI", system-ui, sans-serif; }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; color: #F0F0F0; }
+.lead { color: #8C8C95; margin: 0 0 22px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 22px; }
+.pcard { display: block; color: inherit; text-decoration: none; padding: 14px; border: 1px solid #26262C; border-radius: 6px; background: #101012; }
+.pcard:hover { border-color: #6A6A72; }
+.pname { font-size: 17px; font-weight: 600; color: #F0F0F0; margin-top: 12px; }
+.pname code { font: 12px Consolas, monospace; color: #9A9AA2; margin-left: 6px; }
+.pidea { color: #A6A6AE; margin-top: 4px; min-height: 58px; }
+.pres { margin-top: 8px; font-size: 12px; }
+.pres.ok { color: #8FD6A6; } .pres.bad { color: #FF8A8A; }
+.kstrip { display: flex; height: 18px; margin-top: 10px; border-radius: 3px; overflow: hidden; border: 1px solid #2A2A30; }
+.kstrip span { flex: 1; }
+.mini-win { height: 210px; display: grid; grid-template-columns: 40px 1fr; border: 1px solid; border-radius: 4px; overflow: hidden; font-size: 10px; }
+.m-rail { display: flex; flex-direction: column; align-items: center; border-right: 1px solid; padding-top: 10px; gap: 4px; }
+.m-logo { width: 20px; height: 20px; margin-bottom: 8px; } .m-logo svg { width: 20px; height: 20px; display: block; }
+.m-rb { width: 100%; height: 26px; display: flex; align-items: center; justify-content: center; }
+.m-rb i { width: 12px; height: 12px; border-radius: 2px; opacity: .9; }
+.m-main { padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.m-card { border: 1px solid; border-radius: 3px; padding: 7px 8px; min-width: 0; }
+.m-strip { display: flex; align-items: center; gap: 6px; }
+.m-strip i { width: 7px; height: 7px; border-radius: 50%; }
+.m-strip b { font-weight: 600; }
+.m-grid { flex: 1; display: grid; grid-template-columns: 1.2fr 1fr; gap: 6px; }
+.m-h { font-weight: 600; margin-bottom: 4px; }
+.m-big { font-size: 26px; font-weight: 600; line-height: 1.1; }
+.m-tag { display: inline-block; border: 1px solid; border-radius: 2px; padding: 0 4px; font-size: 9px; letter-spacing: .06em; margin: 4px 0 8px; }
+.m-bar { height: 4px; border-radius: 2px; overflow: hidden; } .m-bar i { display: block; width: 78%; height: 100%; }
+.m-dots { display: flex; gap: 5px; margin: 4px 0 8px; } .m-dots i { width: 11px; height: 11px; border-radius: 50%; }
+.m-q { font-weight: 700; font-size: 15px; } .m-q span { font-size: 8px; padding: 1px 3px; border-radius: 2px; vertical-align: 3px; }
+.m-btn { display: inline-block; margin-top: 8px; padding: 3px 8px; border-radius: 2px; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Substrate colour palettes</h1>
+<p class="lead">5 options. Each page shows the Scan page, the Ore Finder, the overlay and every token with its contrast. Click a palette to open it.</p>
+<div class="grid">
+  <a class="pcard" href="palette-1-lilac.html">
+    <div class="mini-win" style="background:#15161B;border-color:#343745">
+      <div class="m-rail" style="background:#101115;border-color:#343745">
+        <span class="m-logo" style="color:#ECECEC"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 3L16 2.5L18.91 5.41L2.89 7.82L3 7ZM20.22 6.72L22 8.5L21.95 9.36L2.29 12.31L2.69 9.35ZM21.59 15.41L21.5 17L15.5 21.5L6 21.5L4.03 18.05Z"/><path fill="#FBC02D" d="M21.86 10.87L21.68 13.9L3.24 16.66L2 14.5L2.09 13.84Z"/></svg></span>
+        <span class="m-rb"><i style="background:#9096A7"></i></span>
+        <span class="m-rb on" style="background:#262935;box-shadow:inset 2px 0 0 #FBC02D"><i style="background:#DCE0EA"></i></span>
+        <span class="m-rb"><i style="background:#9096A7"></i></span>
+        <span class="m-rb"><i style="background:#9096A7"></i></span>
+      </div>
+      <div class="m-main">
+        <div class="m-card m-strip" style="background:#1D1F26;border-color:#343745"><i style="background:#5FC08C"></i><b style="color:#DCE0EA">Reading well</b><span style="color:#9096A7">panel 14:02</span></div>
+        <div class="m-grid">
+          <div class="m-card" style="background:#1D1F26;border-color:#343745">
+            <div class="m-h" style="color:#A9A3F7">Scanned signature</div>
+            <div class="m-big" style="color:#DCE0EA">9,510</div>
+            <div class="m-tag" style="color:#F5973A;border-color:#F5973A">LEGENDARY</div>
+            <div class="m-bar" style="background:#23252E"><i style="background:#A9A3F7"></i></div>
+          </div>
+          <div class="m-card" style="background:#1D1F26;border-color:#343745">
+            <div class="m-h" style="color:#A9A3F7">Target ores</div>
+            <div class="m-dots"><i style="background:#F5973A"></i><i style="background:#C58AF9"></i><i style="background:#5AA2F8"></i><i style="background:#8CCF52"></i><i style="background:#E3E6EC"></i><i style="background:#9298A6"></i></div>
+            <div class="m-q" style="color:#FBC02D">812 <span style="background:#FBC02D;color:#1B1406">HIT</span></div>
+            <div class="m-btn" style="background:#A9A3F7;color:#18153A">Mark rock</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="kstrip"><span title="bg #15161B" style="background:#15161B"></span><span title="rail #101115" style="background:#101115"></span><span title="card #1D1F26" style="background:#1D1F26"></span><span title="raised #262935" style="background:#262935"></span><span title="text #DCE0EA" style="background:#DCE0EA"></span><span title="muted #9096A7" style="background:#9096A7"></span><span title="accent #A9A3F7" style="background:#A9A3F7"></span><span title="seam #FBC02D" style="background:#FBC02D"></span><span title="good #5FC08C" style="background:#5FC08C"></span><span title="warn #E2B65A" style="background:#E2B65A"></span><span title="bad #EC7480" style="background:#EC7480"></span><span title="unsure #8EC5E8" style="background:#8EC5E8"></span><span title="legendary #F5973A" style="background:#F5973A"></span><span title="epic #C58AF9" style="background:#C58AF9"></span><span title="rare #5AA2F8" style="background:#5AA2F8"></span><span title="uncommon #8CCF52" style="background:#8CCF52"></span><span title="common #E3E6EC" style="background:#E3E6EC"></span><span title="ground #9298A6" style="background:#9298A6"></span></div>
+    <div class="pname">Lilac <code>#A9A3F7</code></div>
+    <div class="pidea">Today's colours, tidied: one gold for seam and quality, a slightly stronger line, muted text lifted so it passes on every surface, overlay lilac lifted to pass on light game areas (today's #A9A3F7 is 4.2:1 there).</div>
+    <div class="pres ok">All 51 contrast pairs pass</div>
+  </a>
+  <a class="pcard" href="palette-2-graphite-gold.html">
+    <div class="mini-win" style="background:#121212;border-color:#333336">
+      <div class="m-rail" style="background:#0C0C0C;border-color:#333336">
+        <span class="m-logo" style="color:#ECECEC"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 3L16 2.5L18.91 5.41L2.89 7.82L3 7ZM20.22 6.72L22 8.5L21.95 9.36L2.29 12.31L2.69 9.35ZM21.59 15.41L21.5 17L15.5 21.5L6 21.5L4.03 18.05Z"/><path fill="#FBC02D" d="M21.86 10.87L21.68 13.9L3.24 16.66L2 14.5L2.09 13.84Z"/></svg></span>
+        <span class="m-rb"><i style="background:#9D9DA4"></i></span>
+        <span class="m-rb on" style="background:#242426;box-shadow:inset 2px 0 0 #FBC02D"><i style="background:#ECECEC"></i></span>
+        <span class="m-rb"><i style="background:#9D9DA4"></i></span>
+        <span class="m-rb"><i style="background:#9D9DA4"></i></span>
+      </div>
+      <div class="m-main">
+        <div class="m-card m-strip" style="background:#1A1A1B;border-color:#333336"><i style="background:#66BB6A"></i><b style="color:#ECECEC">Reading well</b><span style="color:#9D9DA4">panel 14:02</span></div>
+        <div class="m-grid">
+          <div class="m-card" style="background:#1A1A1B;border-color:#333336">
+            <div class="m-h" style="color:#F2F2F2">Scanned signature</div>
+            <div class="m-big" style="color:#ECECEC">9,510</div>
+            <div class="m-tag" style="color:#FF8A1F;border-color:#FF8A1F">LEGENDARY</div>
+            <div class="m-bar" style="background:#1F1F21"><i style="background:#F2F2F2"></i></div>
+          </div>
+          <div class="m-card" style="background:#1A1A1B;border-color:#333336">
+            <div class="m-h" style="color:#F2F2F2">Target ores</div>
+            <div class="m-dots"><i style="background:#FF8A1F"></i><i style="background:#B47CFF"></i><i style="background:#4DA0FF"></i><i style="background:#7BC74D"></i><i style="background:#E8E8E8"></i><i style="background:#94949A"></i></div>
+            <div class="m-q" style="color:#FBC02D">812 <span style="background:#FBC02D;color:#1A1405">HIT</span></div>
+            <div class="m-btn" style="background:#F2F2F2;color:#121212">Mark rock</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="kstrip"><span title="bg #121212" style="background:#121212"></span><span title="rail #0C0C0C" style="background:#0C0C0C"></span><span title="card #1A1A1B" style="background:#1A1A1B"></span><span title="raised #242426" style="background:#242426"></span><span title="text #ECECEC" style="background:#ECECEC"></span><span title="muted #9D9DA4" style="background:#9D9DA4"></span><span title="accent #F2F2F2" style="background:#F2F2F2"></span><span title="seam #FBC02D" style="background:#FBC02D"></span><span title="good #66BB6A" style="background:#66BB6A"></span><span title="warn #F2A65A" style="background:#F2A65A"></span><span title="bad #EF6F6C" style="background:#EF6F6C"></span><span title="unsure #90CAF9" style="background:#90CAF9"></span><span title="legendary #FF8A1F" style="background:#FF8A1F"></span><span title="epic #B47CFF" style="background:#B47CFF"></span><span title="rare #4DA0FF" style="background:#4DA0FF"></span><span title="uncommon #7BC74D" style="background:#7BC74D"></span><span title="common #E8E8E8" style="background:#E8E8E8"></span><span title="ground #94949A" style="background:#94949A"></span></div>
+    <div class="pname">Graphite Gold <code>#F2F2F2</code></div>
+    <div class="pidea">Neutral graphite that matches the logo tile (#121212). No coloured accent: white for actions and headings, gold only for the seam and quality hits.</div>
+    <div class="pres ok">All 51 contrast pairs pass</div>
+  </a>
+  <a class="pcard" href="palette-3-foundry.html">
+    <div class="mini-win" style="background:#161412;border-color:#3B352D">
+      <div class="m-rail" style="background:#100E0C;border-color:#3B352D">
+        <span class="m-logo" style="color:#EEE7DC"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 3L16 2.5L18.91 5.41L2.89 7.82L3 7ZM20.22 6.72L22 8.5L21.95 9.36L2.29 12.31L2.69 9.35ZM21.59 15.41L21.5 17L15.5 21.5L6 21.5L4.03 18.05Z"/><path fill="#FBC02D" d="M21.86 10.87L21.68 13.9L3.24 16.66L2 14.5L2.09 13.84Z"/></svg></span>
+        <span class="m-rb"><i style="background:#A69A8A"></i></span>
+        <span class="m-rb on" style="background:#29251F;box-shadow:inset 2px 0 0 #FBC02D"><i style="background:#EEE7DC"></i></span>
+        <span class="m-rb"><i style="background:#A69A8A"></i></span>
+        <span class="m-rb"><i style="background:#A69A8A"></i></span>
+      </div>
+      <div class="m-main">
+        <div class="m-card m-strip" style="background:#1F1C18;border-color:#3B352D"><i style="background:#79C28A"></i><b style="color:#EEE7DC">Reading well</b><span style="color:#A69A8A">panel 14:02</span></div>
+        <div class="m-grid">
+          <div class="m-card" style="background:#1F1C18;border-color:#3B352D">
+            <div class="m-h" style="color:#E0906A">Scanned signature</div>
+            <div class="m-big" style="color:#EEE7DC">9,510</div>
+            <div class="m-tag" style="color:#FF8A1C;border-color:#FF8A1C">LEGENDARY</div>
+            <div class="m-bar" style="background:#24201B"><i style="background:#E0906A"></i></div>
+          </div>
+          <div class="m-card" style="background:#1F1C18;border-color:#3B352D">
+            <div class="m-h" style="color:#E0906A">Target ores</div>
+            <div class="m-dots"><i style="background:#FF8A1C"></i><i style="background:#C08AF5"></i><i style="background:#5EA4F5"></i><i style="background:#96CC57"></i><i style="background:#E6E1D8"></i><i style="background:#A09686"></i></div>
+            <div class="m-q" style="color:#FBC02D">812 <span style="background:#FBC02D;color:#1F1503">HIT</span></div>
+            <div class="m-btn" style="background:#E0906A;color:#200F06">Mark rock</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="kstrip"><span title="bg #161412" style="background:#161412"></span><span title="rail #100E0C" style="background:#100E0C"></span><span title="card #1F1C18" style="background:#1F1C18"></span><span title="raised #29251F" style="background:#29251F"></span><span title="text #EEE7DC" style="background:#EEE7DC"></span><span title="muted #A69A8A" style="background:#A69A8A"></span><span title="accent #E0906A" style="background:#E0906A"></span><span title="seam #FBC02D" style="background:#FBC02D"></span><span title="good #79C28A" style="background:#79C28A"></span><span title="warn #EDB95A" style="background:#EDB95A"></span><span title="bad #F0707A" style="background:#F0707A"></span><span title="unsure #9CC5E0" style="background:#9CC5E0"></span><span title="legendary #FF8A1C" style="background:#FF8A1C"></span><span title="epic #C08AF5" style="background:#C08AF5"></span><span title="rare #5EA4F5" style="background:#5EA4F5"></span><span title="uncommon #96CC57" style="background:#96CC57"></span><span title="common #E6E1D8" style="background:#E6E1D8"></span><span title="ground #A09686" style="background:#A09686"></span></div>
+    <div class="pname">Foundry <code>#E0906A</code></div>
+    <div class="pidea">Warm industrial: warm charcoal surfaces, warm off-white text and a copper accent, like worn metal under work lights.</div>
+    <div class="pres ok">All 51 contrast pairs pass</div>
+  </a>
+  <a class="pcard" href="palette-4-deep-space.html">
+    <div class="mini-win" style="background:#0D1118;border-color:#29333F">
+      <div class="m-rail" style="background:#090C12;border-color:#29333F">
+        <span class="m-logo" style="color:#DDE6F1"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 3L16 2.5L18.91 5.41L2.89 7.82L3 7ZM20.22 6.72L22 8.5L21.95 9.36L2.29 12.31L2.69 9.35ZM21.59 15.41L21.5 17L15.5 21.5L6 21.5L4.03 18.05Z"/><path fill="#FBC02D" d="M21.86 10.87L21.68 13.9L3.24 16.66L2 14.5L2.09 13.84Z"/></svg></span>
+        <span class="m-rb"><i style="background:#8E9BAE"></i></span>
+        <span class="m-rb on" style="background:#1C2430;box-shadow:inset 2px 0 0 #FBC02D"><i style="background:#DDE6F1"></i></span>
+        <span class="m-rb"><i style="background:#8E9BAE"></i></span>
+        <span class="m-rb"><i style="background:#8E9BAE"></i></span>
+      </div>
+      <div class="m-main">
+        <div class="m-card m-strip" style="background:#141A23;border-color:#29333F"><i style="background:#5FCB94"></i><b style="color:#DDE6F1">Reading well</b><span style="color:#8E9BAE">panel 14:02</span></div>
+        <div class="m-grid">
+          <div class="m-card" style="background:#141A23;border-color:#29333F">
+            <div class="m-h" style="color:#5CCFE6">Scanned signature</div>
+            <div class="m-big" style="color:#DDE6F1">9,510</div>
+            <div class="m-tag" style="color:#FF9B3F;border-color:#FF9B3F">LEGENDARY</div>
+            <div class="m-bar" style="background:#18202A"><i style="background:#5CCFE6"></i></div>
+          </div>
+          <div class="m-card" style="background:#141A23;border-color:#29333F">
+            <div class="m-h" style="color:#5CCFE6">Target ores</div>
+            <div class="m-dots"><i style="background:#FF9B3F"></i><i style="background:#B98CFF"></i><i style="background:#5596FF"></i><i style="background:#88D45C"></i><i style="background:#E3EAF3"></i><i style="background:#8996A8"></i></div>
+            <div class="m-q" style="color:#FBC02D">812 <span style="background:#FBC02D;color:#1B1406">HIT</span></div>
+            <div class="m-btn" style="background:#5CCFE6;color:#03161C">Mark rock</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="kstrip"><span title="bg #0D1118" style="background:#0D1118"></span><span title="rail #090C12" style="background:#090C12"></span><span title="card #141A23" style="background:#141A23"></span><span title="raised #1C2430" style="background:#1C2430"></span><span title="text #DDE6F1" style="background:#DDE6F1"></span><span title="muted #8E9BAE" style="background:#8E9BAE"></span><span title="accent #5CCFE6" style="background:#5CCFE6"></span><span title="seam #FBC02D" style="background:#FBC02D"></span><span title="good #5FCB94" style="background:#5FCB94"></span><span title="warn #E7BB5E" style="background:#E7BB5E"></span><span title="bad #F27A87" style="background:#F27A87"></span><span title="unsure #C4B5FD" style="background:#C4B5FD"></span><span title="legendary #FF9B3F" style="background:#FF9B3F"></span><span title="epic #B98CFF" style="background:#B98CFF"></span><span title="rare #5596FF" style="background:#5596FF"></span><span title="uncommon #88D45C" style="background:#88D45C"></span><span title="common #E3EAF3" style="background:#E3EAF3"></span><span title="ground #8996A8" style="background:#8996A8"></span></div>
+    <div class="pname">Deep Space <code>#5CCFE6</code></div>
+    <div class="pidea">Cool space: blue-black surfaces and a clear cyan accent, close to a ship display. Unsure turns lavender so it never looks like the accent.</div>
+    <div class="pres ok">All 51 contrast pairs pass</div>
+  </a>
+  <a class="pcard" href="palette-5-steel.html">
+    <div class="mini-win" style="background:#131518;border-color:#33383F">
+      <div class="m-rail" style="background:#0E1012;border-color:#33383F">
+        <span class="m-logo" style="color:#E4E7EB"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 3L16 2.5L18.91 5.41L2.89 7.82L3 7ZM20.22 6.72L22 8.5L21.95 9.36L2.29 12.31L2.69 9.35ZM21.59 15.41L21.5 17L15.5 21.5L6 21.5L4.03 18.05Z"/><path fill="#FBC02D" d="M21.86 10.87L21.68 13.9L3.24 16.66L2 14.5L2.09 13.84Z"/></svg></span>
+        <span class="m-rb"><i style="background:#989FA9"></i></span>
+        <span class="m-rb on" style="background:#24282D;box-shadow:inset 2px 0 0 #FBC02D"><i style="background:#E4E7EB"></i></span>
+        <span class="m-rb"><i style="background:#989FA9"></i></span>
+        <span class="m-rb"><i style="background:#989FA9"></i></span>
+      </div>
+      <div class="m-main">
+        <div class="m-card m-strip" style="background:#1B1E22;border-color:#33383F"><i style="background:#6DC391"></i><b style="color:#E4E7EB">Reading well</b><span style="color:#989FA9">panel 14:02</span></div>
+        <div class="m-grid">
+          <div class="m-card" style="background:#1B1E22;border-color:#33383F">
+            <div class="m-h" style="color:#9DB8D6">Scanned signature</div>
+            <div class="m-big" style="color:#E4E7EB">9,510</div>
+            <div class="m-tag" style="color:#FF9433;border-color:#FF9433">LEGENDARY</div>
+            <div class="m-bar" style="background:#202327"><i style="background:#9DB8D6"></i></div>
+          </div>
+          <div class="m-card" style="background:#1B1E22;border-color:#33383F">
+            <div class="m-h" style="color:#9DB8D6">Target ores</div>
+            <div class="m-dots"><i style="background:#FF9433"></i><i style="background:#BC86F7"></i><i style="background:#4C98FF"></i><i style="background:#84CC52"></i><i style="background:#E4E7EB"></i><i style="background:#969CA6"></i></div>
+            <div class="m-q" style="color:#FBC02D">812 <span style="background:#FBC02D;color:#1B1406">HIT</span></div>
+            <div class="m-btn" style="background:#9DB8D6;color:#0F1925">Mark rock</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="kstrip"><span title="bg #131518" style="background:#131518"></span><span title="rail #0E1012" style="background:#0E1012"></span><span title="card #1B1E22" style="background:#1B1E22"></span><span title="raised #24282D" style="background:#24282D"></span><span title="text #E4E7EB" style="background:#E4E7EB"></span><span title="muted #989FA9" style="background:#989FA9"></span><span title="accent #9DB8D6" style="background:#9DB8D6"></span><span title="seam #FBC02D" style="background:#FBC02D"></span><span title="good #6DC391" style="background:#6DC391"></span><span title="warn #E0B860" style="background:#E0B860"></span><span title="bad #E87878" style="background:#E87878"></span><span title="unsure #B9AEEB" style="background:#B9AEEB"></span><span title="legendary #FF9433" style="background:#FF9433"></span><span title="epic #BC86F7" style="background:#BC86F7"></span><span title="rare #4C98FF" style="background:#4C98FF"></span><span title="uncommon #84CC52" style="background:#84CC52"></span><span title="common #E4E7EB" style="background:#E4E7EB"></span><span title="ground #969CA6" style="background:#969CA6"></span></div>
+    <div class="pname">Steel <code>#9DB8D6</code></div>
+    <div class="pidea">Cool and quiet: slate surfaces and a pale steel-blue accent with low saturation, like a plain work dashboard.</div>
+    <div class="pres ok">All 51 contrast pairs pass</div>
+  </a>
+</div>
+</body>
+</html>

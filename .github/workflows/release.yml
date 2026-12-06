@@ -1,0 +1,75 @@
+# Builds the app and attaches the release assets (the app zip and checksums.txt) when a version tag is pushed.
+# Tags: vX.Y.Z, or vX.Y.Z-something for a prerelease. See docs/RELEASING.md.
+#
+# The models folder and the local data tables are not in the repository, so the build fetches them from a zip
+# you host yourself: set the repository secrets RELEASE_EXTRAS_URL (a direct download link to the zip) and
+# RELEASE_EXTRAS_SHA256 (its SHA-256). The zip is unpacked over the repository root, so it holds models\...
+# (and, if you choose to ship them, src\Mining.Core\Data\*.local.json). Without the secrets the job stops
+# before publishing anything.
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write # create the release and upload its assets
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Read the version from the tag
+        id: version
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -notmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$') {
+            throw "Tag '$tag' is not vX.Y.Z or vX.Y.Z-prerelease."
+          }
+          "version=$($tag.Substring(1))" >> $env:GITHUB_OUTPUT
+          "prerelease=$(if ($tag.Contains('-')) { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
+
+      - name: Fetch the models (not in the repository)
+        env:
+          EXTRAS_URL: ${{ secrets.RELEASE_EXTRAS_URL }}
+          EXTRAS_SHA256: ${{ secrets.RELEASE_EXTRAS_SHA256 }}
+        run: |
+          if (-not $env:EXTRAS_URL -or -not $env:EXTRAS_SHA256) {
+            throw 'Set the RELEASE_EXTRAS_URL and RELEASE_EXTRAS_SHA256 secrets (see docs/RELEASING.md), or build the release locally with scripts/Package-Release.ps1.'
+          }
+          $zip = Join-Path $env:RUNNER_TEMP 'extras.zip'
+          Invoke-WebRequest -Uri $env:EXTRAS_URL -OutFile $zip
+          $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash
+          if ($hash -ne $env:EXTRAS_SHA256.Trim().ToUpperInvariant()) { throw "The extras zip's SHA-256 is $hash, not the one in RELEASE_EXTRAS_SHA256." }
+          Expand-Archive -Path $zip -DestinationPath $env:GITHUB_WORKSPACE -Force
+          if (-not (Test-Path 'models')) { throw 'The extras zip has no models folder at its top level.' }
+
+      - name: Build and package
+        run: ./scripts/Package-Release.ps1 -Version '${{ steps.version.outputs.version }}' -OutDir dist
+
+      - name: Create the release with its assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $files = @("dist/MiningOverlay-${{ steps.version.outputs.version }}-win-x64.zip", 'dist/checksums.txt')
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            # A release made by hand for this tag already exists: attach (or replace) the assets.
+            gh release upload $tag @files --clobber
+          } else {
+            $ghArgs = @('release', 'create', $tag) + $files + @('--title', $tag, '--generate-notes', '--verify-tag')
+            if ('${{ steps.version.outputs.prerelease }}' -eq 'true') { $ghArgs += '--prerelease' }
+            gh @ghArgs
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Publishing the release assets failed ($LASTEXITCODE)." }

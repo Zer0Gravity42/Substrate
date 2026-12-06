@@ -1,0 +1,14 @@
+{
+  "status": "ok",
+  "http_code": 200,
+  "data": [
+    { "id": 1, "name": "Bexalite", "code": "BEXA", "kind": "Mineral", "price_buy": 0, "price_sell": 28567, "is_raw": 0, "is_refined": 1 },
+    { "id": 2, "name": "Bexalite (Raw)", "code": "BEXR", "kind": "Mineral", "price_buy": 0, "price_sell": 0, "is_raw": 1, "is_refined": 0 },
+    { "id": 3, "name": "Gold", "code": "GOLD", "kind": "Metal", "price_buy": 0, "price_sell": 28629, "is_raw": 0, "is_refined": 1 },
+    { "id": 4, "name": "Gold (Ore)", "code": "GOLO", "kind": "Metal", "price_buy": 0, "price_sell": 0, "is_raw": 1, "is_refined": 0 },
+    { "id": 5, "name": "Borase", "code": "BORA", "kind": "Mineral", "price_buy": 0, "price_sell": 27211, "is_raw": 0, "is_refined": 1 },
+    { "id": 6, "name": "Iron", "code": "IRON", "kind": "Metal", "price_buy": 0, "price_sell": 3392, "is_raw": 0, "is_refined": 1 },
+    { "id": 7, "name": "Iron (Ore)", "code": "IROO", "kind": "Metal", "price_buy": 0, "price_sell": 1000, "is_raw": 1, "is_refined": 0 },
+    { "id": 8, "name": "Lindinium", "code": "LIND", "kind": "Mineral", "price_buy": 0, "price_sell": 46915, "is_raw": 0, "is_refined": 1 }
+  ]
+}

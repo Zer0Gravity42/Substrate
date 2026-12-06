@@ -1,0 +1,245 @@
+using System.Globalization;
+using System.Windows.Input;
+using Mining.Core.Refining;
+
+namespace Mining.App.ViewModels;
+
+/// <summary>
+/// One refinery order on the Refinery page: where, what, time left or DONE, and a button to take it off the book. IsAuto marks
+/// one read off the terminal (shown with a small "auto" tag); Detail is what the terminal showed of it (work order number,
+/// method, cost), empty for typed ones.
+/// </summary>
+public sealed record RefineryOrderRow(string Id, string Station, string Contents, string ScuText, string LeftText, string DoneAtText, bool IsDone, ICommand Collect,
+    bool IsAuto = false, string Detail = "");
+
+/// <summary>The Refinery page's order book: the player notes each work order they start, and the rail shows a badge when one is done.</summary>
+public sealed partial class MainViewModel
+{
+    private RefineryBook _orders = new();
+    private readonly HashSet<string> _announced = [];
+    private string _newOrderStation = "";
+    private string _newOrderContents = "";
+    private string _newOrderScu = "";
+    private string _newOrderTime = "";
+    private string _newOrderProblem = "";
+    private ICommand? _addOrderCommand;
+    private RefineryTracker _tracker = new(new RefineryBook());
+    private string _terminalStation = "";
+    private DateTimeOffset _terminalStationAt;
+    private volatile bool _anyOrderDone;
+
+    /// <summary>How long the station a terminal last named stands in for one whose header was not read.</summary>
+    internal static readonly TimeSpan TerminalStationKept = TimeSpan.FromMinutes(10);
+
+    /// <summary>The order book; set once at start-up to the one kept in the app's folder (in memory only by default).</summary>
+    public RefineryBook RefineryOrders
+    {
+        get => _orders;
+        set
+        {
+            _orders = value ?? new RefineryBook();
+            _tracker = new RefineryTracker(_orders);
+            _announced.Clear();
+            var now = Clock();
+            foreach (var o in _orders.Orders.Where(o => o.IsDone(now)))
+                _announced.Add(o.Id); // done before the app started: badge, but no message
+            if (_orders.LoadProblem is { } problem)
+                Notify(problem);
+            RefreshOrders();
+        }
+    }
+
+    public IReadOnlyList<RefineryOrderRow> OrderRows { get; private set; } = [];
+
+    public bool HasOrders => OrderRows.Count > 0;
+
+    /// <summary>Orders done and not yet collected: the count on the Refinery button.</summary>
+    public int RefineryDoneCount => _orders.DoneCount(Clock());
+
+    public string NewOrderStation
+    {
+        get => string.IsNullOrWhiteSpace(_newOrderStation) ? SelectedStation : _newOrderStation;
+        set { _newOrderStation = value ?? ""; Raise(); }
+    }
+
+    public string NewOrderContents
+    {
+        get => _newOrderContents;
+        set { _newOrderContents = value ?? ""; Raise(); }
+    }
+
+    public string NewOrderScu
+    {
+        get => _newOrderScu;
+        set { _newOrderScu = value ?? ""; Raise(); }
+    }
+
+    /// <summary>The time the terminal shows for the order ("1h 23m", "1:23", or minutes).</summary>
+    public string NewOrderTime
+    {
+        get => _newOrderTime;
+        set { _newOrderTime = value ?? ""; Raise(); }
+    }
+
+    /// <summary>Why the last Add was refused, or empty.</summary>
+    public string NewOrderProblem
+    {
+        get => _newOrderProblem;
+        private set { _newOrderProblem = value; Raise(); }
+    }
+
+    public ICommand AddOrderCommand => _addOrderCommand ??= new RelayCommand(AddOrder);
+
+    public void AddOrder()
+    {
+        var station = NewOrderStation.Trim();
+        if (station.Length == 0) { NewOrderProblem = "Pick the refinery."; return; }
+        if (NewOrderContents.Trim().Length == 0) { NewOrderProblem = "Say what is in it (the ores)."; return; }
+        double scu = 0;
+        if (NewOrderScu.Trim().Length > 0 &&
+            (!double.TryParse(NewOrderScu.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out scu) || scu < 0 || scu > 100000))
+        {
+            NewOrderProblem = "SCU should be a number.";
+            return;
+        }
+        if (!RefineryTime.TryParse(NewOrderTime, out var time))
+        {
+            NewOrderProblem = "Time as the terminal shows it, like 1h 23m.";
+            return;
+        }
+        try
+        {
+            _orders.Add(station, NewOrderContents, scu, Clock(), time);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Notify($"Refinery order not saved: {e.Message}");
+        }
+        NewOrderProblem = "";
+        NewOrderContents = "";
+        NewOrderScu = "";
+        NewOrderTime = "";
+        RefreshOrders();
+    }
+
+    public void CollectOrder(string id)
+    {
+        try
+        {
+            _orders.Remove(id);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Notify($"Refinery orders not saved: {e.Message}");
+        }
+        _announced.Remove(id);
+        RefreshOrders();
+    }
+
+    /// <summary>Once a second from the window: counts down, and says once when an order is done.</summary>
+    public void TickOrders()
+    {
+        var now = Clock();
+        foreach (var o in _orders.Orders.Where(o => o.IsDone(now) && _announced.Add(o.Id)))
+            Notify($"Refinery order done at {o.Station}: {o.Contents}");
+        RefreshOrders();
+    }
+
+    private void RefreshOrders()
+    {
+        var now = Clock();
+        OrderRows = _orders.Orders.Select(o => new RefineryOrderRow(
+            o.Id, o.Station, o.Contents,
+            o.Scu > 0 ? o.Scu.ToString("0.##", CultureInfo.InvariantCulture) + " SCU" : "",
+            o.IsDone(now) ? "DONE" : RefineryTime.Format(o.Left(now)),
+            o.IsDone(now) ? "ready to collect" : "done " + DoneWhen(o.DoneAt, now),
+            o.IsDone(now),
+            new RelayCommand(() => CollectOrder(o.Id)),
+            o.Auto,
+            AutoDetail(o))).ToList();
+        _anyOrderDone = _orders.All.Any(o => o.Auto && o.IsDone(now));
+        Raise(nameof(OrderRows), nameof(HasOrders), nameof(RefineryDoneCount));
+    }
+
+    private static string AutoDetail(RefineryOrder o)
+    {
+        if (!o.Auto) return "";
+        var parts = new List<string>();
+        if (o.Number >= 0) parts.Add($"work order {o.Number.ToString(CultureInfo.InvariantCulture)}");
+        if (o.Method.Length > 0) parts.Add(o.Method);
+        if (o.Cost >= 0) parts.Add(o.Cost.ToString("#,0.##", CultureInfo.InvariantCulture) + " aUEC");
+        return string.Join(" · ", parts);
+    }
+
+    // ---------------------------------------------------------------- auto-tracking
+
+    /// <summary>Reads the refinery terminal when one is on screen (Settings; off until the reader is checked on captures).</summary>
+    public bool ReadRefineryTerminal
+    {
+        get => _get().ReadRefineryTerminal;
+        set { Change(s => s.ReadRefineryTerminal = value); Raise(); }
+    }
+
+    /// <summary>Whether an order read off the terminal is done (read from the read thread: the terminal reader then looks for the delivered notice).</summary>
+    public bool AnyRefineryOrderDone => _anyOrderDone;
+
+    /// <summary>What the order tracker made of the readings since the last call (for the refinery notes file).</summary>
+    public IReadOnlyList<string> TakeRefineryNotes() => _tracker.TakeNotes();
+
+    /// <summary>
+    /// The station a terminal reading is at: the one its header names; else the one a terminal named in the last
+    /// <see cref="TerminalStationKept"/>; else Levski when the player is in Nyx (its only refinery); else the refinery picked
+    /// on this page.
+    /// </summary>
+    internal string TerminalStation(string headerText, DateTimeOffset now)
+    {
+        var named = RefineryStations.FromHeader(headerText, Stations);
+        if (named.Length > 0)
+        {
+            _terminalStation = named;
+            _terminalStationAt = now;
+            return named;
+        }
+        if (_terminalStation.Length > 0 && now - _terminalStationAt <= TerminalStationKept) return _terminalStation;
+        if (string.Equals(_get().Location, "Nyx", StringComparison.OrdinalIgnoreCase)) return "Levski";
+        return RefineryStations.Canonical(SelectedStation);
+    }
+
+    /// <summary>A reading of the refinery terminal taken at <paramref name="taken"/> (UI thread).</summary>
+    public void TakeRefineryReading(RefineryScreenReading read, DateTimeOffset taken)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        try
+        {
+            if (_tracker.Take(TerminalStation(read.StationText, taken), read, taken))
+                RefreshOrders();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Notify($"Refinery orders not saved: {e.Message}");
+        }
+    }
+
+    /// <summary>The game log said these work orders were completed (UI thread).</summary>
+    public void RefineryCompletedInLog(IEnumerable<RefineryCompletion> completions)
+    {
+        var changed = false;
+        try
+        {
+            foreach (var c in completions)
+                changed |= _tracker.LogCompleted(c.Station, c.At);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Notify($"Refinery orders not saved: {e.Message}");
+        }
+        if (changed) TickOrders();
+    }
+
+    private static string DoneWhen(DateTimeOffset at, DateTimeOffset now)
+    {
+        var local = at.ToLocalTime();
+        var day = local.Date == now.ToLocalTime().Date ? "" : local.Date == now.ToLocalTime().Date.AddDays(1) ? "tomorrow " : local.ToString("ddd ", CultureInfo.InvariantCulture);
+        return day + local.ToString("HH:mm", CultureInfo.InvariantCulture);
+    }
+}

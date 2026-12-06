@@ -1,0 +1,486 @@
+using System.Globalization;
+using Mining.Core.Health;
+using Mining.Core.Ores;
+using Mining.Core.Pipeline;
+using Mining.Core.Reading;
+using Mining.Reader.Templates;
+
+namespace Mining.Reader.Panel.Shape;
+
+/// <summary>One field of a panel as the shape reader saw it: where it looked, what it read and what came of it.</summary>
+public sealed record PanelFieldTrace(string Name, PixelRect Box, string Read, string? Value, string? Why);
+
+/// <summary>What each stage of the last shape-reader look found (for the harness and the app's health line).</summary>
+public sealed class PanelStageTrace
+{
+    /// <summary>Stage 9: the best column of every shape, best first.</summary>
+    public IReadOnlyList<LabelColumn> Columns { get; internal set; } = [];
+
+    /// <summary>The column read (its letter names the seat and layout), or null.</summary>
+    public LabelColumn? Column { get; internal set; }
+
+    public PanelShapeLayout? Layout { get; internal set; }
+
+    /// <summary>Below the column's bar, read on trial (a panel only if its figures read).</summary>
+    public bool Trial { get; internal set; }
+
+    /// <summary>Stage 10: the size was pinned by fixed words further down (else the column's own size stands).</summary>
+    public bool Pinned { get; internal set; }
+
+    /// <summary>The column's own size, before any pin.</summary>
+    public double SearchedScale { get; internal set; }
+
+    /// <summary>What the pin found (word scores, the three size estimates), or null when not tried.</summary>
+    public string? PinNote { get; internal set; }
+
+    /// <summary>Stage 11 onwards: each field, in reading order.</summary>
+    public List<PanelFieldTrace> Fields { get; } = [];
+
+    /// <summary>Why the look gave no panel or an unclear one; null when it read in full.</summary>
+    public string? Reject { get; internal set; }
+}
+
+/// <summary>
+/// The scan-panel reader, stage by stage:
+/// <list type="bullet">
+/// <item>Stage 9: the panel is found by its label column, matched as one picture per seat (<see cref="LabelColumnFinder"/>);
+/// the best shape names the seat and layout. Under its bar by at most <see cref="PanelLayouts.Trial"/> it is read on
+/// trial: a panel only when mass, resistance and instability all read.</item>
+/// <item>Stage 11: every field stands at a fixed place from the labels' anchor, in size-1 units times the column's scale
+/// (<see cref="PanelShapeLayout"/>, from panel-layouts.json): figures at the value column, a row pitch apart, sheared
+/// per row; the volume right-aligned at its place; the rock list in its region. Nothing is derived from header letters,
+/// and nothing between the rows (the IMPOSSIBLE bar) moves a field.</item>
+/// <item>Each field's glyphs are read with the harvested panel templates (<see cref="PanelText"/>), every glyph
+/// confident and of the field's format, or the panel is Unclear (no SCU, no rows), as before.</item>
+/// </list>
+/// Frames come normalised to the 2160 px reference (wrap it in <see cref="Frames.ScaleAwarePanelReader"/>).
+/// </summary>
+public sealed class ShapePanelReader : IPanelReader
+{
+    private readonly TemplatePanelReader _text;
+    private readonly LabelColumnFinder _finder;
+    private readonly PanelLayouts _layouts;
+    private readonly IReadOnlyDictionary<string, NumeralShapes> _numerals;
+    private readonly IPanelTextSource? _lineReader;
+    private readonly IReadOnlyDictionary<(char Layout, char Word), LabelColumnShape> _words;
+    private readonly IReadOnlyList<LabelColumnShape> _columns;
+
+    public ShapePanelReader(TemplateSet chars, IReadOnlyList<LabelColumnShape> columns, IReadOnlyDictionary<string, NumeralShapes> numerals,
+        ReaderHealth? health = null, OreCatalog? catalog = null, PanelLayouts? layouts = null, IPanelTextSource? lineReader = null,
+        IReadOnlyDictionary<(char Layout, char Word), LabelColumnShape>? words = null)
+    {
+        _words = words ?? new Dictionary<(char, char), LabelColumnShape>();
+        _columns = columns;
+        ArgumentNullException.ThrowIfNull(numerals);
+        _lineReader = lineReader;
+        _numerals = numerals;
+        ArgumentNullException.ThrowIfNull(chars);
+        ArgumentNullException.ThrowIfNull(columns);
+        _layouts = layouts ?? PanelLayouts.Default;
+        _text = new TemplatePanelReader(chars, health, catalog);
+        _finder = new LabelColumnFinder(columns, _layouts);
+        if (_finder.Shapes.Count == 0) health?.RecordWarning("no label-column shapes (models\\panel-columns): the scan panel is not read");
+    }
+
+    /// <summary>The seats this reader can find (the letters of its label-column shapes).</summary>
+    public string Seats => string.Concat(_finder.Shapes.Select(s => s.Letter));
+
+    public PanelStageTrace LastStages { get; private set; } = new();
+
+    public PanelReading? Read(Frame f)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        var trace = new PanelStageTrace();
+        LastStages = trace;
+
+        // Stage 9: the label column names the seat.
+        trace.Columns = _finder.Search(f);
+        if (trace.Columns.Count == 0)
+        {
+            trace.Reject = "no label-column shapes";
+            return null;
+        }
+        var column = trace.Columns[0];
+        var layout = _layouts.ByLetter[column.Letter];
+        if (column.Score < layout.Bar - _layouts.Trial)
+        {
+            trace.Reject = $"no panel: best column {column.Letter} {column.Score:0.00} under {layout.Bar - _layouts.Trial:0.00}";
+            return null;
+        }
+        trace.Layout = layout;
+        trace.Trial = column.Score < layout.Bar;
+
+        // Stage 10: the size pinned by COMP. / COMPOSITION and SCU where they can be seen; else the column's own stands.
+        if (_words.TryGetValue((layout.Letter, 'U'), out var scuWord) && _columns.FirstOrDefault(c => c.Letter == layout.Letter) is { } shape)
+        {
+            var s0 = column.Scale;
+            var ox = (int)Math.Round(column.X - 40 * s0);
+            var oy = (int)Math.Round(column.Y - 20 * s0);
+            var (pw, ph) = ((int)Math.Round(300 * s0), (int)Math.Round(180 * s0));
+            var planes = new Dictionary<PanelInk, GreyPlane>();
+            GreyPlane Plane(PanelInk which) => planes.TryGetValue(which, out var p) ? p : planes[which] = GreyPlane.FromFrame(f, which, ox, oy, pw, ph);
+            var pin = PinWords.Pin(column, shape, layout, _layouts.Inset, _words.GetValueOrDefault((layout.Letter, 'C')), scuWord, Plane, ox, oy);
+            trace.PinNote = pin.Note;
+            trace.Pinned = pin.Pinned;
+            trace.SearchedScale = column.Scale;
+            if (pin.Pinned) column = column with { X = pin.X, Y = pin.Y, Scale = pin.Scale };
+        }
+        trace.Column = column;
+        return ReadAt(f, column, layout, trace);
+    }
+
+    private PanelReading? ReadAt(Frame f, LabelColumn column, PanelShapeLayout layout, PanelStageTrace trace)
+    {
+        var s = column.Scale;
+        var (ax, ay) = (column.X, column.Y);
+        var font = layout.Font;
+        int Px(double units) => (int)Math.Round(units * s);
+
+        // The panel's area (from 40 units left of the labels and 60 above, 300 x 380 units), its ink analysed once.
+        var cx = Math.Max(0, (int)Math.Round(ax - 40 * s));
+        var cy = Math.Max(0, (int)Math.Round(ay - 60 * s));
+        var cw = Math.Min(f.Width, (int)Math.Round(ax + 280 * s)) - cx;
+        var ch = Math.Min(f.Height, (int)Math.Round(ay + 330 * s)) - cy;
+        var analysis = PanelLocator.Analyse(Crop(f, cx, cy, cw, ch));
+        var capHeight = Math.Max(4, Px(font.DigitH));
+        var text = new PanelText(_text.Matcher, TemplatePanelReader.ConfidenceFloor, TemplatePanelReader.AmbiguityMargin);
+
+        // A field's box in frame pixels (units from the anchor), and its lines.
+        PixelRect Box(double left, double top, double right, double bottom) =>
+            new((int)Math.Round(ax + left * s), (int)Math.Round(ay + top * s),
+                Math.Max(1, (int)Math.Round((right - left) * s)), Math.Max(1, (int)Math.Round((bottom - top) * s)));
+        bool OffFrame(PixelRect b) => b.X < 0 || b.Y < 0 || b.X + b.Width > f.Width || b.Y + b.Height > f.Height;
+        List<PanelLineRead> LinesOf(PixelRect b) =>
+            PanelLocator.LinesIn(analysis, new PixelRect(b.X - cx, b.Y - cy, b.Width, b.Height), capHeight)
+                .Select(text.Read).ToList();
+
+        // Stage 11: the three figures at the value column, a pitch apart, sheared per row; the volume right-aligned at its
+        // place. Stage 12: each read by the font's numeral shapes at its advances (ShapeRowReader). Stage 13: the
+        // figures need not be in the labels' ink (the MOLE writes orange labels, white mass, green or red resistance):
+        // each is read in every ink that could carry it and the clearest reading kept.
+        var numerals = _numerals.Values.FirstOrDefault(n => PanelLayoutsFont(n.Font) == font);
+        var inks = new Dictionary<PanelInk, GreyPlane>();
+        GreyPlane Ink(PanelInk which) =>
+            inks.TryGetValue(which, out var p) ? p : inks[which] = GreyPlane.FromFrame(f, which, cx, cy, cw, ch);
+        var rowReader = numerals is null ? null : new ShapeRowReader(numerals, font, s);
+        string[] names = ["mass", "resistance", "instability", "volume"];
+        var rowsRead = new ShapeRow?[4];
+
+        ShapeRow? Best(double left, double bottom, FigureFormat format, IEnumerable<PanelInk> order, bool byMean)
+        {
+            ShapeRow? best = null;
+            foreach (var ink in order)
+            {
+                var r = rowReader!.Read(Ink(ink), left - cx, bottom - cy, format, ink);
+                if (Environment.GetEnvironmentVariable("SHAPE_INKS") is not null) Console.WriteLine($"    {format} ink {ink}: '{r.Text}' [{r.Trace}] ended {r.Ended} placed {r.Placed}");
+                if (best is null) { best = r; continue; }
+                if (!r.Placed) continue;
+                if (!best.Placed || (byMean ? r.Mean > best.Mean : r.Worst + r.Lead > best.Worst + best.Lead)) best = r;
+            }
+            return best;
+        }
+
+        PanelInk[] figureInks = [layout.Ink, PanelInk.Darkest, PanelInk.Whiteness, PanelInk.Brightest, PanelInk.Red, PanelInk.Green];
+        for (var r = 0; r < 3 && rowReader is not null; r++)
+        {
+            var (x, bottom) = layout.Figure(r);
+            var left = ax + x * s;
+            var bot = ay + bottom * s;
+            var box = Box(x - 10, bottom - font.DigitH - font.Above - 2, x + font.Advance * 9 + 24, bottom + 2);
+            if (OffFrame(box))
+            {
+                trace.Fields.Add(new PanelFieldTrace(names[r], box, "", null, "off the frame"));
+                continue;
+            }
+            rowsRead[r] = r switch
+            {
+                // a resistance may be white, green or red: every channel that could carry it, the best-matched kept
+                1 => Best(left, bot, FigureFormat.Percent, [PanelInk.Darkest, PanelInk.Brightest, PanelInk.Green, PanelInk.Red], byMean: true),
+                // dark on bright only for the instability, which can be red
+                2 => Best(left, bot, FigureFormat.TwoPlaces, [.. figureInks, PanelInk.Inverted], byMean: false),
+                _ => Best(left, bot, FigureFormat.Whole, figureInks, byMean: false),
+            };
+        }
+
+        // The volume: right-aligned against SCU, so tried from the longest it can be down. Started a numeral too far
+        // right, 21.30 reads as a good 1.30; too far left, the first cell is empty and the reading fails. A shorter
+        // reading stands only when nothing bright stands before it.
+        var volumeBox = default(PixelRect);
+        if (layout.Volume is { } volume && rowReader is not null)
+        {
+            volumeBox = Box(volume.X - font.Advance * 4 - font.StopAdvance - 6, volume.Y - font.DigitH - font.Above - 2, volume.X + 6, volume.Y + 2);
+            if (!OffFrame(volumeBox))
+                for (var whole = 3; whole >= 1; whole--)
+                {
+                    var firstCentre = volume.X - font.Advance - font.StopAdvance - font.Advance * (whole - 1);
+                    var left = ax + (firstCentre - font.FirstCentre) * s;
+                    var bot = ay + volume.Y * s;
+                    var v = Best(left, bot, FigureFormat.TwoPlaces, [PanelInk.Darkest, PanelInk.Whiteness, PanelInk.Brightest], byMean: false);
+                    if (v is null || !v.Placed || v.Text.IndexOf('.') != whole) continue;
+                    if (whole < 3)
+                    {
+                        var plane = Ink(v.Ink);
+                        var bx = (int)Math.Round(ax + (firstCentre - font.Advance - 4.5) * s) - cx;
+                        var by = (int)Math.Round(bot - font.DigitH * s) - cy;
+                        if (Lift(plane, bx, by, (int)Math.Round(9 * s), (int)Math.Round(font.DigitH * s), v.Ground) >= v.Lift * 0.55f)
+                        {
+                            rowsRead[3] = v;
+                            rowsRead[3]!.Ended = "something stands before it";
+                            break;
+                        }
+                    }
+                    rowsRead[3] = v;
+                    break;
+                }
+        }
+
+        double? Figure(int r, FigureFormat format)
+        {
+            var row = rowsRead[r];
+            var box = r < 3 ? Box(layout.Figure(r).X - 10, layout.Figure(r).Bottom - font.DigitH - font.Above - 2, layout.Figure(r).X + font.Advance * 9 + 24, layout.Figure(r).Bottom + 2) : volumeBox;
+            if (rowReader is null)
+            {
+                trace.Fields.Add(new PanelFieldTrace(names[r], box, "", null, "no numeral shapes for this font (models/panel-numerals)"));
+                return null;
+            }
+            if (row is null)
+            {
+                if (trace.Fields.All(t => t.Name != names[r])) trace.Fields.Add(new PanelFieldTrace(names[r], box, "", null, "not placed"));
+                return null;
+            }
+            var why = row.Ended == "something stands before it" ? row.Ended
+                : !row.Placed ? $"not placed ({(row.Ended.Length > 0 ? row.Ended : row.Worst < ShapeRowReader.LeastPlaced ? $"worst glyph {row.Worst:0.00}" : "format")})"
+                : !row.Read ? $"not sure (lead {row.Lead:0.000})" : null;
+            var value = why is null ? row.Value(format) : null;
+            trace.Fields.Add(new PanelFieldTrace(names[r], box, $"{row.Text} [{row.Trace}] ink {row.Ink}", value?.ToString(CultureInfo.InvariantCulture), why));
+            return value;
+        }
+
+        var mass = Figure(0, FigureFormat.Whole);
+        var resistance = Figure(1, FigureFormat.Percent);
+        var instability = Figure(2, FigureFormat.TwoPlaces);
+        var scu = layout.Volume is null ? null : Figure(3, FigureFormat.TwoPlaces);
+
+        // The rock list (read with the harvested panel templates).
+        var list = _layouts.RockList;
+        var listBox = Box(list.Left, list.Top, list.Right, list.Bottom);
+        var rowLines = OffFrame(listBox) ? [] : LinesOf(listBox);
+        var all = rowLines;
+
+
+        // Badge, by colour, between the instability row and the composition line (the IMPOSSIBLE bar stands there).
+        var (badge, badgeBounds) = BadgeReader.Read(f, Math.Max(0, (int)Math.Round(ax - 6 * s)), Math.Min(f.Width - 1, (int)Math.Round(ax + 236 * s)),
+            (int)Math.Round(ay + (layout.FirstBottom + 2 * layout.Pitch + 3) * s), (int)Math.Round(ay + 112 * s), capHeight);
+        trace.Fields.Add(new PanelFieldTrace("badge", badgeBounds, badge.ToString(), badge.ToString(), null));
+
+        var bounds = Box(-6, -32, 245, 305);
+        var min = rowsRead.OfType<ShapeRow>().Where(x => x.Worst > -2).Select(x => (double)x.Worst).DefaultIfEmpty(0).Min();
+        PanelReading? Unclear(string why)
+        {
+            trace.Reject = why;
+            // On trial, a column whose figures do not read is no panel at all.
+            if (trace.Trial) return null;
+            return new PanelReading(bounds, null, resistance, instability, badge, badgeBounds, null, [], min) { Anchored = true };
+        }
+
+        if (trace.Trial && (mass is null || resistance is null || instability is null))
+            return Unclear($"column {column.Letter} {column.Score:0.00} under its bar {layout.Bar:0.00} and its figures do not all read");
+        if (_text.MissingCharacters.Count > 0) return Unclear(_text.IncompleteWarning!);
+        if (mass is not { } massKg) return Unclear("mass does not read");
+        if (scu is not { } totalScu) return Unclear("volume does not read");
+        if (!PanelValidator.MassFitsScu(massKg, totalScu))
+            return Unclear($"mass {massKg:0} kg does not fit {totalScu:0.00} SCU: a misread");
+
+        var rows = new List<CompositionRow>();
+        // The rock list: each line's share (a two-place per cent) and quality (a whole number) by the numeral shapes in
+        // the row's ink (orange on the MOLE), the name between them by the line reader where there is one (a
+        // text-line reader reads names best), else by the template letters, snapped to the closed list of
+        // names (stage 18) only when one name is clearly nearest.
+        PanelInk[] rowInks = [PanelInk.RedOverBlue, PanelInk.Darkest, PanelInk.Brightest, PanelInk.Red];
+        var parts = new List<(PixelRect Line, ShapeRow Share, ShapeRow Quality, PixelRect Name, string Letters)>();
+        foreach (var (top, bottomRow) in RowBands(f, Box(list.Left, list.Top, list.Right, list.Bottom), font.DigitH * s))
+        {
+            var n = parts.Count + 1;
+            // the line's ink from left to right: the share starts it, the quality ends it
+            var (inkLeft, inkRight) = InkSpan(f, Box(list.Left, list.Top, list.Right, list.Bottom).X, Box(list.Left, list.Top, list.Right, list.Bottom).X + Box(list.Left, list.Top, list.Right, list.Bottom).Width, top, bottomRow);
+            var lineBox = new PixelRect(inkLeft, top, Math.Max(1, inkRight - inkLeft + 1), bottomRow - top + 1);
+            var bottom = bottomRow - 1.0;
+            var share = Best(inkLeft - 0.75 * s, bottom, FigureFormat.PercentTwoPlaces, rowInks, byMean: false)!;
+            // the quality is right-aligned: tried from the longest it can be down, a shorter reading only when nothing
+            // bright stands before it
+            ShapeRow? quality = null;
+            var lastCentre = inkRight + 1 - font.Advance / 2 * s + 0.3 * s;
+            for (var digits = 4; digits >= 1 && quality is null; digits--)
+            {
+                var left = lastCentre - font.Advance * (digits - 1) * s - font.FirstCentre * s;
+                var q = Best(left, bottom, FigureFormat.Whole, rowInks, byMean: false)!;
+                // a quality is 0 to 1000: four numerals are 1000 or the name's last glyph read as a numeral
+                if (!q.Placed || q.Text.Length != digits || q.Value(FigureFormat.Whole) > 1000) continue;
+                quality = q;
+            }
+            quality ??= Best(lastCentre - font.FirstCentre * s, bottom, FigureFormat.Whole, rowInks, byMean: false)!;
+            var shareEnd = share.Placed ? cx + share.Box.X + share.Box.W : inkLeft + (int)Math.Round(45 * s);
+            var qualityStart = quality.Placed ? cx + quality.Box.X : inkRight - (int)Math.Round(10 * s);
+            var nameBox = new PixelRect(shareEnd, top, Math.Max(1, qualityStart - shareEnd), bottomRow - top + 1);
+            var letters = "";
+            if (nameBox.Width > 4)
+            {
+                var pad = (int)Math.Round(3 * s);
+                var lines = PanelLocator.LinesIn(analysis, new PixelRect(nameBox.X - cx, nameBox.Y - cy - pad, nameBox.Width, nameBox.Height + 2 * pad), capHeight);
+                letters = string.Concat(lines.Select(text.Read).SelectMany(l => l.Chars).Select(c => c.Char));
+            }
+            parts.Add((lineBox, share, quality, nameBox, letters));
+        }
+        var spoken = _lineReader is { Available: true } && parts.Count > 0
+            ? _lineReader.Read(f, parts.Select(x => new PanelOcrItem(x.Name)).ToList())
+            : [];
+        for (var i = 0; i < parts.Count; i++)
+        {
+            var (lineBox, share, quality, nameBox, letters) = parts[i];
+            var n = i + 1;
+            var ocr = i < spoken.Count ? spoken[i] : null;
+            var said = string.IsNullOrWhiteSpace(ocr) ? letters : ocr;
+            var name = PanelNames.Match(said, _text.NameVocabulary, out var nameWhy, letters, _text.IsTrainedLetter);
+            if (name is null && PanelNames.MatchWindow(said, _text.NameVocabulary, out var windowWhy) is { } clipped)
+                name = clipped;
+            string? why = !share.Read ? $"share '{share.Text}' {(share.Placed ? $"not sure (lead {share.Lead:0.000})" : "not placed")}"
+                : !quality.Read ? $"quality '{quality.Text}' {(quality.Placed ? $"not sure (lead {quality.Lead:0.000})" : "not placed")}"
+                : name is null ? $"name: {nameWhy}" : null;
+            var value = why is null ? $"{share.Text} {name} {quality.Text}" : null;
+            trace.Fields.Add(new PanelFieldTrace($"row {n}", lineBox,
+                $"{share.Text} [{share.Trace}] | {(ocr is null ? "" : $"line reader '{ocr}', ")}letters '{letters}' | {quality.Text} [{quality.Trace}]", value, why));
+            min = Math.Min(min, Math.Min(share.Worst, quality.Worst));
+            if (why is not null) return Unclear($"row {n}: {why}");
+            rows.Add(new CompositionRow(share.Value(FigureFormat.PercentTwoPlaces)!.Value, name!, (int)quality.Value(FigureFormat.Whole)!.Value, lineBox));
+        }
+        if (rows.Count == 0) return Unclear("no composition rows");
+        return new PanelReading(bounds, massKg, resistance, instability, badge, badgeBounds, totalScu, rows, min) { Anchored = true };
+    }
+
+    /// <summary>A font record by its name in panel-layouts.json.</summary>
+    private PanelFont? PanelLayoutsFont(string name) => name switch
+    {
+        "prospector" => _layouts.ByLetter['Q'].Font,
+        "turret" => _layouts.ByLetter['W'].Font,
+        "golem" => _layouts.ByLetter['G'].Font,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Text ink for finding rows: orange lettering (red well over blue) or white lettering (every channel high). A bright
+    /// blue or cyan sky is neither: its red stays under its blue, and its darkest channel under the white's.
+    /// </summary>
+    private static bool IsText(Frame f, int x, int y)
+    {
+        var i = (y * f.Width + x) * 4;
+        int b = f.Bgra[i], g = f.Bgra[i + 1], r = f.Bgra[i + 2];
+        return r - b >= 80 || Math.Min(r, Math.Min(g, b)) >= 190;
+    }
+
+    /// <summary>
+    /// The text rows inside a box, top to bottom: runs of pixel rows where text ink covers at least a share of the box's
+    /// width, kept when their height is a numeral's (0.7-1.6 digit heights). Returns each row's first and last pixel row.
+    /// </summary>
+    private static List<(int Top, int Bottom)> RowBands(Frame f, PixelRect box, double digitH)
+    {
+        var x0 = Math.Max(0, box.X);
+        var x1 = Math.Min(f.Width, box.X + box.Width);
+        var y0 = Math.Max(0, box.Y);
+        var y1 = Math.Min(f.Height, box.Y + box.Height);
+        var counts = new int[Math.Max(0, y1 - y0)];
+        for (var y = y0; y < y1; y++)
+            for (var x = x0; x < x1; x++)
+                if (IsText(f, x, y)) counts[y - y0]++;
+        var need = Math.Max(3, (x1 - x0) / 60);
+        var bands = new List<(int, int)>();
+        var start = -1;
+        for (var i = 0; i <= counts.Length; i++)
+        {
+            var on = i < counts.Length && counts[i] >= need;
+            if (on && start < 0) start = i;
+            if (!on && start >= 0)
+            {
+                var h = i - start;
+                if (h >= 0.7 * digitH && h <= 1.6 * digitH) bands.Add((y0 + start, y0 + i - 1));
+                start = -1;
+            }
+        }
+        return bands;
+    }
+
+    /// <summary>The first and last column with text ink in a row band.</summary>
+    private static (int Left, int Right) InkSpan(Frame f, int x0, int x1, int top, int bottom)
+    {
+        int left = int.MaxValue, right = -1;
+        for (var x = Math.Max(0, x0); x < Math.Min(f.Width, x1); x++)
+        {
+            var count = 0;
+            for (var y = top; y <= bottom; y++) if (IsText(f, x, y)) count++;
+            if (count < 2) continue;
+            left = Math.Min(left, x);
+            right = Math.Max(right, x);
+        }
+        return right < 0 ? (x0, x0) : (left, right);
+    }
+
+    /// <summary>How much brighter than the ground the brightest tenth of a patch is.</summary>
+    private static float Lift(GreyPlane g, int x, int y, int w, int h, float ground)
+    {
+        var v = new List<float>();
+        for (var yy = Math.Max(0, y); yy < Math.Min(g.Height, y + h); yy++)
+            for (var xx = Math.Max(0, x); xx < Math.Min(g.Width, x + w); xx++)
+                v.Add(g.Data[yy * g.Width + xx]);
+        if (v.Count == 0) return 0;
+        v.Sort();
+        return v[v.Count * 9 / 10] - ground;
+    }
+
+    /// <summary>
+    /// A value field: the run of number characters that starts it, then the suffix if one is expected; nothing else may
+    /// follow within <see cref="TemplatePanelReader.ValueEndStep"/> pitches. Every glyph confident, the run of its format
+    /// and spacing.
+    /// </summary>
+    private static (double? Value, string? Why) Number(PanelLineRead line, System.Text.RegularExpressions.Regex shape, string suffix, TemplatePanelReader.Spacing spacing)
+    {
+        var chars = line.Chars;
+        var run = new List<PanelChar>();
+        var i = 0;
+        for (; i < chars.Count; i++)
+        {
+            if (run.Count > 0 && TemplatePanelReader.Left(chars[i]) - TemplatePanelReader.Left(run[^1]) > TemplatePanelReader.ValueEndStep * spacing.Pitch) break;
+            if (!"0123456789.%".Contains(chars[i].Char, StringComparison.Ordinal)) break;
+            run.Add(chars[i]);
+        }
+        if (run.Count == 0) return (null, chars.Count == 0 ? "nothing read" : $"no number ('{chars[0].Char}' first)");
+        if (run.Any(c => c.IsDoubtful)) return (null, "a doubtful glyph");
+        if (suffix.Length > 0)
+        {
+            var after = string.Concat(chars.Skip(i).Take(suffix.Length).Select(c => c.Char));
+            if (after != suffix) return (null, $"no '{suffix}' after the number");
+            i += suffix.Length;
+        }
+        var last = i > 0 ? chars[i - 1] : run[^1];
+        if (i < chars.Count && TemplatePanelReader.Left(chars[i]) - TemplatePanelReader.Left(last) <= TemplatePanelReader.ValueEndStep * spacing.Pitch)
+            return (null, $"'{chars[i].Char}' right after it");
+        if (spacing.Check(run) is { } why) return (null, why.TrimStart(':', ' '));
+        var m = shape.Match(string.Concat(run.Select(c => c.Char)));
+        return m.Success ? (double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), null) : (null, "not of the field's format");
+    }
+
+    private static Frame Crop(Frame f, int x0, int y0, int w, int h)
+    {
+        w = Math.Max(1, w);
+        h = Math.Max(1, h);
+        var px = new byte[w * h * 4];
+        for (var y = 0; y < h; y++)
+        {
+            var sy = y0 + y;
+            if (sy < 0 || sy >= f.Height) continue;
+            var x1 = Math.Max(0, x0);
+            var x2 = Math.Min(f.Width, x0 + w);
+            if (x2 <= x1) continue;
+            Buffer.BlockCopy(f.Bgra, (sy * f.Width + x1) * 4, px, (y * w + (x1 - x0)) * 4, (x2 - x1) * 4);
+        }
+        return new Frame(w, h, px);
+    }
+}

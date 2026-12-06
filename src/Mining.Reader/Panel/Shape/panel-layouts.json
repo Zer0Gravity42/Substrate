@@ -1,0 +1,49 @@
+{
+  "_about": [
+    "Scan panel layouts (4.10 HUD), one per label-column shape letter: measurements of the game's UI, in size-1 units: one unit",
+    "is one pixel of the Prospector's panel on a 1440-line screen. Offsets are from the labels' left edge and the MASS label's top",
+    "(the anchor). The label-column shape starts 'inset' units before the anchor, each way. sizes: the label-column search sizes,",
+    "as factors of rows/1440. bar: the column's acceptance score; a column up to 'trial' under it is read on trial. Q (MOLE pilot",
+    "seat, 4.10.3 labels) and W (MOLE turret, the 'mining seat', long labels) were checked on the owner's frames on 2026-12-04.",
+    "comp / scu: the centres of the words COMP. (COMPOSITION on the long panels) and SCU, which pin the size (stage 10); the Q",
+    "and W word places and volume places were measured on the owner's live frames at 3840 x 2160 (2026-12-04)."
+  ],
+  "inset": 3,
+  "trial": 0.12,
+  "rockList": { "left": -26, "right": 236, "top": 146, "bottom": 300 },
+  "oreName": { "left": -3, "top": -30, "width": 215, "height": 17 },
+  "fonts": {
+    "prospector": { "digitH": 11, "above": 2, "advance": 9, "stopAdvance": 13, "pctAdvance": 11, "firstCentre": 4 },
+    "turret": { "digitH": 11, "above": 2, "advance": 8.8, "stopAdvance": 13.5, "pctAdvance": 11.3, "firstCentre": 3.9 },
+    "golem": { "digitH": 10.8, "above": 2, "advance": 8.45, "stopAdvance": 12.8, "pctAdvance": 10.9, "firstCentre": 3.9 }
+  },
+  "layouts": [
+    { "letter": "L", "name": "short", "ink": "Darkest", "sizes": [0.70, 0.78, 0.86, 0.94, 1.0, 1.07, 1.16, 1.26, 1.38, 1.50, 1.64], "bar": 0.70,
+      "valueDx": 118, "pitch": 25, "firstBottom": 9, "shear": 0, "font": "prospector",
+      "labelsCx": 21, "labelsCy": 32, "comp": [25, 125.5], "scu": [205.5, 122.5], "volume": [183.5, 128] },
+    { "letter": "M", "name": "long", "ink": "Darkest", "sizes": [0.70, 0.78, 0.86, 0.94, 1.0, 1.07, 1.16, 1.26, 1.38, 1.50, 1.64], "bar": 0.70,
+      "valueDx": 121.3, "pitch": 26.05, "firstBottom": 10.9, "shear": 0, "font": "prospector",
+      "labelsCx": 56, "labelsCy": 33.5, "scu": [209.1, 128.1], "volume": [189.5, 133.6] },
+    { "letter": "K", "name": "cockpit", "ink": "RedOverBlue", "sizes": [0.86, 0.92, 0.98, 1.05], "bar": 0.80,
+      "valueDx": 118, "pitch": 25, "firstBottom": 9, "shear": 0, "font": "prospector",
+      "labelsCx": 21, "labelsCy": 32, "comp": [25, 125.5], "scu": [205.5, 122.5], "volume": [183.5, 128] },
+    { "letter": "P", "name": "cockpit long", "ink": "RedOverBlue", "sizes": [0.86, 0.92, 0.98, 1.05], "bar": 0.72,
+      "valueDx": 115.05, "pitch": 24.73, "firstBottom": 9.68, "shear": 0, "font": "prospector",
+      "labelsCx": 38, "labelsCy": 35, "volume": [183.5, 128] },
+    { "letter": "Q", "name": "cockpit 4.10.3", "ink": "RedOverBlue", "sizes": [0.86, 0.92, 0.98, 1.05], "bar": 0.72,
+      "valueDx": 114.8, "pitch": 25.0, "firstBottom": 8.6, "shear": 0, "font": "prospector",
+      "labelsCx": 39, "labelsCy": 35, "volume": [178.2, 125.5], "comp": [38, 123], "scu": [200.5, 122.5] },
+    { "letter": "T", "name": "turret", "ink": "RedOverBlue", "sizes": [1.02, 1.14, 1.27, 1.44, 1.54, 1.64], "bar": 0.85,
+      "valueDx": 118.7, "pitch": 24.7, "firstBottom": 13.0, "shear": -1.8, "font": "turret",
+      "labelsCx": 21, "labelsCy": 32, "volume": [172.7, 129.8] },
+    { "letter": "W", "name": "turret long", "ink": "RedOverBlue", "sizes": [1.02, 1.14, 1.27, 1.44, 1.54, 1.64], "bar": 0.85,
+      "valueDx": 115.8, "pitch": 24.3, "firstBottom": 10.9, "shear": -2.2, "font": "turret",
+      "labelsCx": 47, "labelsCy": 32, "volume": [170.0, 125.5], "comp": [41, 121.5], "scu": [192.5, 121.5] },
+    { "letter": "G", "name": "golem", "ink": "Amber", "sizes": [1.15, 1.22, 1.29, 1.37, 1.45, 1.54, 1.63, 1.73, 1.83], "bar": 0.85,
+      "valueDx": 114.5, "pitch": 24.5, "firstBottom": 12.65, "shear": 0, "font": "golem",
+      "labelsCx": 25, "labelsCy": 32 },
+    { "letter": "H", "name": "golem long", "ink": "Amber", "sizes": [1.15, 1.22, 1.29, 1.37, 1.45, 1.54, 1.63, 1.73, 1.83], "bar": 0.85,
+      "valueDx": 114.1, "pitch": 25.15, "firstBottom": 11.7, "shear": 0, "font": "golem",
+      "labelsCx": 53, "labelsCy": 32 }
+  ]
+}

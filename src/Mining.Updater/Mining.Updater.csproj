@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The small updater the app starts to install a downloaded update: it waits for the app to exit, replaces the
+    app's files (keeping a rollback copy), and starts the app again. No window. The app runs it from a temp copy,
+    so this exe can be replaced too. It touches only the install folder, never %LOCALAPPDATA%\MiningOverlay.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Mining.Updater</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mining.App.Tests" />
+  </ItemGroup>
+
+</Project>

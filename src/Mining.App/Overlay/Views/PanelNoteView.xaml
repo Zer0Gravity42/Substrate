@@ -1,0 +1,10 @@
+<UserControl x:Class="Mining.App.Overlay.Views.PanelNoteView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             IsHitTestVisible="False" Focusable="False">
+    <!-- A flat grey pill like the far-scan grey notes: no glow, no pulse, no gradient. -->
+    <Border x:Name="Pill">
+        <TextBlock x:Name="Label" Foreground="White" TextWrapping="NoWrap"
+                   VerticalAlignment="Center" HorizontalAlignment="Center" />
+    </Border>
+</UserControl>

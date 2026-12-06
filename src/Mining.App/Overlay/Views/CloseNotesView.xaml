@@ -1,0 +1,11 @@
+<UserControl x:Class="Mining.App.Overlay.Views.CloseNotesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             IsHitTestVisible="False" Focusable="False">
+    <!--
+        One composition row's note, sized from HudSizes: the SCU figure in lilac with a small "SCU" unit
+        (60 %), then the sell value (40 %, plain, never underlined). The runs are built in
+        code so no stray spaces come between them.
+    -->
+    <TextBlock x:Name="Line" TextWrapping="NoWrap" TextDecorations="{x:Null}" />
+</UserControl>

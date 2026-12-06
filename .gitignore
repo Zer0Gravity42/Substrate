@@ -1,0 +1,42 @@
+bin/
+obj/
+.vs/
+tools/
+.superpowers/
+/fixtures/
+publish/
+*.ttf
+*.otf
+*.log
+*.user
+overlay-shots/
+
+# trained digit-classifier weights (derived from the user's captures and the HUD font): never committed
+models/
+
+# game-data tables built from third-party sources (licences limit sharing them): kept out of the repository
+src/Mining.Core/Data/*.local.json
+
+# screenshots and captures (full game frames can show other players' names): never committed
+*.png
+*.jpg
+*.jpeg
+*.bmp
+misreads/
+unknown-tags/
+
+# other model weights and training leftovers
+*.pt
+*.onnx
+__pycache__/
+ml/venv/
+
+# any local-only data file, wherever it is
+*.local.json
+
+# local tool state
+.claude/
+
+# release packaging output (scripts/Package-Release.ps1)
+artifacts/
+dist/

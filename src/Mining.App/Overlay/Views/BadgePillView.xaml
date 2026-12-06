@@ -1,0 +1,10 @@
+<UserControl x:Class="Mining.App.Overlay.Views.BadgePillView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             IsHitTestVisible="False" Focusable="False">
+    <!-- A muted red pill like the game's own badges; flat, with a thin inner ring. -->
+    <Border x:Name="Pill">
+        <TextBlock x:Name="Label" Text="CANNOT MINE" Foreground="White" TextWrapping="NoWrap"
+                   VerticalAlignment="Center" HorizontalAlignment="Center" />
+    </Border>
+</UserControl>

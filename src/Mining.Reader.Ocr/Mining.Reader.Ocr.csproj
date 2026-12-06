@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Windows.Media.Ocr comes from the WinRT projection in microsoft.windows.sdk.net.ref, pinned to the locally cached version. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <WindowsSdkPackageVersion>10.0.19041.57</WindowsSdkPackageVersion>
+    <RootNamespace>Mining.Reader.Ocr</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mining.Core\Mining.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Same package and version Mining.Reader already uses (crop upscaling). -->
+    <PackageReference Include="System.Drawing.Common" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The recogniser seam (fake engine, timings, clock) used by the breaker tests. -->
+    <InternalsVisibleTo Include="Mining.Reader.Tests" />
+  </ItemGroup>
+
+</Project>

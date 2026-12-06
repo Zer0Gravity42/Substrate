@@ -1,0 +1,26 @@
+<Window x:Class="Mining.App.Overlay.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Mining Overlay (overlay)"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        ShowInTaskbar="False" ShowActivated="False" Topmost="True" Focusable="False"
+        TextOptions.TextRenderingMode="Grayscale" TextOptions.TextFormattingMode="Ideal"
+        UseLayoutRounding="False" SnapsToDevicePixels="False">
+    <Grid x:Name="Root" IsHitTestVisible="False">
+        <!-- Debug mode only: the replayed frame under the overlay, scaled to fit the window. -->
+        <Viewbox x:Name="DebugBox" Stretch="Uniform" Visibility="Collapsed">
+            <Grid x:Name="Stage" ClipToBounds="True">
+                <Image x:Name="Backdrop" Stretch="Fill" />
+            </Grid>
+        </Viewbox>
+        <!-- Edit mode only: a flat dark layer over the screen (no gradient). -->
+        <Border x:Name="Dim" Background="#59000000" Visibility="Collapsed" />
+        <Canvas x:Name="Scene" ClipToBounds="True" />
+        <!-- Live only: the scan-panel group, moved every display frame with the game's panel (PanelFollower). -->
+        <Canvas x:Name="PanelLayer" ClipToBounds="True">
+            <Canvas.RenderTransform>
+                <TranslateTransform x:Name="PanelShift" />
+            </Canvas.RenderTransform>
+        </Canvas>
+    </Grid>
+</Window>

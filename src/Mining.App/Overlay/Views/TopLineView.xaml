@@ -1,0 +1,9 @@
+<UserControl x:Class="Mining.App.Overlay.Views.TopLineView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             IsHitTestVisible="False" Focusable="False">
+    <!-- "TOP: BEXALITE  19.46 SCU  QUALITY 302" under the panel: a thin rule in the sampled ship HUD colour above, no background. -->
+    <Border x:Name="Rule">
+        <TextBlock x:Name="Line" TextWrapping="NoWrap" />
+    </Border>
+</UserControl>

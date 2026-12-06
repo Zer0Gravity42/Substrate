@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>App window mock-up C: compact</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* Layout C: narrow, docked beside the game. */
+  .c-verdict { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .c-power { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding: 8px 10px; }
+  .c-power .v { font-size: 34px; font-weight: 600; line-height: 1; }
+  .c-figs .big { font-size: 34px; }
+  .c-figs .v { font-size: 20px; }
+  .c-comp td { padding: 5px 6px 5px 0; }
+  .lastalert { font-size: 12px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+</style>
+</head>
+<body data-state="clean">
+
+<div class="mock-bar">
+  <h1>C. Compact</h1>
+  <span class="layouts small"><a href="layout-a-single-page.html">A single page</a><a href="layout-b-cards.html">B cards</a><a class="on" href="layout-c-compact.html">C compact</a></span>
+  <nav class="mock-nav small">
+    <a href="#clean">1 Clean read</a>
+    <a href="#waiting">2 Waiting</a>
+    <a href="#unsure">3 Reader unsure</a>
+    <a href="#quality">4 Quality hit</a>
+  </nav>
+  <span class="mock-legend"><span class="smp">sample</span> with a dotted box = data the app does not have today (made-up placeholder). Health counts and times are illustrative.</span>
+</div>
+
+<div class="mock-stage">
+  <p class="mock-note">A narrow window (520 &times; 900) docked beside the game. Only the essentials show; the rest sits in expanders (click a <b>+</b> line). <span class="s clean">State 1 uses a quality threshold of 980, so no row alerts.</span><span class="s quality">State 4 uses the default threshold, 800.</span></p>
+
+  <div class="win narrow">
+    <div class="titlebar">
+      <span class="name">EVLE-Overlay</span>
+      <span class="tabs"><span class="on">Rock</span><span>Settings</span><span>Log</span></span>
+      <span class="grow"></span>
+      <span>Sounds on</span>
+    </div>
+
+    <div class="wbody">
+
+      <div class="status s clean quality">
+        <span class="dot green"></span><span class="what">Reading</span>
+        <span class="spacer"></span><span class="small muted">panel 14:02:31</span>
+      </div>
+      <div class="status s waiting">
+        <span class="dot green"></span><span class="what">Waiting for a scan panel</span>
+      </div>
+      <div class="status s unsure">
+        <span class="dot green"></span><span class="what">Panel found, not confirmed</span>
+        <span class="spacer"></span><span class="small muted">14:03:05</span>
+      </div>
+
+      <div class="banner s quality">
+        <span class="tag hit">QUALITY HIT</span><b>&nbsp;Savrilium Q967</b>, row 1, 7.40 SCU (threshold 800)
+      </div>
+
+      <!-- verdict and power -->
+      <div class="card">
+        <div class="s clean quality unsure">
+          <div class="c-verdict">
+            <span class="pill bad big">CANNOT MINE</span>
+            <span>Solo: <b>no</b> <span class="muted small">(game badge: Impossible)</span></span>
+          </div>
+          <div class="c-power sample s clean quality">
+            <span class="smp">sample</span>
+            <span class="v accent">75&ndash;83 %</span>
+            <span class="small">each head &middot; <b>all 3 heads needed</b></span>
+          </div>
+          <div class="unsure-box mt s unsure"><b>Power not worked out:</b> mass not confirmed. Nothing is guessed.</div>
+        </div>
+        <div class="s waiting">
+          <div class="c-verdict"><span class="pill grey big">NO ROCK</span><span class="muted small">Scan a rock up close.</span></div>
+          <div class="small muted mt">Last rock (14:02:31): Savrilium, 51.12 SCU.</div>
+        </div>
+      </div>
+
+      <!-- figures -->
+      <div class="card s clean quality unsure">
+        <div class="h">Rock<span class="right small s clean quality">top: <b style="color:var(--text)">Savrilium</b> 17.46 SCU, Q580</span></div>
+        <div class="grid2x2 c-figs">
+          <div class="stat s clean quality"><div class="k">Mass</div><div class="big">76,862<span class="unit">kg</span></div></div>
+          <div class="stat s clean quality"><div class="k">Total</div><div class="big">51.12<span class="unit">SCU</span></div></div>
+          <div class="stat s unsure"><div class="k">Mass</div><div class="unconfirmed">not confirmed<small>readers disagree</small></div></div>
+          <div class="stat s unsure"><div class="k">Total</div><div class="unconfirmed">held back<small>needs the mass</small></div></div>
+          <div class="stat"><div class="k">Resistance</div><div class="v">68 %</div></div>
+          <div class="stat"><div class="k">Instability</div><div class="v">745.96</div></div>
+        </div>
+
+        <table class="c-comp mt2 s clean quality">
+          <tr><th class="num">%</th><th>Ore</th><th class="num">Q</th><th class="num">SCU</th></tr>
+          <tr class="s quality hit"><td class="num">14.48</td><td>Savrilium <span class="tag hit">Q &ge; 800</span></td><td class="num"><span class="q">967</span></td><td class="num">7.40</td></tr>
+          <tr class="s clean"><td class="num">14.48</td><td>Savrilium <span class="tag target">T</span></td><td class="num"><span class="q">967</span></td><td class="num">7.40</td></tr>
+          <tr><td class="num">34.15</td><td>Savrilium <span class="tag target">T</span> <span class="tag top">TOP</span></td><td class="num"><span class="q">580</span></td><td class="num">17.46</td></tr>
+          <tr><td class="num">6.69</td><td>Gold <span class="tag target">T</span></td><td class="num"><span class="q">553</span></td><td class="num">3.42</td></tr>
+          <tr class="inert"><td class="num">44.67</td><td>Inert</td><td class="num">0</td><td class="num">22.84</td></tr>
+        </table>
+        <div class="tiny muted mt s clean quality">T = on your target list</div>
+
+        <div class="unsure-box mt s unsure">
+          <b>Mass not confirmed.</b> SCU and composition stay empty until a clean read.
+          <div class="small muted" style="margin-top:3px">Reader note: mass &mdash; readers disagree</div>
+        </div>
+      </div>
+
+      <!-- far scan, shown while idle -->
+      <div class="card s waiting">
+        <div class="h">Far-scan pings</div>
+        <ul class="alerts">
+          <li><span>3,200</span><span>Savrilium &times;1</span><span class="tag target">TARGET</span></li>
+          <li><span>10,620</span><span>Beryl &times;3</span><span class="tag target">TARGET</span></li>
+          <li><span class="muted">Reading&hellip; (unclear)</span></li>
+        </ul>
+      </div>
+
+      <!-- last alert -->
+      <div class="card">
+        <div class="lastalert s quality"><span class="muted">14:02:31</span><span class="tag hit">QUALITY</span><span>Savrilium, 967</span></div>
+        <div class="lastalert s clean unsure waiting"><span class="muted">14:02:31</span><span class="tag">CAN'T MINE</span><span>Cannot mine this</span></div>
+      </div>
+
+      <!-- expanders -->
+      <div class="mt">
+        <details>
+          <summary>Laser heads and gadget <span class="smp">sample</span><span class="right">Argo MOLE</span></summary>
+          <div class="in">
+            <div class="sample" style="padding:8px 10px">
+              <table>
+                <tr><th>Head</th><th>Laser &middot; modules</th><th class="num">Needs</th></tr>
+                <tr><td>Left</td><td>Laser A &middot; Mod 1 &middot; Mod 2</td><td class="num">78 %</td></tr>
+                <tr><td>Middle</td><td>Laser B</td><td class="num">81 %</td></tr>
+                <tr><td>Right</td><td>Laser A &middot; Mod 3</td><td class="num">83 %</td></tr>
+              </table>
+              <div class="small muted mt">Effective 14,300 &middot; required 21,900</div>
+              <div class="kv mt">
+                <span>OptiMax</span><span>resistance 68 &rarr; 51 %</span>
+                <span>BoreMax</span><span>instability 746 &rarr; 224</span>
+                <span>Sabir</span><span>resistance 68 &rarr; 57 %</span>
+              </div>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary>Value <span class="smp">sample</span><span class="right s clean quality"><span class="sv">&asymp; 245k aUEC</span></span><span class="right s waiting">no rock</span><span class="right s unsure">held back</span></summary>
+          <div class="in">
+            <div class="kv">
+              <span>Savrilium Q967</span><span><span class="sv">&asymp; 120k</span></span>
+              <span>Savrilium Q580</span><span><span class="sv">&asymp; 95k</span></span>
+              <span>Gold Q553</span><span><span class="sv">&asymp; 30k</span></span>
+            </div>
+            <div class="small muted mt">Levski, best of Dinyx / Pyrometric / Ferron, no fees. UEX prices 2 h 10 min old. No market figure. <span class="smp">sample</span> figures.</div>
+          </div>
+        </details>
+        <details>
+          <summary>Targets<span class="right">5 ores</span></summary>
+          <div class="in"><span class="chips"><span class="chip">Quantainium</span><span class="chip">Stileron</span><span class="chip">Beryl</span><span class="chip">Gold</span><span class="chip">Savrilium</span></span></div>
+        </details>
+        <details>
+          <summary>Reader health<span class="right"><span class="dot green" style="vertical-align:0"></span> Reading well &middot; 41 ms</span></summary>
+          <div class="in">
+            <div class="kv">
+              <span>Panels</span><span><span class="s clean quality waiting">48 found, 46 valid</span><span class="s unsure">49 found, 46 valid</span></span>
+              <span>Pings</span><span>312 read, 9 unclear</span>
+              <span>Speed</span><span>41 ms per read &middot; HUD x1.0</span>
+              <span>Weakest glyph</span><span><span class="s clean quality waiting">0.91</span><span class="s unsure">0.62</span></span>
+              <span>Mode</span><span>two-reader &middot; plate tags loaded</span>
+              <span>Templates</span><span>214 + 40 font digit, 12 icon, 96 panel</span>
+            </div>
+            <div class="warnline mt">Ctrl+Alt+M is held by another program.</div>
+          </div>
+        </details>
+        <details>
+          <summary>Hotkeys</summary>
+          <div class="in">
+            <div class="keys">
+              <kbd>Ctrl+Alt+E</kbd><span>Edit overlay</span>
+              <kbd>Ctrl+Alt+W</kbd><span>That was wrong</span>
+              <kbd>Ctrl+Alt+M</kbd><span>Mute</span>
+              <kbd>Ctrl+Alt+T</kbd><span>Training capture</span>
+            </div>
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  // State switcher for the mock-up only. No animation.
+  (function () {
+    var states = ["clean", "waiting", "unsure", "quality"];
+    function show() {
+      var s = location.hash.replace("#", "");
+      if (states.indexOf(s) < 0) s = "clean";
+      document.body.setAttribute("data-state", s);
+      var links = document.querySelectorAll(".mock-nav a");
+      for (var i = 0; i < links.length; i++) links[i].classList.toggle("on", links[i].getAttribute("href") === "#" + s);
+    }
+    window.addEventListener("hashchange", show);
+    show();
+  })();
+</script>
+</body>
+</html>

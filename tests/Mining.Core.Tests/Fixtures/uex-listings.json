@@ -1,0 +1,17 @@
+{
+  "status": "ok",
+  "http_code": 200,
+  "data": [
+    {"id": 9001, "id_category": 36, "operation": "sell", "type": "item", "title": "Laranite 1000Q 0.25 SCU", "unit": "scu", "price": "1250000", "currency": "UEC", "location": "Area18", "is_sold_out": 0, "quality": 1000, "in_stock": 1, "user_name": "seller_a"},
+    {"id": 9002, "id_category": 36, "operation": "sell", "type": "item", "title": "Iron Q710 - 0-72 SCU- refined- pickup at Orison", "unit": "scu", "price": "45000", "currency": "UEC", "location": "Orison", "is_sold_out": 0, "quality": 710, "in_stock": 72, "user_name": "seller_b"},
+    {"id": 9003, "id_category": 36, "operation": "buy", "type": "item", "title": "WTB 1SCU high quality Lindinium", "unit": "scu", "price": "14000000", "currency": "UEC", "location": "Lorville", "is_sold_out": 0, "quality": null, "in_stock": 1, "user_name": "buyer_c"},
+    {"id": 9004, "id_category": 36, "operation": "sell", "type": "item", "title": "Lindinium Q950 refined", "unit": "scu", "price": "2000000", "currency": "UEC", "location": "Levski", "is_sold_out": 0, "quality": 950, "in_stock": 4, "user_name": "seller_d"},
+    {"id": 9005, "id_category": 36, "operation": "sell", "type": "item", "title": "980Q Lindinium 2 SCU", "unit": "scu", "price": "1900000", "currency": "UEC", "location": "Levski", "is_sold_out": 0, "quality": 980, "in_stock": 2, "user_name": "seller_e"},
+    {"id": 9006, "id_category": 36, "operation": "sell", "type": "item", "title": "Refined Lindinium quality 900", "unit": "scu", "price": "2100000", "currency": "UEC", "location": "New Babbage", "is_sold_out": 0, "quality": null, "in_stock": 1, "user_name": "seller_f"},
+    {"id": 9007, "id_category": 36, "operation": "sell", "type": "item", "title": "Lindinium Q500 cheap", "unit": "scu", "price": "300000", "currency": "UEC", "location": "Levski", "is_sold_out": 0, "quality": 500, "in_stock": 3, "user_name": "seller_g"},
+    {"id": 9008, "id_category": 36, "operation": "sell", "type": "item", "title": "Lindinium", "unit": "unit", "price": "16000000", "currency": "UEC", "location": "Levski", "is_sold_out": 0, "quality": 954, "in_stock": 1, "user_name": "seller_h"},
+    {"id": 9009, "id_category": 36, "operation": "sell", "type": "item", "title": "Titanium - 916Q", "unit": "scu", "price": "3000000", "currency": "UEC", "location": "Levski", "is_sold_out": 0, "quality": 916, "in_stock": 1, "user_name": "seller_i"},
+    {"id": 9010, "id_category": 61, "operation": "sell", "type": "item", "title": "Survey Medal (Pristine)", "unit": "unit", "price": "750000", "currency": "UEC", "location": "New Babbage", "is_sold_out": 0, "quality": null, "in_stock": 36, "user_name": "seller_j"},
+    {"id": 9011, "id_category": 36, "operation": "sell", "type": "item", "title": "Lindinium 960Q sold out", "unit": "scu", "price": "50000000", "currency": "UEC", "location": "Levski", "is_sold_out": 1, "quality": 960, "in_stock": 0, "user_name": "seller_k"}
+  ]
+}

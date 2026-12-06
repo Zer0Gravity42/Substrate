@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Raised from net10.0-windows to reference Mining.Reader.Ocr (WinRT OCR for the two-reader mode); pinned to the locally cached SDK projection. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <WindowsSdkPackageVersion>10.0.19041.57</WindowsSdkPackageVersion>
+    <RootNamespace>Mining.ReaderEval</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mining.Core\Mining.Core.csproj" />
+    <ProjectReference Include="..\Mining.Reader\Mining.Reader.csproj" />
+    <ProjectReference Include="..\Mining.Reader.Ocr\Mining.Reader.Ocr.csproj" />
+  </ItemGroup>
+
+</Project>

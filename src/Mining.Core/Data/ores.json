@@ -1,0 +1,37 @@
+{
+  "maxRocksByRarity": { "legendary": 2, "epic": 3, "rare": 4, "uncommon": 5, "common": 6 },
+  "maxSignature": 250000,
+  "ground": [
+    { "name": "ROC", "perUnit": 4000, "maxCount": 30 },
+    { "name": "Hand", "perUnit": 3000, "maxCount": 50 },
+    { "name": "Salvage", "perUnit": 2000, "maxCount": 30 }
+  ],
+  "ores": [
+    { "name": "Quantainium", "signature": 3170, "rarity": "legendary" },
+    { "name": "Stileron", "signature": 3185, "rarity": "legendary" },
+    { "name": "Savrilium", "signature": 3200, "rarity": "legendary" },
+    { "name": "Ouratite", "signature": 3370, "rarity": "epic" },
+    { "name": "Riccite", "signature": 3385, "rarity": "epic" },
+    { "name": "Lindinium", "signature": 3400, "rarity": "epic" },
+    { "name": "Beryl", "signature": 3540, "rarity": "rare" },
+    { "name": "Taranite", "signature": 3555, "rarity": "rare" },
+    { "name": "Borase", "signature": 3570, "rarity": "rare" },
+    { "name": "Gold", "signature": 3585, "rarity": "rare" },
+    { "name": "Bexalite", "signature": 3600, "rarity": "rare" },
+    { "name": "Laranite", "signature": 3825, "rarity": "uncommon" },
+    { "name": "Aslarite", "signature": 3840, "rarity": "uncommon" },
+    { "name": "Titanium", "signature": 3855, "rarity": "uncommon" },
+    { "name": "Tungsten", "signature": 3870, "rarity": "uncommon" },
+    { "name": "Agricium", "signature": 3885, "rarity": "uncommon" },
+    { "name": "Torite", "signature": 3900, "rarity": "uncommon" },
+    { "name": "Hephaestanite", "signature": 4180, "rarity": "common" },
+    { "name": "Tin", "signature": 4195, "rarity": "common" },
+    { "name": "Quartz", "signature": 4210, "rarity": "common" },
+    { "name": "Corundum", "signature": 4225, "rarity": "common" },
+    { "name": "Copper", "signature": 4240, "rarity": "common" },
+    { "name": "Silicon", "signature": 4255, "rarity": "common" },
+    { "name": "Iron", "signature": 4270, "rarity": "common" },
+    { "name": "Aluminum", "signature": 4285, "rarity": "common" },
+    { "name": "Ice", "signature": 4300, "rarity": "common" }
+  ]
+}

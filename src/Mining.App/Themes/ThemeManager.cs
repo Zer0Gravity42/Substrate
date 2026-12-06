@@ -1,0 +1,94 @@
+using System.Windows;
+using System.Windows.Media;
+
+namespace Mining.App.Themes;
+
+/// <summary>One look for the app window: its name and colour tokens (hex).</summary>
+public sealed record ThemeInfo(string Id, string Name, IReadOnlyDictionary<string, string> Tokens);
+
+/// <summary>
+/// The app window's themes, the owner's five palettes (docs/mockups/palettes, 2026-12-04): Graphite Gold is the default.
+/// A theme is a dictionary of brushes merged into the application's resources under fixed keys (Bg, Rail, Card, Raised,
+/// Field, Line, Text, Muted, Accent, OnAccent, Seam, Focus, Good, Warn, Bad, Unsure, Gold, OnGold, Logo and the rarity
+/// tiers Legendary, Epic, Rare, Uncommon, Common, Ground). Pages use them as DynamicResource, so a switch repaints at once.
+/// </summary>
+public static class ThemeManager
+{
+    public const string DefaultId = "graphite";
+
+    private static ThemeInfo T(string id, string name, string bg, string rail, string card, string raised, string field, string line,
+        string text, string muted, string accent, string onAccent, string focus, string good, string warn, string bad, string unsure,
+        string legendary, string epic, string rare, string uncommon, string common, string ground, string logo) =>
+        new(id, name, new Dictionary<string, string>
+        {
+            ["Bg"] = bg, ["Rail"] = rail, ["Card"] = card, ["Raised"] = raised, ["Field"] = field, ["Line"] = line,
+            ["Text"] = text, ["Muted"] = muted, ["Accent"] = accent, ["OnAccent"] = onAccent, ["Seam"] = "#FBC02D", ["Focus"] = focus,
+            ["Good"] = good, ["Warn"] = warn, ["Bad"] = bad, ["Unsure"] = unsure, ["Gold"] = "#FBC02D", ["OnGold"] = "#1A1405",
+            ["Legendary"] = legendary, ["Epic"] = epic, ["Rare"] = rare, ["Uncommon"] = uncommon, ["Common"] = common,
+            ["Ground"] = ground, ["Logo"] = logo,
+        });
+
+    /// <summary>Every theme, the default first.</summary>
+    public static IReadOnlyList<ThemeInfo> All { get; } =
+    [
+        T("graphite", "Graphite Gold", "#121212", "#0C0C0C", "#1A1A1B", "#242426", "#1F1F21", "#333336", "#ECECEC", "#9D9DA4",
+            "#F2F2F2", "#121212", "#FFFFFF", "#66BB6A", "#F2A65A", "#EF6F6C", "#90CAF9",
+            "#FF8A1F", "#B47CFF", "#4DA0FF", "#7BC74D", "#E8E8E8", "#94949A", "#ECECEC"),
+        T("lilac", "Lilac", "#15161B", "#101115", "#1D1F26", "#262935", "#23252E", "#343745", "#DCE0EA", "#9096A7",
+            "#A9A3F7", "#18153A", "#A9A3F7", "#5FC08C", "#E2B65A", "#EC7480", "#8EC5E8",
+            "#F5973A", "#C58AF9", "#5AA2F8", "#8CCF52", "#E3E6EC", "#9298A6", "#ECECEC"),
+        T("foundry", "Foundry", "#161412", "#100E0C", "#1F1C18", "#29251F", "#24201B", "#3B352D", "#EEE7DC", "#A69A8A",
+            "#E0906A", "#200F06", "#F2B48F", "#79C28A", "#EDB95A", "#F0707A", "#9CC5E0",
+            "#FF8A1C", "#C08AF5", "#5EA4F5", "#96CC57", "#E6E1D8", "#A09686", "#EEE7DC"),
+        T("deepspace", "Deep Space", "#0D1118", "#090C12", "#141A23", "#1C2430", "#18202A", "#29333F", "#DDE6F1", "#8E9BAE",
+            "#5CCFE6", "#03161C", "#5CCFE6", "#5FCB94", "#E7BB5E", "#F27A87", "#C4B5FD",
+            "#FF9B3F", "#B98CFF", "#5596FF", "#88D45C", "#E3EAF3", "#8996A8", "#DDE6F1"),
+        T("steel", "Steel", "#131518", "#0E1012", "#1B1E22", "#24282D", "#202327", "#33383F", "#E4E7EB", "#989FA9",
+            "#9DB8D6", "#0F1925", "#9DB8D6", "#6DC391", "#E0B860", "#E87878", "#B9AEEB",
+            "#FF9433", "#BC86F7", "#4C98FF", "#84CC52", "#E4E7EB", "#969CA6", "#E4E7EB"),
+    ];
+
+    /// <summary>The theme of an id, or the default for an unknown or blank one.</summary>
+    public static ThemeInfo Find(string? id) =>
+        All.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase)) ?? All[0];
+
+    /// <summary>The brushes of a theme, frozen, as a dictionary to merge.</summary>
+    public static ResourceDictionary Brushes(ThemeInfo theme)
+    {
+        ArgumentNullException.ThrowIfNull(theme);
+        var d = new ResourceDictionary();
+        foreach (var (key, hex) in theme.Tokens)
+        {
+            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            brush.Freeze();
+            d[key] = brush;
+        }
+        d[ThemeMarker] = theme.Id;
+        return d;
+    }
+
+    private const string ThemeMarker = "ThemeId";
+
+    /// <summary>The id of the theme now in <paramref name="resources"/>, or null.</summary>
+    public static string? Current(ResourceDictionary resources) =>
+        resources.MergedDictionaries.FirstOrDefault(m => m.Contains(ThemeMarker))?[ThemeMarker] as string;
+
+    /// <summary>Puts a theme into <paramref name="resources"/> (the application's), replacing the one there.</summary>
+    public static void Apply(ResourceDictionary resources, string? id)
+    {
+        ArgumentNullException.ThrowIfNull(resources);
+        var theme = Brushes(Find(id));
+        var old = resources.MergedDictionaries.FirstOrDefault(m => m.Contains(ThemeMarker));
+        if (old is not null)
+            resources.MergedDictionaries[resources.MergedDictionaries.IndexOf(old)] = theme;
+        else
+            resources.MergedDictionaries.Insert(0, theme);
+    }
+
+    /// <summary>Puts a theme into the running application's resources; nothing without an application (tests).</summary>
+    public static void Apply(string? id)
+    {
+        if (Application.Current is { } app)
+            Apply(app.Resources, id);
+    }
+}

@@ -1,0 +1,151 @@
+using System.Windows;
+using Mining.App.Overlay;
+using Mining.Core.Config;
+using Mining.Core.Reading;
+
+namespace Mining.App.Tests;
+
+public class OverlayMathTests
+{
+    private static readonly PixelRect Anchor = new(1000, 400, 40, 12);
+    private static readonly Size Natural = new(60, 15);
+
+    [Fact]
+    public void CenteredAbove_centres_the_element_on_the_anchor_with_its_bottom_at_the_anchor_top()
+    {
+        var (x, y, scale) = OverlayMath.Place(Anchor, new ElementLayout(), 1.0, Natural, Placement.CenteredAbove);
+
+        Assert.Equal(1.0, scale, 9);
+        Assert.Equal(1020, x + Natural.Width * scale / 2, 9);
+        Assert.Equal(400, y + Natural.Height * scale, 9);
+    }
+
+    [Fact]
+    public void Layout_offset_shifts_the_result_by_exactly_the_offset()
+    {
+        var (x0, y0, _) = OverlayMath.Place(Anchor, new ElementLayout(), 1.0, Natural, Placement.CenteredAbove);
+        var (x1, y1, _) = OverlayMath.Place(Anchor, new ElementLayout(1.0, 30, -20), 1.0, Natural, Placement.CenteredAbove);
+
+        Assert.Equal(30, x1 - x0, 9);
+        Assert.Equal(-20, y1 - y0, 9);
+    }
+
+    [Fact]
+    public void Scale_above_the_maximum_is_clamped_to_three_before_use()
+    {
+        var (x, y, scale) = OverlayMath.Place(Anchor, new ElementLayout(4.0), 1.0, Natural, Placement.CenteredAbove);
+
+        Assert.Equal(3.0, scale, 9);
+        Assert.Equal(1020, x + Natural.Width * 3.0 / 2, 9);
+        Assert.Equal(400, y + Natural.Height * 3.0, 9);
+    }
+
+    [Fact]
+    public void Dpi_scale_divides_the_pixel_coordinates_into_device_independent_units()
+    {
+        var layout = new ElementLayout(1.0, 30, -20);
+        var (px, py, ps) = OverlayMath.Place(Anchor, layout, 1.0, Natural, Placement.CenteredAbove);
+        var (x, y, scale) = OverlayMath.Place(Anchor, layout, 1.5, Natural, Placement.CenteredAbove);
+
+        Assert.Equal(px / 1.5, x, 9);
+        Assert.Equal(py / 1.5, y, 9);
+        Assert.Equal(ps / 1.5, scale, 9);
+    }
+
+    [Fact]
+    public void RightOfRows_puts_x_ten_pixels_right_of_the_anchor_and_centres_it_vertically()
+    {
+        var (x, y, scale) = OverlayMath.Place(Anchor, new ElementLayout(), 1.0, Natural, Placement.RightOfRows);
+
+        Assert.Equal(1050, x, 9);
+        Assert.Equal(406, y + Natural.Height * scale / 2, 9);
+    }
+
+    [Fact]
+    public void BelowAnchor_left_aligns_under_the_anchor()
+    {
+        var (x, y, _) = OverlayMath.Place(Anchor, new ElementLayout(), 1.0, Natural, Placement.BelowAnchor);
+
+        Assert.Equal(1000, x, 9);
+        Assert.True(y >= 412, $"top {y} must be at or below the anchor's bottom 412");
+    }
+
+    [Fact]
+    public void Ui_scale_halves_the_gap_the_element_scale_and_the_offset_on_a_1080p_frame()
+    {
+        var (x, _, scale) = OverlayMath.Place(Anchor, new ElementLayout(), 1.0, Natural, Placement.RightOfRows, uiScale: 0.5);
+        Assert.Equal(1045, x, 9);
+        Assert.Equal(0.5, scale, 9);
+
+        var (bx, by, _) = OverlayMath.Place(Anchor, new ElementLayout(), 1.0, Natural, Placement.CenteredAbove, uiScale: 0.5);
+        var (ox, oy, _) = OverlayMath.Place(Anchor, new ElementLayout(1.0, 30, -20), 1.0, Natural, Placement.CenteredAbove, uiScale: 0.5);
+        Assert.Equal(15, ox - bx, 9);
+        Assert.Equal(-10, oy - by, 9);
+
+        var (mx, _, _) = OverlayMath.Place(Anchor, new ElementLayout(1.0, 200), 1.0, Natural, Placement.CenteredAbove, uiScale: 0.5);
+        Assert.Equal(100, mx - bx, 9);
+    }
+
+    [Fact]
+    public void Offset_limit_is_in_reference_pixels_before_the_ui_scale()
+    {
+        var (bx, _, _) = OverlayMath.Place(Anchor, new ElementLayout(), 1.0, Natural, Placement.CenteredAbove, uiScale: 0.5);
+        var (mx, _, _) = OverlayMath.Place(Anchor, new ElementLayout(1.0, 5000), 1.0, Natural, Placement.CenteredAbove, uiScale: 0.5);
+
+        Assert.Equal(600, mx - bx, 9); // 1200 reference pixels, halved
+    }
+
+    [Theory]
+    [InlineData(100.0, 90.0, 100.0)]                        // already clear of the note above: stays beside its row
+    [InlineData(100.0, 100.0, 100.0)]                       // touching: stays
+    [InlineData(100.0, 160.0, 160.0)]                       // overlaps: pushed just under the note above
+    [InlineData(100.0, double.NegativeInfinity, 100.0)]     // the first note
+    [InlineData(100.0, double.NaN, 100.0)]                  // a bad bottom never moves a note
+    public void A_row_note_clears_the_note_above_it(double top, double previousBottom, double expected)
+    {
+        Assert.Equal(expected, OverlayMath.ClearOfPrevious(top, previousBottom), 9);
+    }
+
+    [Fact]
+    public void Scaled_up_row_notes_stack_without_overlapping()
+    {
+        // Three rows 58 px apart, each note 50 px tall at scale 1 and 150 px at x3, centred on its row.
+        const double pitch = 58, height = 150;
+        var bottom = double.NegativeInfinity;
+        var tops = new List<double>();
+        for (var i = 0; i < 3; i++)
+        {
+            var natural = 100 + i * pitch - height / 2;
+            var top = OverlayMath.ClearOfPrevious(natural, bottom);
+            tops.Add(top);
+            bottom = top + height + height * OverlayMath.NoteStackGap;
+        }
+
+        Assert.True(tops[1] >= tops[0] + height, $"second note top {tops[1]} overlaps the first (top {tops[0]}, height {height})");
+        Assert.True(tops[2] >= tops[1] + height, $"third note top {tops[2]} overlaps the second");
+    }
+
+    [Fact]
+    public void Ui_scale_is_frame_height_over_the_2160_reference()
+    {
+        Assert.Equal(1.0, OverlayMath.UiScaleFor(2160), 9);
+        Assert.Equal(0.5, OverlayMath.UiScaleFor(1080), 9);
+        Assert.Equal(1.0, OverlayMath.UiScaleFor(0), 9);
+    }
+
+    [Fact]
+    public void Rectangles_are_clamped_to_the_frame()
+    {
+        Assert.Equal(new PixelRect(3830, 2150, 10, 10), OverlayMath.ClampToFrame(new PixelRect(3830, 2150, 11, 11), 3840, 2160));
+        Assert.Equal(new PixelRect(0, 0, 5, 5), OverlayMath.ClampToFrame(new PixelRect(-1, -1, 6, 6), 3840, 2160));
+        Assert.Null(OverlayMath.ClampToFrame(new PixelRect(4000, 10, 5, 5), 3840, 2160));
+    }
+
+    [Fact]
+    public void Bad_dpi_and_ui_scale_fall_back_to_one()
+    {
+        var expected = OverlayMath.Place(Anchor, new ElementLayout(), 1.0, Natural, Placement.CenteredAbove);
+
+        Assert.Equal(expected, OverlayMath.Place(Anchor, new ElementLayout(), 0, Natural, Placement.CenteredAbove, double.NaN));
+    }
+}

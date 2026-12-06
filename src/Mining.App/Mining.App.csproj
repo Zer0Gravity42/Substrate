@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Raised from net10.0-windows to reference Mining.Reader.Ocr (two-reader mode); pinned to the locally cached SDK projection. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <WindowsSdkPackageVersion>10.0.19041.57</WindowsSdkPackageVersion>
+    <RootNamespace>Mining.App</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Icons/substrate.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Non-concurrent (blocking) GC: reclaims the per-read 4K frame buffers promptly, so the working set does not float high. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <!--
+    Publish: one framework-dependent exe for 64-bit Windows (needs the .NET 10 Desktop Runtime).
+    The command is in README.md (Building a published exe). Only applied by dotnet publish, so normal builds and tests keep their output paths. The sounds are
+    copied beside the exe; the fonts and templates are not: the app reads them from %LOCALAPPDATA%\MiningOverlay.
+  -->
+  <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Test hooks of the keyboard listener (fault injection) are internal. -->
+    <InternalsVisibleTo Include="Mining.App.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mining.Core\Mining.Core.csproj" />
+    <ProjectReference Include="..\Mining.Reader\Mining.Reader.csproj" />
+    <ProjectReference Include="..\Mining.Reader.Ocr\Mining.Reader.Ocr.csproj" />
+    <!-- The updater exe, built and copied beside the app (the app starts a temp copy of it to install an update). -->
+    <ProjectReference Include="..\Mining.Updater\Mining.Updater.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The user's own alert sounds, copied beside the exe unchanged (the gain is applied at playback). -->
+    <None Include="..\..\assets\sounds\*.mp3" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\assets\sounds\*.wav" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The glyph network's weights (trained from the user's own captures; never committed, see .gitignore): copied beside the exe when present. -->
+    <None Include="..\..\models\glyphnet.bin" Link="models\glyphnet.bin" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\models\glyphnet.bin')" />
+    <!-- The scan-panel templates cut from the user's own captures of both Argo seat sizes (never committed): copied beside the exe when present. -->
+    <None Include="..\..\models\panel\*.glyph" Link="models\panel\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\models\panel')" />
+    <None Include="..\..\models\panel-gatac\*.glyph" Link="models\panel-gatac\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\models\panel-gatac')" />
+    <None Include="..\..\models\textline\*" Link="models\textline\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\models\textline')" />
+    <None Include="..\..\models\panel-columns\*.col" Link="models\panel-columns\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\models\panel-columns')" />
+    <None Include="..\..\models\panel-numerals\*.num" Link="models\panel-numerals\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\models\panel-numerals')" />
+  </ItemGroup>
+
+</Project>

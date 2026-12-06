@@ -1,0 +1,649 @@
+using System.Net.Http;
+using System.Windows.Threading;
+using Mining.App.Overlay;
+using Mining.App.ViewModels;
+using Mining.Core.Alerts;
+using Mining.Core.Config;
+using Mining.Core.Health;
+using Mining.Core.Logging;
+using Mining.Core.Ores;
+using Mining.Core.Pipeline;
+using Mining.Core.Pricing;
+using Mining.Core.Overlay;
+using Mining.Core.Reading;
+using Mining.Core.Refining;
+using Mining.Reader.Capture;
+using Mining.Reader.Hud;
+using Mining.Reader.Refinery;
+
+namespace Mining.App.Services;
+
+/// <summary>
+/// Wires the app together: settings, prices, session log, readers, the pipeline and the read loop
+/// (about 5 ticks a second, never queued, off the UI thread), plus hotkeys once the window exists.
+/// Every step that can fail degrades to a message in the app window instead of a crash.
+/// </summary>
+public sealed class AppHost : IDisposable
+{
+    /// <summary>
+    /// 200 ms. A 100 ms tick was measured (universal reader Task 6a, Release, 4K, Star Citizen running) and not adopted:
+    /// the ping read alone is fast enough (two-reader, typical frame, 4 reader threads: 43 ms median, 58 ms p90), but a
+    /// whole read is the capture (43-52 ms) + the ping read + the panel read (19 ms), about 105 ms median and 135 ms p90.
+    /// At 100 ms the single-flight loop would run back to back (busy beside the game) for about 40 ms less time to
+    /// display (333 against 372 ms median, timed replay).
+    /// </summary>
+    public static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(200);
+    public static readonly TimeSpan PriceRefreshInterval = TimeSpan.FromMinutes(30);
+
+    /// <summary>How often the game's log is checked for new blueprints while the app runs (only what was added is read).</summary>
+    public static readonly TimeSpan GameLogPollInterval = TimeSpan.FromSeconds(5);
+
+    private readonly Dispatcher _dispatcher;
+    private readonly AppPaths _paths;
+    private readonly SettingsHub _settings;
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(20) };
+    private readonly PriceService _prices;
+    private readonly StationModifierService _yields;
+    private readonly LastFrameSource? _frames;
+    private readonly SessionLog? _log;
+    private readonly ReadLoop? _loop;
+    private readonly ReadingRecorder? _recorder;
+    private readonly HudColourTracker? _hud;
+    private readonly MisreadSaver _misreads;
+    private readonly TrainingCaptureSaver _training = new(() => DateTime.UtcNow, TrainingCaptureSaver.AppVersion(typeof(AppHost).Assembly));
+    private RecordingPingReader? _recordedPings;
+    private readonly ReaderStartup? _readers;
+    private readonly DispatcherTimer _tickTimer;
+    private readonly DispatcherTimer _priceTimer;
+    private readonly DispatcherTimer _logTimer;
+    private Mining.Core.Ores.OwnedBlueprintBook? _owned;
+    private readonly Mining.Core.Logging.GameLogLocation _location = new();
+    private string? _liveFolder;
+    private bool _logScanBusy;
+    private int _logPolls;
+    private readonly CancellationTokenSource _stop = new();
+    private Hotkeys? _hotkeys;
+    private KeyboardListener? _listener;
+    private string? _listenerProblem;
+    private bool _listenerStopped; // the listener started, then its loop failed (_listenerProblem says why)
+    private IReadOnlyList<HotkeyFailure> _hotkeyFailures = [];
+    private readonly HotkeyRouter _hotkeyRouter = new();
+    private readonly GdiFrameSource? _gdi;
+    private readonly RefineryLookGate _refineryGate = new(); // read thread only
+    private RefineryTerminalReader? _refineryReader; // read thread only
+    private readonly int? _uiHeight;
+    private int _frameWidth;
+    private int _frameHeight;
+
+    public AppHost(AppOptions options, AppPaths paths, Dispatcher dispatcher)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _paths = paths ?? throw new ArgumentNullException(nameof(paths));
+        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        IsReplay = options.ReplayFolder is not null;
+        _uiHeight = IsReplay ? options.UiHeight : null;
+
+        var catalog = OreCatalog.Default;
+        // Replay may use its own settings file (--settings) so a test run never touches the user's.
+        var store = new SettingsStore(IsReplay && options.SettingsFile is { } file ? file : paths.Settings);
+        _settings = new SettingsHub(store.Load(), store.Save);
+        ViewModel = new MainViewModel(() => _settings.Live, _settings.Save, catalog);
+        var orders = new Mining.Core.Refining.RefineryBook(IsReplay ? null : paths.RefineryOrders);
+        orders.Load();
+        ViewModel.RefineryOrders = orders;
+        var owned = new Mining.Core.Ores.OwnedBlueprintBook(IsReplay ? null : paths.OwnedBlueprints);
+        owned.Load();
+        ViewModel.OwnedBlueprints = owned;
+        if (!IsReplay)
+        {
+            // Reads only the "Received Blueprint" lines of the game's own log, off the UI thread; the page updates when done.
+            ViewModel.ScanOwned = () => Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder() is { } live ? owned.Scan(live) : null;
+            _owned = owned;
+            _logScanBusy = true;
+            // The same first look finds the last system the log names; it only fills the picker when you have not set one.
+            _ = Task.Run(() =>
+            {
+                var live = Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder();
+                owned.Scan(live ?? "");
+                return live is null ? null : _location.Poll(live);
+            }).ContinueWith(t => Post(() =>
+            {
+                _logScanBusy = false;
+                ViewModel.OwnedBlueprints = owned;
+                if (t.IsCompletedSuccessfully && t.Result is { } where && !ViewModel.HasLocation) ViewModel.LocationFromLog(where);
+                TakeRefineryCompletions();
+            }), TaskScheduler.Default);
+        }
+        if (options.Error is { } argError)
+            ViewModel.Notify(argError);
+        if (store.LoadProblem is { } settingsProblem)
+            ViewModel.AddReaderWarning(settingsProblem);
+
+        _prices = new PriceService(_http, paths.PriceCache, () => DateTimeOffset.Now, paths.MarketCache, catalog);
+        _yields = new StationModifierService(_http, paths.YieldCache, () => DateTimeOffset.Now);
+        ViewModel.Prices = _prices.Cached;
+        ViewModel.Market = _prices.MarketCached;
+        ViewModel.Sell = _prices.SellCached;
+        ViewModel.Yields = _yields.Cached;
+        _misreads = new MisreadSaver(paths.Misreads, () => DateTime.Now);
+
+        _tickTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TickInterval };
+        _priceTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = PriceRefreshInterval };
+        _logTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = GameLogPollInterval };
+
+        try
+        {
+            var health = new ReaderHealth();
+            Func<Frame, int>? uiHeight = options.UiHeight is int fixedHeight ? _ => fixedHeight : null;
+            // The font digit set (about 0.5 s) and Windows text recognition load on a pool thread: the window shows at
+            // once with the status "starting", and the first read waits for them on the read thread.
+            var setupOptions = new ReaderSetupOptions(options.FontsFolder ?? paths.Fonts, PanelTemplatesFolder: ReaderSetup.DefaultPanelTemplatesFolder(paths),
+                GatacHud: () => Mining.Core.Training.TrainingCapture.ManufacturerOfShip(_settings.LoadoutShip) == "gatac");
+            var readers = _readers = new ReaderStartup(() => ReaderSetup.Load(paths, health, catalog, uiHeight, setupOptions));
+            ViewModel.ReaderStatusText = ReaderStartup.StartingText;
+            readers.Loaded.ContinueWith(t => Post(() => OnReadersLoaded(t)), TaskScheduler.Default);
+
+            // Backup B collects live examples only: replay frames are fixtures already, and saving them
+            // would use up the 50-file cap.
+            IPingReader pingReader = readers.PingReader;
+            if (!IsReplay)
+            {
+                var tagCapture = new UnknownTagCapture(paths.UnknownTags, () => DateTime.Now);
+                var capturing = new CapturingPingReader(readers.PingReader, tagCapture);
+                // One counter line updated in place: captures must not push other messages out.
+                capturing.Captured += _ => { var full = tagCapture.IsFull; Post(() => ViewModel.RecordTagCapture(full)); };
+                pingReader = new TracingPingReader(capturing, new ReadTrace(paths.Reads, () => DateTime.Now));
+            }
+            // Outermost: remembers the ping reader's own output (with reasons) for the training capture's sidecar.
+            pingReader = _recordedPings = new RecordingPingReader(pingReader);
+
+            var (source, probe) = IsReplay ? Replay(options.ReplayFolder!) : (new GdiFrameSource(), new Win32ForegroundProbe());
+            _gdi = source as GdiFrameSource; // where the game is, for placing the overlay (live only)
+            _frames = new LastFrameSource(source);
+            _log = OpenLog(IsReplay ? paths.ReplaySessions : paths.Sessions);
+            if (_log is not null)
+            {
+                ViewModel.LogFilePath = _log.FilePath;
+                ViewModel.LogEntriesSource = () => _log.Entries;
+            }
+
+            var replay = IsReplay;
+            Settings TickSettings()
+            {
+                var s = _settings.Snapshot();
+                if (replay)
+                    s.MinReadableHeight = 0; // fixture crops are small; never saved
+                return s;
+            }
+
+            if (_log is not null)
+            {
+                var pipeline = new ReadingPipeline(_frames, pingReader, readers.PanelReader, probe, catalog, TickSettings,
+                    () => _prices.Cached, () => _yields.Cached, new AlertEngine(TickSettings, catalog), _log, health, () => DateTime.Now,
+                    () => _prices.MarketCached);
+                // Replay loops the folder: alert sounds play on the first pass only.
+                Func<OverlayState> read = source is ReplayFrameSource replaySource
+                    ? () => ReplayAlerts.FirstPassOnly(pipeline.Tick(), replaySource.LastPass)
+                    : pipeline.Tick;
+                _recorder = new ReadingRecorder(_frames, read);
+                var recorder = _recorder;
+                var hud = _hud = new HudColourTracker(new ShipChangeDetector(ShipChangeDetector.DefaultRegion, uiHeight));
+                OverlayState Tick()
+                {
+                    var state = recorder.Tick();
+                    // On the read thread, after the read: the HUD colour from this frame's game tags (never throws).
+                    if (recorder.Last is { } pair && ReferenceEquals(pair.State, state))
+                        hud.Observe(pair.Frame, GameTags(state));
+                    if (!replay && recorder.Last is { } seen && ReferenceEquals(seen.State, state))
+                        LookForRefinery(seen.Frame, state);
+                    return state;
+                }
+                _loop = new ReadLoop(Tick, state => Post(() => OnState(state)),
+                    ex => Post(() => ViewModel.Notify($"Read failed: {ex.Message}")));
+            }
+        }
+        catch (Exception ex)
+        {
+            ViewModel.Notify($"Screen reading could not start: {ex.Message}");
+        }
+
+        if (IsReplay)
+            ViewModel.AddReaderWarning($"Replay mode: cycling the screenshots in {options.ReplayFolder}; UI height "
+                + (options.UiHeight is int h
+                    ? $"{h} px (--ui-height own uses each screenshot's own height)"
+                    : "= each screenshot's own height (--ui-height own)")
+                + "; each screenshot is read twice (two agreeing reads), alert sounds play on the first pass only"
+                + "; unread-tag capture is off in replay"
+                + (options.OverlayDebug ? "; overlay in a debug window over each screenshot" : "; no overlay (add --overlay-debug to see it)"));
+    }
+
+    public MainViewModel ViewModel { get; }
+
+    public bool IsReplay { get; }
+
+    /// <summary>Copies a piece of the game's client area (client pixels) from the screen; null in replay (no game window).</summary>
+    public Func<Mining.Core.Reading.PixelRect, Mining.Core.Pipeline.Frame?>? CaptureRegion => _gdi is { } gdi ? gdi.CaptureRegion : null;
+
+    /// <summary>On the UI thread, once the readers have loaded (or failed to): their status, templates and warnings.</summary>
+    private void OnReadersLoaded(Task<ReaderSetup> loaded)
+    {
+        if (!loaded.IsCompletedSuccessfully)
+        {
+            var why = loaded.Exception?.GetBaseException().Message ?? "cancelled";
+            ViewModel.ReaderStatusText = $"Ping reader: could not start ({why})";
+            ViewModel.Notify($"Screen reading could not start: {why}");
+            return;
+        }
+        var setup = loaded.Result;
+        ViewModel.ReaderStatusText = string.Join("\n", setup.StatusLines);
+        ViewModel.ReaderTemplateText = setup.Description;
+        foreach (var warning in setup.Warnings)
+            ViewModel.AddReaderWarning(warning);
+    }
+
+    /// <summary>The settings the app window edits (UI thread only); the overlay draws with them.</summary>
+    public Settings Settings => _settings.Live;
+
+    /// <summary>
+    /// Sanitises, publishes and writes <see cref="Settings"/> through the same store as the app window
+    /// (the overlay's edit mode saves its layout here). Throws when the write fails; the change still applies.
+    /// </summary>
+    public void SaveSettings(Settings s) => _settings.Save(s);
+
+    /// <summary>
+    /// Every reading, on the UI thread, with what the overlay needs to place it: the frame size, the UI
+    /// scale (UI height / 2160) and, live, where the game window is.
+    /// </summary>
+    public event Action<OverlayState, OverlayFrameInfo>? OverlayUpdated;
+
+    /// <summary>A reading's new alerts (never empty), on the UI thread. The alert player subscribes here.</summary>
+    public event Action<IReadOnlyList<Alert>>? AlertsRaised;
+
+    /// <summary>The edit hotkey (default Alt+Shift+E). The overlay's edit mode subscribes here.</summary>
+    public event Action? EditModeRequested;
+
+    /// <summary>Starts reading and price refreshes, and registers the hotkeys on the window handle.</summary>
+    public void Start(nint windowHandle)
+    {
+        _tickTimer.Tick += (_, _) => _loop?.Pump();
+        _tickTimer.Start();
+        _priceTimer.Tick += async (_, _) => await RefreshPricesAsync();
+        _priceTimer.Start();
+        if (_owned is not null)
+        {
+            _logTimer.Tick += (_, _) => PollGameLog();
+            _logTimer.Start();
+        }
+        _ = RefreshPricesAsync();
+
+        try
+        {
+            _hotkeys = new Hotkeys(windowHandle);
+            // Raised while WM_HOTKEY is handled: its message time is the press's time.
+            _hotkeys.Pressed += action => OnHotkey(action, HotkeySource.Registered, Hotkeys.CurrentMessageTime());
+        }
+        catch (Exception ex)
+        {
+            ViewModel.AddReaderWarning($"Hotkeys unavailable ({ex.Message}); mute with the Sounds checkbox instead");
+        }
+
+        // Second path: sees the keys while the game has focus (it reads the keyboard itself, so
+        // RegisterHotKey's messages do not arrive): raw input on its own thread with its own message loop, never this
+        // (UI) one; its actions arrive here, on the UI thread.
+        try
+        {
+            _listener = new KeyboardListener(_dispatcher);
+            _listener.Pressed += (action, at) => OnHotkey(action, HotkeySource.Listener, at);
+            _listener.Stopped += reason =>
+            {
+                _listenerProblem = reason;
+                _listenerStopped = true;
+                ViewModel.HotkeyWarnings = Hotkeys.WarningLines(_hotkeyFailures, _listenerProblem, _listenerStopped);
+            };
+            if (_listener.ListenerThreadId == Environment.CurrentManagedThreadId) // self-check: never true by construction
+                ViewModel.AddReaderWarning("Keyboard listener runs on the UI thread: hotkeys may be dropped while the game is busy");
+        }
+        catch (Exception ex)
+        {
+            _listenerProblem = ex.Message;
+        }
+
+        ApplyHotkeys();
+        ViewModel.HotkeysChanged += ApplyHotkeys;
+        ViewModel.Notify(HotkeySettings.HintText(_settings.Live));
+    }
+
+    /// <summary>Registers the configured hotkeys on both paths at once and refreshes their warnings.</summary>
+    private void ApplyHotkeys()
+    {
+        var bindings = HotkeySettings.Bindings(_settings.Live);
+        IReadOnlyList<HotkeyFailure> failures = [];
+        try
+        {
+            if (_hotkeys is not null)
+                failures = _hotkeys.Register(bindings);
+        }
+        catch (Exception ex)
+        {
+            ViewModel.Notify($"Hotkeys could not be registered: {ex.Message}");
+        }
+        try
+        {
+            _listener?.SetBindings(bindings);
+        }
+        catch (Exception ex)
+        {
+            ViewModel.Notify($"Keyboard listener could not take the new hotkeys: {ex.Message}");
+        }
+        _hotkeyFailures = failures;
+        ViewModel.HotkeyWarnings = Hotkeys.WarningLines(failures, _listenerProblem, _listenerStopped);
+    }
+
+    /// <summary>Forward the window's messages here (WM_HOTKEY).</summary>
+    public bool HandleWindowMessage(int msg, nint wParam) => _hotkeys?.HandleMessage(msg, wParam) ?? false;
+
+    /// <param name="pressedAt">The press's own time (TickCount64 clock), not when its report reached this thread.</param>
+    private void OnHotkey(HotkeyAction action, HotkeySource source, long pressedAt)
+    {
+        // One press seen by both paths runs once.
+        if (!_hotkeyRouter.Accept(action, source, pressedAt))
+            return;
+        switch (action)
+        {
+            case HotkeyAction.EditMode:
+                if (EditModeRequested is null)
+                    ViewModel.Notify("Edit mode: no overlay in this mode (replay needs --overlay-debug)");
+                EditModeRequested?.Invoke();
+                break;
+            case HotkeyAction.ThatWasWrong:
+                SaveMisread();
+                break;
+            case HotkeyAction.Mute:
+                ViewModel.ToggleMute();
+                break;
+            case HotkeyAction.TrainingCapture:
+                SaveTrainingCapture();
+                break;
+        }
+    }
+
+    private void SaveMisread()
+    {
+        // The frame and the reading of the same tick, so the PNG and the JSON agree.
+        if (_recorder?.Last is not { } pair)
+        {
+            ViewModel.Notify("That was wrong: nothing captured yet, nothing saved");
+            return;
+        }
+        Task.Run(() => _misreads.Save(pair.Frame, pair.State)).ContinueWith(t =>
+        {
+            var message = t.IsFaulted
+                ? $"That was wrong: could not save ({t.Exception!.GetBaseException().Message})"
+                : $"That was wrong: saved to {t.Result}";
+            Post(() => ViewModel.Notify(message));
+        }, TaskScheduler.Default);
+    }
+
+    /// <summary>
+    /// The training-capture hotkey: the frame the read loop last read and its reading, saved off the UI thread (the
+    /// read loop is never touched), named from the settings at the press; the result goes to the status line.
+    /// </summary>
+    private void SaveTrainingCapture()
+    {
+        if (IsReplay)
+        {
+            ViewModel.ShowTrainingResult(TrainingCaptureResult.NotSaved("replay mode (the frames are screenshots already; capture from the live game)"));
+            return;
+        }
+        var last = _recorder?.Last;
+        var latest = ViewModel.Latest;
+        var why = TrainingCaptureSaver.WhyNot(last, latest);
+        if (why is not null || last is null)
+        {
+            ViewModel.ShowTrainingResult(TrainingCaptureResult.NotSaved(why ?? "no frame yet"));
+            return;
+        }
+        var s = _settings.Live;
+        var request = new TrainingCaptureRequest(last, latest, _recordedPings?.ReadingsFor(last.Frame), s.TrainingFolder, Mining.Core.Training.TrainingCapture.ManufacturerFor(s.LoadoutShip, s.TrainingManufacturer),
+            s.TrainingFov, OverlayMath.UiScaleFor(last.Frame.Height), _gdi?.GameWindow?.MonitorDeviceName);
+        Task.Run(() => _training.Capture(request)).ContinueWith(t =>
+        {
+            var result = t.IsFaulted
+                ? TrainingCaptureResult.NotSaved(t.Exception!.GetBaseException().Message)
+                : t.Result;
+            Post(() => ViewModel.ShowTrainingResult(result));
+        }, TaskScheduler.Default);
+    }
+
+    private void OnState(OverlayState state)
+    {
+        ViewModel.Latest = state;
+        ViewModel.OcrWarning = _readers?.OcrWarning;
+        if (!ReferenceEquals(ViewModel.Prices, _prices.Cached))
+            ViewModel.Prices = _prices.Cached;
+        if (!ReferenceEquals(ViewModel.Market, _prices.MarketCached))
+            ViewModel.Market = _prices.MarketCached;
+        foreach (var alert in state.NewAlerts)
+            ViewModel.Notify($"Alert: {alert.Text}");
+        if (state.NewAlerts.Count > 0 && AlertsRaised is { } alerts)
+        {
+            try
+            {
+                alerts(state.NewAlerts);
+            }
+            catch (Exception ex)
+            {
+                ViewModel.Notify($"Alert sound failed: {ex.Message}");
+            }
+        }
+        UpdateOverlay(state);
+    }
+
+    private void UpdateOverlay(OverlayState state)
+    {
+        if (OverlayUpdated is not { } handler)
+            return;
+        // The frame this state was read from (the recorder pairs them); a tick that captured nothing keeps the last size.
+        var frame = _recorder?.Last is { } pair && ReferenceEquals(pair.State, state) ? pair.Frame : null;
+        if (frame is not null)
+        {
+            _frameWidth = frame.Width;
+            _frameHeight = frame.Height;
+        }
+        var uiScale = OverlayMath.UiScaleFor(_uiHeight ?? _frameHeight);
+        try
+        {
+            var hud = OverlayPalette.ToColor(_hud?.Current ?? KnownShipColours.Default);
+            handler(state, new OverlayFrameInfo(_frameWidth, _frameHeight, uiScale, _gdi?.GameWindow, frame, hud));
+        }
+        catch (Exception ex)
+        {
+            ViewModel.Notify($"Overlay failed to draw: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// The game tags the HUD colour may be sampled from, in frame pixels, nearest the centre first: only
+    /// Resource and Complex reads (a recognised rock tag in its HUD-coloured box). Unsure, NoMatch,
+    /// Salvage and Target pings, ship groups and nothing are left out: a false-positive rect over a
+    /// saturated sky must never set the colour.
+    /// </summary>
+    public static IEnumerable<PixelRect> GameTags(OverlayState state) =>
+        (state.Pings ?? []).Where(p => p.Tag.Kind is TagKind.Resource or TagKind.Complex).Select(p => p.Result.Bounds);
+
+    private async Task RefreshPricesAsync()
+    {
+        try
+        {
+            var book = await _prices.RefreshAsync(_stop.Token);
+            var yields = await _yields.RefreshAsync(_stop.Token);
+            // Separate fetch, same failure rules: a failed listings fetch keeps the old listings (or none)
+            // and never touches the in-game prices.
+            var market = await _prices.RefreshMarketAsync(_stop.Token);
+            ViewModel.Sell = await _prices.RefreshSellAsync(_stop.Token);
+            ViewModel.Prices = book;
+            ViewModel.Market = market;
+            if (!ReferenceEquals(ViewModel.Yields, yields))
+                ViewModel.Yields = yields;
+        }
+        catch (Exception ex)
+        {
+            ViewModel.Notify($"Price refresh failed: {ex.Message}");
+        }
+    }
+
+    private (IFrameSource, IForegroundProbe) Replay(string folder)
+    {
+        string[] pngs = [];
+        try
+        {
+            if (Directory.Exists(folder))
+                pngs = Directory.EnumerateFiles(folder, "*.png").Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ViewModel.Notify($"Replay folder unreadable: {ex.Message}");
+        }
+        if (pngs.Length == 0)
+        {
+            ViewModel.Notify($"Replay: no PNG screenshots in {folder}");
+            return (new NoFrames(), new AlwaysForeground());
+        }
+        return (new ReplayFrameSource(pngs), new AlwaysForeground());
+    }
+
+    /// <summary>The session log, falling back to the temp folder; null (and a message) when neither opens.</summary>
+    private SessionLog? OpenLog(string folder)
+    {
+        try
+        {
+            return new SessionLog(folder, () => DateTime.Now);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            var fallback = Path.Combine(Path.GetTempPath(), "MiningOverlay", "sessions");
+            try
+            {
+                var log = new SessionLog(fallback, () => DateTime.Now);
+                ViewModel.LogUnavailable = $"Session log unavailable in {folder} ({ex.Message}); writing to {fallback} instead";
+                return log;
+            }
+            catch (Exception ex2) when (ex2 is IOException or UnauthorizedAccessException)
+            {
+                ViewModel.LogUnavailable = $"Session log unavailable ({ex.Message}; {ex2.Message}); screen reading is off";
+                return null;
+            }
+        }
+    }
+
+    /// <summary>Looks for blueprints the game has logged since the last look. Reads only the new end of Game.log, off the UI thread.</summary>
+    private void PollGameLog()
+    {
+        if (_owned is not { } owned || _logScanBusy) return;
+        // Not installed (or on a drive not looked at yet): try again about once a minute rather than every poll.
+        if (_liveFolder is null && _logPolls++ % 12 == 0) _liveFolder = Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder();
+        if (_liveFolder is not { } live) return;
+        _logScanBusy = true;
+        Task.Run(() => (Count: owned.Scan(live, currentOnly: true), Added: owned.LastAdded, Where: _location.Poll(live))).ContinueWith(t => Post(() =>
+        {
+            _logScanBusy = false;
+            if (t.IsCompletedSuccessfully && t.Result.Count > 0) ViewModel.BlueprintsReceived(t.Result.Added);
+            if (t.IsCompletedSuccessfully && t.Result.Where is { } where) ViewModel.LocationFromLog(where);
+            TakeRefineryCompletions();
+        }), TaskScheduler.Default);
+    }
+
+    /// <summary>
+    /// On the read thread, after a tick that captured <paramref name="frame"/>: looks for a refinery terminal when the
+    /// gate says so (not while mining, about once a second, twice while a terminal is up) and the player turned it on;
+    /// the header-bar look is cheap, the fields are read only when bars were found. The reading goes to the order book on
+    /// the UI thread. Never throws.
+    /// </summary>
+    private void LookForRefinery(Frame frame, OverlayState state)
+    {
+        try
+        {
+            var now = DateTimeOffset.Now;
+            if (state.Panel is not null || state.Pings.Count > 0) _refineryGate.MiningHudSeen(now);
+            if (!_refineryGate.Due(now) || !_settings.Snapshot().ReadRefineryTerminal) return;
+            if (_refineryReader is null)
+            {
+                if (_readers?.Setup is not { } setup) return; // readers still loading
+                _refineryReader = new RefineryTerminalReader(setup.TextReader);
+            }
+            var bars = _refineryReader.FindBars(frame);
+            _refineryGate.Looked(now, bars.Count > 0);
+            var anyDone = ViewModel.AnyRefineryOrderDone;
+            if (bars.Count == 0 && !_refineryGate.WantNotice(now, anyDone)) return;
+            var read = _refineryReader.Read(frame, bars, lookForNotice: anyDone);
+            if (read.Panels.Count == 0 && !read.Delivered) return;
+            Post(() =>
+            {
+                ViewModel.TakeRefineryReading(read, now);
+                WriteRefineryNotes();
+            });
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A failed look must never stop the scan reader; the next look tries again.
+        }
+    }
+
+    /// <summary>On the UI thread: the game log's completion notices to the order book.</summary>
+    private void TakeRefineryCompletions()
+    {
+        var completions = _location.TakeRefineryCompletions();
+        if (completions.Count == 0) return;
+        ViewModel.RefineryCompletedInLog(completions);
+        WriteRefineryNotes();
+    }
+
+    /// <summary>Appends what the order tracker made of the last readings to the refinery notes file (live only).</summary>
+    private void WriteRefineryNotes()
+    {
+        var notes = ViewModel.TakeRefineryNotes();
+        if (notes.Count == 0 || IsReplay) return;
+        try
+        {
+            var stamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+            File.AppendAllLines(_paths.RefineryNotes, notes.Select(n => $"{stamp}  {n}"));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Notes are for checking the reader; losing some is fine.
+        }
+    }
+
+    private void Post(Action action)
+    {
+        try
+        {
+            _dispatcher.BeginInvoke(action);
+        }
+        catch (Exception)
+        {
+            // Shutting down.
+        }
+    }
+
+    public void Dispose()
+    {
+        _tickTimer.Stop();
+        _priceTimer.Stop();
+        _logTimer.Stop();
+        _stop.Cancel();
+        _listener?.Dispose();
+        _hotkeys?.Dispose();
+        try
+        {
+            _loop?.Current?.Wait(TimeSpan.FromSeconds(3));
+        }
+        catch (Exception)
+        {
+        }
+        // After the read loop has stopped: text recognition's worker thread ends (readers still loading are disposed once loaded).
+        _readers?.Dispose();
+        _log?.Dispose();
+        _http.Dispose();
+    }
+}

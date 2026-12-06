@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Substrate palette: Lilac</title>
+<style>
+:root {
+  --bg: #15161B;
+  --rail: #101115;
+  --card: #1D1F26;
+  --raised: #262935;
+  --field: #23252E;
+  --line: #343745;
+  --text: #DCE0EA;
+  --muted: #9096A7;
+  --accent: #A9A3F7;
+  --onAccent: #18153A;
+  --seam: #FBC02D;
+  --focus: #A9A3F7;
+  --good: #5FC08C;
+  --warn: #E2B65A;
+  --bad: #EC7480;
+  --unsure: #8EC5E8;
+  --gold: #FBC02D;
+  --onGold: #1B1406;
+  --legendary: #F5973A;
+  --epic: #C58AF9;
+  --rare: #5AA2F8;
+  --uncommon: #8CCF52;
+  --common: #E3E6EC;
+  --ground: #9298A6;
+  --logo: #ECECEC;
+  --ovText: #DCEEFF;
+  --ovFigure: #B9B4FA;
+  --goldWash: rgba(251,192,45,0.17);
+  --ovBadFill: rgba(176,52,72,0.84);
+  --pillRing: rgba(169,163,247,0.55);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #0A0A0B; color: #D6D8DE; font: 400 14px/1.4 Bahnschrift, "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+code { font: 12px Consolas, "Cascadia Mono", monospace; }
+
+/* mock-up chrome, not part of the app */
+.mock { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 14px; height: 42px; padding: 0 20px; background: #070708; border-bottom: 1px solid #25252A; color: #9A9AA2; font-size: 13px; white-space: nowrap; }
+.mock b { color: #F0F0F0; }
+.mock nav { display: flex; gap: 6px; }
+.mock a { color: #9A9AA2; text-decoration: none; padding: 2px 9px; border: 1px solid #2C2C32; border-radius: 3px; }
+.mock a:hover { color: #FFF; }
+.mock a.on { color: #FFF; border-color: #8A8A92; }
+.mock .grow { flex: 1; }
+.mock label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.sect { width: 1282px; margin: 30px auto 0; }
+.sect:last-child { margin-bottom: 40px; }
+.sect > h2 { font-size: 15px; font-weight: 600; color: #D0D0D8; margin: 0 0 10px; }
+.sect > h2 span { color: #85858E; font-weight: 400; margin-left: 10px; }
+.frame { width: 1282px; height: 802px; position: relative; overflow: hidden; border: 1px solid #2A2A30; }
+
+/* ---------- the app window */
+.app { position: absolute; inset: 0; display: grid; grid-template-columns: 84px minmax(0, 1fr); background: var(--bg); color: var(--text); font-size: 13px; }
+.sky { position: absolute; inset: 0; pointer-events: none; display: none;
+  background-image:
+    radial-gradient(circle at 23px 41px, #55585F 0 1px, transparent 1.5px),
+    radial-gradient(circle at 131px 17px, #4A4D55 0 .9px, transparent 1.4px),
+    radial-gradient(circle at 170px 131px, #55585F 0 .9px, transparent 1.4px),
+    radial-gradient(circle at 9px 63px, #33363D 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 87px 12px, #2E3138 0 .6px, transparent 1.1px);
+  background-size: 211px 200px, 173px 150px, 263px 300px, 61px 100px, 127px 75px; }
+body:has(#stars:checked) .sky { display: block; }
+.ico { width: 16px; height: 16px; flex: none; }
+.rd { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
+.muted { color: var(--muted); }
+.grow { flex: 1; }
+.unit { color: var(--muted); font-weight: 400; font-size: .6em; margin-left: 4px; }
+
+.rail { position: relative; z-index: 1; display: flex; flex-direction: column; background: var(--rail); border-right: 1px solid var(--line); }
+.logo-wrap { height: 72px; display: flex; align-items: center; justify-content: center; color: var(--logo); }
+.logo { width: 34px; height: 34px; }
+.rb { position: relative; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: var(--muted); font-size: 11px; }
+.rb .ico { width: 24px; height: 24px; }
+.rb.on { background: var(--raised); color: var(--text); }
+.rb.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--seam); }
+.badge { position: absolute; top: 9px; left: 47px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--seam); color: var(--onGold); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
+.rail-foot { margin-top: auto; margin-bottom: 8px; }
+
+.main { position: relative; z-index: 1; min-width: 0; min-height: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.strip { flex: none; height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+.strip .what { font-size: 15px; font-weight: 600; }
+.strip .hint { color: var(--muted); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.dot.good { background: var(--good); }
+.schip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); font-size: 12px; }
+.schip.warn { color: var(--warn); border-color: var(--warn); }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 16px 18px; min-width: 0; min-height: 0; }
+.h { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.h .r { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 12px; }
+.k { color: var(--muted); font-size: 12px; }
+.col { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
+.grow-card { flex: 1; display: flex; flex-direction: column; }
+
+.tag { display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 7px; border: 1px solid currentColor; border-radius: 3px; font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; vertical-align: middle; }
+.tag .rd { width: 7px; height: 7px; }
+.t-legendary { color: var(--legendary); } .t-epic { color: var(--epic); } .t-rare { color: var(--rare); }
+.t-uncommon { color: var(--uncommon); } .t-common { color: var(--common); } .t-ground { color: var(--ground); }
+
+.field { display: flex; align-items: center; height: 32px; padding: 0 10px; background: var(--field); border: 1px solid var(--line); border-radius: 3px; }
+.field.focus { border-color: var(--focus); outline: 1px solid var(--focus); }
+.caret { width: 1px; height: 16px; background: var(--text); margin-left: 2px; }
+.btns { display: flex; gap: 8px; margin-top: 16px; }
+.btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border-radius: 3px; border: 1px solid var(--line); background: var(--raised); color: var(--text); font-weight: 600; }
+.btn.pri { background: var(--accent); border-color: var(--accent); color: var(--onAccent); }
+
+/* scan page */
+.scan { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; }
+.sigrow { display: grid; grid-template-columns: auto 1fr auto; gap: 34px; align-items: end; }
+.bigfig { font-size: 64px; line-height: 1; font-weight: 600; letter-spacing: .01em; margin-top: 4px; }
+.match .mname { font-size: 26px; font-weight: 600; margin: 4px 0 8px; }
+.match .x { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.pct { width: 150px; }
+.pfig { font-size: 40px; line-height: 1; font-weight: 600; color: var(--accent); margin: 4px 0 8px; }
+.pfig .unit { font-size: 18px; }
+.bar { height: 6px; background: var(--field); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.alts { display: flex; gap: 22px; align-items: center; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); }
+.alts span { display: inline-flex; align-items: center; gap: 7px; }
+.alts b { color: var(--text); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 10px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.num { text-align: right; }
+.ctable { font-size: 17px; }
+.ctable td { padding: 11px 10px; }
+.ctable .rd { margin-right: 8px; vertical-align: 1px; }
+.rtable td { padding: 6px 10px; }
+.scan .col:last-child > .card:last-child { flex: 1; display: flex; flex-direction: column; }
+.rtable tr:last-child td { border-bottom: 0; }
+.ctable tr:last-child td { border-bottom: 0; }
+.ctable td.num { color: var(--muted); }
+.ctable tr.best td.num { color: var(--text); }
+.ctable td.hit { color: var(--onAccent) !important; background: var(--accent); font-weight: 600; }
+.ctable td.near { color: var(--text) !important; outline: 1px dashed var(--muted); outline-offset: -4px; }
+.foot { margin-top: auto; padding-top: 10px; font-size: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.ochip { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 15px; background: var(--field); color: var(--muted); }
+.ochip.on { color: var(--text); background: var(--raised); border-color: var(--rc); }
+.ochip.add { border-style: dashed; border-color: var(--muted); background: transparent; }
+.figs { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 14px; }
+.fv { font-size: 22px; font-weight: 600; margin-top: 3px; white-space: nowrap; }
+.fv .unit { font-size: 13px; }
+.fv.gold { color: var(--gold); display: flex; align-items: center; gap: 8px; }
+.qtag { font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 1px 6px; border-radius: 3px; background: var(--gold); color: var(--onGold); }
+.rlines { display: flex; flex-direction: column; gap: 14px; }
+.rl { display: flex; align-items: center; gap: 10px; }
+.rl .ico { width: 18px; height: 18px; }
+.rl .r { margin-left: auto; color: var(--muted); font-size: 12px; }
+.rl.good { color: var(--good); } .rl.warn { color: var(--warn); } .rl.bad { color: var(--bad); } .rl.unsure { color: var(--unsure); }
+.rl > span:nth-of-type(1) { color: inherit; }
+.rl .ring { width: 18px; height: 18px; border: 2px dashed var(--unsure); border-radius: 50%; flex: none; }
+
+/* ore finder */
+.finder { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 12px; }
+.olist { padding: 12px 0 8px; display: flex; flex-direction: column; }
+.olist .field { margin: 0 14px 6px; }
+.tier { display: flex; align-items: center; gap: 8px; padding: 9px 18px 3px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.tier .cnt { margin-left: auto; color: var(--muted); font-weight: 400; letter-spacing: 0; }
+.orow { display: flex; align-items: center; gap: 10px; height: 25px; padding: 0 18px 0 15px; border-left: 3px solid transparent; }
+.orow .sig { margin-left: auto; color: var(--muted); }
+.orow.sel { background: var(--raised); border-left-color: var(--accent); }
+.orow.sel .sig { color: var(--text); }
+.dhead { padding: 14px 18px; }
+.dtitle { font-size: 26px; font-weight: 600; display: flex; align-items: center; gap: 12px; }
+.dsub { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; }
+.dsub b { font-size: 17px; font-weight: 600; margin-right: 14px; }
+.cx { padding: 1px 8px; background: var(--field); border-radius: 3px; }
+.places { display: flex; flex-direction: column; gap: 16px; }
+.pl { display: grid; grid-template-columns: 140px 80px 1fr 50px; gap: 12px; align-items: center; }
+.pn { font-weight: 600; } .ps { color: var(--muted); } .pv { text-align: right; }
+.pb { height: 8px; background: var(--field); border-radius: 4px; overflow: hidden; }
+.pb i { display: block; height: 100%; background: var(--accent); }
+.stable { font-size: 14px; }
+.stable td { padding: 13px 10px; }
+.stable tr:last-child td { border-bottom: 0; }
+.stable tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.stable .unit { font-size: 12px; }
+.stable td.old { color: var(--warn); }
+.btag { font-size: 11px; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 0 5px; margin-left: 6px; }
+
+/* ---------- the overlay over a game stand-in */
+.game { position: absolute; inset: 0; background: #0B2433; font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif; }
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.farmark { position: absolute; width: 14px; height: 14px; border: 2px solid #CFE6F5; transform: rotate(45deg); opacity: .8; }
+.gpanel { position: absolute; left: 640px; top: 196px; width: 360px; padding: 12px 16px 14px; background: rgba(6, 22, 32, .74); border: 1px solid rgba(120, 190, 225, .4); color: #CFE6F5; font-size: 14px; letter-spacing: .06em; }
+.gh { font-weight: 600; font-size: 13px; padding-bottom: 8px; margin-bottom: 6px; border-bottom: 1px solid rgba(120, 190, 225, .4); }
+.gsub { font-size: 11px; opacity: .75; margin: 10px 0 4px; }
+.gr { display: flex; justify-content: space-between; height: 35px; align-items: center; }
+.gr b { font-weight: 600; }
+.ov { position: absolute; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.ov.top { gap: 9px; padding-bottom: 6px; border-bottom: 2px solid #D58037; color: var(--ovText); font-size: 17px; }
+.ov.top .k { color: var(--ovText); opacity: 1; font-weight: 400; }
+.ov.top b { font-weight: 600; }
+.ov.note { color: var(--ovText); font-size: 17px; gap: 6px; height: 30px; }
+.ov.note b { font-weight: 600; }
+.ov.note .fig { color: var(--ovFigure); }
+.qring { display: inline-flex; align-items: center; justify-content: center; height: 30px; min-width: 56px; padding: 0 10px; margin-left: 8px; border: 2px solid var(--gold); border-radius: 15px; background: var(--goldWash); color: var(--gold); font-weight: 700; font-size: 18px; }
+.pill { height: 30px; padding: 0 14px; border-radius: 15px; color: #FFF; font-size: 14px; font-weight: 600; letter-spacing: .05em; }
+.pill.bad { background: var(--ovBadFill); box-shadow: inset 0 0 0 1px var(--pillRing); }
+.pill.bad .ico { width: 18px; height: 18px; }
+.pill.grey { background: rgba(128,134,146,0.5); border: 1px dashed #C3C8D0; letter-spacing: .02em; font-weight: 400; }
+
+/* ---------- swatch sheet */
+.sheet { padding: 22px 26px 28px; background: #101012; border: 1px solid #2A2A30; color: #D6D8DE; }
+.sheet h3 { font-size: 14px; font-weight: 600; margin: 26px 0 10px; color: #E8E8EE; }
+.sheet h3 span { font-weight: 400; color: #8C8C95; margin-left: 10px; }
+.summary { font-size: 15px; font-weight: 600; padding: 10px 14px; border: 1px solid #2E2E34; border-radius: 4px; }
+.summary.ok { color: #8FD6A6; border-color: #3C6B4C; }
+.summary.bad { color: #FF8A8A; border-color: #FF5A5A; }
+.swgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 16px; }
+.sw { display: flex; gap: 10px; align-items: center; }
+.sw b { font-weight: 600; }
+.sw .use { color: #8C8C95; font-size: 12px; }
+.chipc { width: 40px; height: 40px; border-radius: 4px; border: 1px solid #3A3A40; flex: none; }
+.mini { display: inline-block; width: 12px; height: 12px; border-radius: 2px; border: 1px solid #44444A; margin-right: 6px; vertical-align: -1px; }
+.matrix th, .pairs th { color: #9A9AA2; border-bottom: 1px solid #2E2E34; padding: 6px 8px; font-size: 12px; text-align: left; vertical-align: bottom; }
+.matrix th.rowh { white-space: nowrap; font-weight: 400; color: #D6D8DE; border-bottom: 1px solid #1E1E22; }
+.matrix td { padding: 0; border: 2px solid #101012; height: 34px; }
+.cc .sample { font-weight: 600; margin: 0 8px 0 10px; }
+.cc .ratio { font-size: 13px; }
+.cc .res { font-size: 11px; margin-left: 6px; opacity: .85; }
+.matrix td.fail { outline: 2px solid #FF5A5A; outline-offset: -2px; }
+.matrix td.fail .res { color: #FF5A5A; opacity: 1; font-weight: 700; }
+.matrix td.na { color: #3E3E44; text-align: center; background: #0C0C0E; }
+.pairs td { padding: 6px 8px; border-bottom: 1px solid #1E1E22; color: #D6D8DE; }
+.pairs .muted2 { color: #8C8C95; }
+.pairs .spl { display: inline-block; padding: 3px 10px; border-radius: 3px; font-weight: 600; }
+.pairs tr.fail td.res { color: #FF5A5A; font-weight: 700; }
+.pairs tr.pass td.res { color: #8FD6A6; }
+
+</style>
+</head>
+<body>
+<div class="mock">
+  <b>Substrate palette: Lilac</b>
+  <nav><a href="index.html">All</a><a href="palette-1-lilac.html" class="on">Lilac</a><a href="palette-2-graphite-gold.html">Graphite Gold</a><a href="palette-3-foundry.html">Foundry</a><a href="palette-4-deep-space.html">Deep Space</a><a href="palette-5-steel.html">Steel</a></nav>
+  <span class="grow"></span>
+  <span>Ore names, tiers and figures are placeholders</span>
+  <label title="Still starfield behind the window"><input type="checkbox" id="stars" checked>Stars</label>
+</div>
+
+<section class="sect">
+  <h2>1. App window: Scan<span>Today's colours, tidied: one gold for seam and quality, a slightly stronger line, muted text lifted so it passes on every surface, overlay lilac lifted to pass on light game areas (today's #A9A3F7 is 4.2:1 there).</span></h2>
+  <div class="frame">
+    <div class="app">
+      <div class="sky" aria-hidden="true"></div>
+      <nav class="rail">
+      <div class="logo-wrap"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 3L16 2.5L18.91 5.41L2.89 7.82L3 7ZM20.22 6.72L22 8.5L21.95 9.36L2.29 12.31L2.69 9.35ZM21.59 15.41L21.5 17L15.5 21.5L6 21.5L4.03 18.05Z"/><path fill="#FBC02D" d="M21.86 10.87L21.68 13.9L3.24 16.66L2 14.5L2.09 13.84Z"/></svg></div>
+      <div class="rb on"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M2 8V4A2 2 0 0 1 4 2H8V4H4V8ZM16 2H20A2 2 0 0 1 22 4V8H20V4H16ZM22 16V20A2 2 0 0 1 20 22H16V20H20V16ZM8 22H4A2 2 0 0 1 2 20V16H4V20H8Z"/><path d="M5.5 11H18.5A1 1 0 0 1 19.5 12V12A1 1 0 0 1 18.5 13H5.5A1 1 0 0 1 4.5 12V12A1 1 0 0 1 5.5 11Z"/></svg><span>Scan</span></div>
+      <div class="rb"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.48L19.39 6.75L12 11.02L4.61 6.75ZM3.76 8.22L11.15 12.49L11.15 21.03L3.76 16.76ZM12.85 12.49L20.24 8.22L20.24 16.76L12.85 21.03Z"/></svg><span>Refinery</span></div>
+      <div class="rb"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2L15 6L15 21L9 21L9 6ZM12 5L13 6.5L13 18L12 18Z"/><path d="M2.44 10.33L5.59 12.63L7.68 21L2.52 21L0.74 13.84ZM21.56 10.33L23.26 13.84L21.48 21L16.32 21L18.41 12.63Z"/></svg><span>Ore Finder</span></div>
+      <div class="rb"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M8 2.5H10V6.5H8ZM8 17.5H10V21.5H8ZM2.5 8H6.5V10H2.5ZM17.5 8H21.5V10H17.5ZM11 2.5H13V6.5H11ZM11 17.5H13V21.5H11ZM2.5 11H6.5V13H2.5ZM17.5 11H21.5V13H17.5ZM14 2.5H16V6.5H14ZM14 17.5H16V21.5H14ZM2.5 14H6.5V16H2.5ZM17.5 14H21.5V16H17.5Z"/><path fill-rule="evenodd" d="M7.5 6H16.5A1.5 1.5 0 0 1 18 7.5V16.5A1.5 1.5 0 0 1 16.5 18H7.5A1.5 1.5 0 0 1 6 16.5V7.5A1.5 1.5 0 0 1 7.5 6ZM8.1 9.4A1.3 1.3 0 1 1 10.7 9.4A1.3 1.3 0 1 1 8.1 9.4Z"/></svg><span>Blueprints</span></div>
+      <div class="rb"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4 3H20A2 2 0 0 1 22 5V19A2 2 0 0 1 20 21H4A2 2 0 0 1 2 19V5A2 2 0 0 1 4 3ZM4.5 8H19.5A0.5 0.5 0 0 1 20 8.5V18.5A0.5 0.5 0 0 1 19.5 19H4.5A0.5 0.5 0 0 1 4 18.5V8.5A0.5 0.5 0 0 1 4.5 8Z"/><path d="M6.5 10.5H17.5A0.5 0.5 0 0 1 18 11V12A0.5 0.5 0 0 1 17.5 12.5H6.5A0.5 0.5 0 0 1 6 12V11A0.5 0.5 0 0 1 6.5 10.5ZM6.5 14.5H13.5A0.5 0.5 0 0 1 14 15V16A0.5 0.5 0 0 1 13.5 16.5H6.5A0.5 0.5 0 0 1 6 16V15A0.5 0.5 0 0 1 6.5 14.5Z"/></svg><span class="badge">2</span><span>Notes</span></div>
+      <div class="rail-foot"><div class="rb"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M9.96 4.89L10.44 2.12L13.56 2.12L14.04 4.89L15.59 5.53L17.88 3.91L20.09 6.12L18.47 8.41L19.11 9.96L21.88 10.44L21.88 13.56L19.11 14.04L18.47 15.59L20.09 17.88L17.88 20.09L15.59 18.47L14.04 19.11L13.56 21.88L10.44 21.88L9.96 19.11L8.41 18.47L6.12 20.09L3.91 17.88L5.53 15.59L4.89 14.04L2.12 13.56L2.12 10.44L4.89 9.96L5.53 8.41L3.91 6.12L6.12 3.91L8.41 5.53ZM8.8 12A3.2 3.2 0 1 1 15.2 12A3.2 3.2 0 1 1 8.8 12Z"/></svg><span>Settings</span></div></div>
+    </nav>
+      <main class="main">
+      <div class="strip">
+        <span class="dot good"></span><span class="what">Reading well</span><span class="hint">panel 14:02:31 &middot; 1920 &times; 1080</span>
+        <span class="grow"></span>
+        <span class="schip warn"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5A1.5 1.5 0 0 1 13.5 4V4.7C16.3 5.4 18 7.9 18 10.8V15.5L20 17.5V19H4V17.5L6 15.5V10.8C6 7.9 7.7 5.4 10.5 4.7V4A1.5 1.5 0 0 1 12 2.5ZM10 20H14A2 2 0 0 1 10 20Z"/></svg>1 warning</span>
+        <span class="schip"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M5.5 3H6A2 2 0 0 1 8 5V14.5A2 2 0 0 1 6 16.5H5.5A2 2 0 0 1 3.5 14.5V5A2 2 0 0 1 5.5 3ZM5 13H14A1.5 1.5 0 0 1 15.5 14.5V15.5A1.5 1.5 0 0 1 14 17H5A1.5 1.5 0 0 1 3.5 15.5V14.5A1.5 1.5 0 0 1 5 13ZM8.5 17H11V20H8.5ZM4.5 19.5H14.5A1 1 0 0 1 15.5 20.5V21A1 1 0 0 1 14.5 22H4.5A1 1 0 0 1 3.5 21V20.5A1 1 0 0 1 4.5 19.5ZM18.5 2L22 6.5L18.5 12L15 6.5Z"/></svg>Mining seat</span>
+        <span class="schip"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9L7 9L12 4.5L12 19.5L7 15L3 15ZM14.29 8.72A4 4 0 0 1 14.29 15.28L13.15 13.64A2 2 0 0 0 13.15 10.36ZM16.59 5.45A8 8 0 0 1 16.59 18.55L15.44 16.91A6 6 0 0 0 15.44 7.09Z"/></svg>Sounds on</span>
+      </div>
+      <div class="scan">
+        <div class="col">
+          <section class="card">
+            <div class="h"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M2 8V4A2 2 0 0 1 4 2H8V4H4V8ZM16 2H20A2 2 0 0 1 22 4V8H20V4H16ZM22 16V20A2 2 0 0 1 20 22H16V20H20V16ZM8 22H4A2 2 0 0 1 2 20V16H4V20H8Z"/><path d="M5.5 11H18.5A1 1 0 0 1 19.5 12V12A1 1 0 0 1 18.5 13H5.5A1 1 0 0 1 4.5 12V12A1 1 0 0 1 5.5 11Z"/></svg>Scanned signature<span class="r">far scan 14:02:31 &middot; 2.4 km</span></div>
+            <div class="sigrow">
+              <div><div class="k">Signature</div><div class="bigfig">9,510</div></div>
+              <div class="match">
+                <div class="k">Probable match</div>
+                <div class="mname">Quantainium <span class="x">x3</span></div>
+                <span class="tag t-legendary"><i class="rd"></i>Legendary</span>
+              </div>
+              <div class="pct">
+                <div class="k">Match</div>
+                <div class="pfig">86<span class="unit">%</span></div>
+                <div class="bar"><i style="width:86%"></i></div>
+              </div>
+            </div>
+            <div class="alts"><span class="k">Also possible</span>
+              <span><i class="rd t-epic"></i>Taranite x3 <b>9 %</b></span>
+              <span><i class="rd t-epic"></i>Gold x3 <b>5 %</b></span>
+            </div>
+          </section>
+          <section class="card">
+            <div class="h"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M4 10H6A1 1 0 0 1 7 11V13A1 1 0 0 1 6 14H4A1 1 0 0 1 3 13V11A1 1 0 0 1 4 10ZM4 16H6A1 1 0 0 1 7 17V20A1 1 0 0 1 6 21H4A1 1 0 0 1 3 20V17A1 1 0 0 1 4 16ZM11 3H13A1 1 0 0 1 14 4V8A1 1 0 0 1 13 9H11A1 1 0 0 1 10 8V4A1 1 0 0 1 11 3ZM11 11H13A1 1 0 0 1 14 12V20A1 1 0 0 1 13 21H11A1 1 0 0 1 10 20V12A1 1 0 0 1 11 11ZM18 7H20A1 1 0 0 1 21 8V14A1 1 0 0 1 20 15H18A1 1 0 0 1 17 14V8A1 1 0 0 1 18 7ZM18 17H20A1 1 0 0 1 21 18V20A1 1 0 0 1 20 21H18A1 1 0 0 1 17 20V18A1 1 0 0 1 18 17Z"/></svg>Cluster<span class="r">signature by rock count</span></div>
+            <table class="ctable">
+              <tr><th>Ore</th><th class="num">x1</th><th class="num">x2</th><th class="num">x3</th><th class="num">x4</th><th class="num">x5</th></tr>
+            <tr class="best">
+              <td><i class="rd t-legendary"></i>Quantainium</td>
+              <td class="num">3,170</td><td class="num">6,340</td><td class="num hit">9,510</td><td class="num">12,680</td><td class="num">15,850</td>
+            </tr>
+            <tr>
+              <td><i class="rd t-epic"></i>Taranite</td>
+              <td class="num">3,160</td><td class="num">6,320</td><td class="num near">9,480</td><td class="num">12,640</td><td class="num">15,800</td>
+            </tr>
+            <tr>
+              <td><i class="rd t-epic"></i>Gold</td>
+              <td class="num">3,185</td><td class="num">6,370</td><td class="num near">9,555</td><td class="num">12,740</td><td class="num">15,925</td>
+            </tr>
+            </table>
+            <div class="foot muted">9,510 is 3 rocks of Quantainium. Taranite and Gold x3 are within 50.</div>
+          </section>
+          <section class="card grow-card">
+            <div class="h"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M10.4 3.6A1.6 1.6 0 1 1 13.6 3.6A1.6 1.6 0 1 1 10.4 3.6ZM16.34 6.06A1.6 1.6 0 1 1 19.54 6.06A1.6 1.6 0 1 1 16.34 6.06ZM18.8 12A1.6 1.6 0 1 1 22 12A1.6 1.6 0 1 1 18.8 12ZM16.34 17.94A1.6 1.6 0 1 1 19.54 17.94A1.6 1.6 0 1 1 16.34 17.94ZM10.4 20.4A1.6 1.6 0 1 1 13.6 20.4A1.6 1.6 0 1 1 10.4 20.4ZM4.46 17.94A1.6 1.6 0 1 1 7.66 17.94A1.6 1.6 0 1 1 4.46 17.94ZM2 12A1.6 1.6 0 1 1 5.2 12A1.6 1.6 0 1 1 2 12ZM4.46 6.06A1.6 1.6 0 1 1 7.66 6.06A1.6 1.6 0 1 1 4.46 6.06Z"/></svg>Recent signatures</div>
+            <table class="rtable">
+              <tr><td class="muted">14:02:31</td><td class="num">9,510</td><td>Quantainium <span class="muted">x3</span></td><td><span class="tag t-legendary"><i class="rd"></i>Legendary</span></td><td class="num">86 %</td></tr>
+              <tr><td class="muted">13:59:10</td><td class="num">6,740</td><td>Bexalite <span class="muted">x2</span></td><td><span class="tag t-epic"><i class="rd"></i>Epic</span></td><td class="num">72 %</td></tr>
+              <tr><td class="muted">13:55:48</td><td class="num">3,280</td><td>Laranite <span class="muted">x1</span></td><td><span class="tag t-rare"><i class="rd"></i>Rare</span></td><td class="num">91 %</td></tr>
+              <tr><td class="muted">13:51:02</td><td class="num">7,240</td><td>Hephaestanite <span class="muted">x2</span></td><td><span class="tag t-uncommon"><i class="rd"></i>Uncommon</span></td><td class="num">64 %</td></tr>
+              <tr><td class="muted">13:47:30</td><td class="num">9,000</td><td>Copper <span class="muted">x3</span></td><td><span class="tag t-common"><i class="rd"></i>Common</span></td><td class="num">88 %</td></tr>
+            </table>
+          </section>
+        </div>
+        <div class="col">
+          <section class="card">
+            <div class="h"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2L15 6L15 21L9 21L9 6ZM12 5L13 6.5L13 18L12 18Z"/><path d="M2.44 10.33L5.59 12.63L7.68 21L2.52 21L0.74 13.84ZM21.56 10.33L23.26 13.84L21.48 21L16.32 21L18.41 12.63Z"/></svg>Target ores<span class="r">alert when found</span></div>
+            <div class="chips">
+              <span class="ochip on" style="--rc:var(--legendary)"><i class="rd t-legendary"></i>Quantainium</span>
+              <span class="ochip on" style="--rc:var(--epic)"><i class="rd t-epic"></i>Taranite</span>
+              <span class="ochip on" style="--rc:var(--rare)"><i class="rd t-rare"></i>Laranite</span>
+              <span class="ochip" style="--rc:var(--uncommon)"><i class="rd t-uncommon"></i>Hephaestanite</span>
+              <span class="ochip" style="--rc:var(--common)"><i class="rd t-common"></i>Quartz</span>
+              <span class="ochip add">+ Add ore</span>
+            </div>
+            <div class="field focus"><span class="muted">Search ores</span><span class="caret"></span></div>
+          </section>
+          <section class="card">
+            <div class="h"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M8 3.5L15.5 3L21 8.5L20.5 16.5L14 21L6 20.5L3 13.5L4.5 7ZM9.5 7.5L14.5 7L11.5 11.5ZM15.5 12.5L18 11L17.5 15Z"/></svg>Last rock<span class="r">14:01:52</span></div>
+            <div class="figs">
+              <div><div class="k">Top ore</div><div class="fv">Quantainium <span class="unit">31 %</span></div></div>
+              <div><div class="k">Quality</div><div class="fv gold">812 <span class="qtag">&#9670; HIT</span></div></div>
+              <div><div class="k">Cargo</div><div class="fv">4.57 <span class="unit">SCU</span></div></div>
+              <div><div class="k">Value</div><div class="fv">&asymp; 507K <span class="unit">aUEC</span></div></div>
+            </div>
+            <div class="btns"><span class="btn pri"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2A7 7 0 0 1 19 9C19 14 12 22 12 22C12 22 5 14 5 9A7 7 0 0 1 12 2ZM9.4 9A2.6 2.6 0 1 1 14.6 9A2.6 2.6 0 1 1 9.4 9Z"/></svg>Mark rock</span><span class="btn">Clear</span></div>
+          </section>
+          <section class="card">
+            <div class="h"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4 3H20A2 2 0 0 1 22 5V19A2 2 0 0 1 20 21H4A2 2 0 0 1 2 19V5A2 2 0 0 1 4 3ZM4.5 8H19.5A0.5 0.5 0 0 1 20 8.5V18.5A0.5 0.5 0 0 1 19.5 19H4.5A0.5 0.5 0 0 1 4 18.5V8.5A0.5 0.5 0 0 1 4.5 8Z"/><path d="M6.5 10.5H17.5A0.5 0.5 0 0 1 18 11V12A0.5 0.5 0 0 1 17.5 12.5H6.5A0.5 0.5 0 0 1 6 12V11A0.5 0.5 0 0 1 6.5 10.5ZM6.5 14.5H13.5A0.5 0.5 0 0 1 14 15V16A0.5 0.5 0 0 1 13.5 16.5H6.5A0.5 0.5 0 0 1 6 16V15A0.5 0.5 0 0 1 6.5 14.5Z"/></svg>Reader</div>
+            <div class="rlines">
+              <div class="rl good"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M21.82 13.91A10 10 0 0 1 13.91 21.82L13.53 19.85A8 8 0 0 0 19.85 13.53ZM10.09 21.82A10 10 0 0 1 2.18 13.91L4.15 13.53A8 8 0 0 0 10.47 19.85ZM2.18 10.09A10 10 0 0 1 10.09 2.18L10.47 4.15A8 8 0 0 0 4.15 10.47ZM13.91 2.18A10 10 0 0 1 21.82 10.09L19.85 10.47A8 8 0 0 0 13.53 4.15ZM8.28 11.52L10.57 13.8L15.69 8.35L17.51 10.05L10.63 17.4L6.52 13.28Z"/></svg><span>Scan panel found</span><span class="r">13:58:20</span></div>
+              <div class="rl warn"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5A1.5 1.5 0 0 1 13.5 4V4.7C16.3 5.4 18 7.9 18 10.8V15.5L20 17.5V19H4V17.5L6 15.5V10.8C6 7.9 7.7 5.4 10.5 4.7V4A1.5 1.5 0 0 1 12 2.5ZM10 20H14A2 2 0 0 1 10 20Z"/></svg><span>Ctrl+Alt+M is held by another program</span></div>
+              <div class="rl bad"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2 12A10 10 0 1 1 22 12A10 10 0 1 1 2 12ZM4 12A8 8 0 1 1 20 12A8 8 0 1 1 4 12Z"/><path d="M6.7 5.14L18.86 17.3L17.3 18.86L5.14 6.7Z"/><path d="M9.65 6.75L14.5 6.4L17.6 10L17.11 14.21ZM13.98 16.88L12.5 17.7L7.4 16.7L6.2 11.4L7.07 9.97Z"/></svg><span>Cannot break solo</span><span class="r">needs 3 heads</span></div>
+              <div class="rl unsure"><span class="ring"></span><span>Mass not confirmed: hold the scan</span></div>
+            </div>
+            <div class="foot muted">Mining seat &middot; 1920 &times; 1080 &middot; 2 reads a second</div>
+          </section>
+        </div>
+      </div>
+      </main>
+    </div>
+  </div>
+</section>
+
+<section class="sect">
+  <h2>2. App window: Ore Finder</h2>
+  <div class="frame">
+    <div class="app">
+      <div class="sky" aria-hidden="true"></div>
+      <nav class="rail">
+      <div class="logo-wrap"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 3L16 2.5L18.91 5.41L2.89 7.82L3 7ZM20.22 6.72L22 8.5L21.95 9.36L2.29 12.31L2.69 9.35ZM21.59 15.41L21.5 17L15.5 21.5L6 21.5L4.03 18.05Z"/><path fill="#FBC02D" d="M21.86 10.87L21.68 13.9L3.24 16.66L2 14.5L2.09 13.84Z"/></svg></div>
+      <div class="rb"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M2 8V4A2 2 0 0 1 4 2H8V4H4V8ZM16 2H20A2 2 0 0 1 22 4V8H20V4H16ZM22 16V20A2 2 0 0 1 20 22H16V20H20V16ZM8 22H4A2 2 0 0 1 2 20V16H4V20H8Z"/><path d="M5.5 11H18.5A1 1 0 0 1 19.5 12V12A1 1 0 0 1 18.5 13H5.5A1 1 0 0 1 4.5 12V12A1 1 0 0 1 5.5 11Z"/></svg><span>Scan</span></div>
+      <div class="rb"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.48L19.39 6.75L12 11.02L4.61 6.75ZM3.76 8.22L11.15 12.49L11.15 21.03L3.76 16.76ZM12.85 12.49L20.24 8.22L20.24 16.76L12.85 21.03Z"/></svg><span>Refinery</span></div>
+      <div class="rb on"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2L15 6L15 21L9 21L9 6ZM12 5L13 6.5L13 18L12 18Z"/><path d="M2.44 10.33L5.59 12.63L7.68 21L2.52 21L0.74 13.84ZM21.56 10.33L23.26 13.84L21.48 21L16.32 21L18.41 12.63Z"/></svg><span>Ore Finder</span></div>
+      <div class="rb"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M8 2.5H10V6.5H8ZM8 17.5H10V21.5H8ZM2.5 8H6.5V10H2.5ZM17.5 8H21.5V10H17.5ZM11 2.5H13V6.5H11ZM11 17.5H13V21.5H11ZM2.5 11H6.5V13H2.5ZM17.5 11H21.5V13H17.5ZM14 2.5H16V6.5H14ZM14 17.5H16V21.5H14ZM2.5 14H6.5V16H2.5ZM17.5 14H21.5V16H17.5Z"/><path fill-rule="evenodd" d="M7.5 6H16.5A1.5 1.5 0 0 1 18 7.5V16.5A1.5 1.5 0 0 1 16.5 18H7.5A1.5 1.5 0 0 1 6 16.5V7.5A1.5 1.5 0 0 1 7.5 6ZM8.1 9.4A1.3 1.3 0 1 1 10.7 9.4A1.3 1.3 0 1 1 8.1 9.4Z"/></svg><span>Blueprints</span></div>
+      <div class="rb"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4 3H20A2 2 0 0 1 22 5V19A2 2 0 0 1 20 21H4A2 2 0 0 1 2 19V5A2 2 0 0 1 4 3ZM4.5 8H19.5A0.5 0.5 0 0 1 20 8.5V18.5A0.5 0.5 0 0 1 19.5 19H4.5A0.5 0.5 0 0 1 4 18.5V8.5A0.5 0.5 0 0 1 4.5 8Z"/><path d="M6.5 10.5H17.5A0.5 0.5 0 0 1 18 11V12A0.5 0.5 0 0 1 17.5 12.5H6.5A0.5 0.5 0 0 1 6 12V11A0.5 0.5 0 0 1 6.5 10.5ZM6.5 14.5H13.5A0.5 0.5 0 0 1 14 15V16A0.5 0.5 0 0 1 13.5 16.5H6.5A0.5 0.5 0 0 1 6 16V15A0.5 0.5 0 0 1 6.5 14.5Z"/></svg><span class="badge">2</span><span>Notes</span></div>
+      <div class="rail-foot"><div class="rb"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M9.96 4.89L10.44 2.12L13.56 2.12L14.04 4.89L15.59 5.53L17.88 3.91L20.09 6.12L18.47 8.41L19.11 9.96L21.88 10.44L21.88 13.56L19.11 14.04L18.47 15.59L20.09 17.88L17.88 20.09L15.59 18.47L14.04 19.11L13.56 21.88L10.44 21.88L9.96 19.11L8.41 18.47L6.12 20.09L3.91 17.88L5.53 15.59L4.89 14.04L2.12 13.56L2.12 10.44L4.89 9.96L5.53 8.41L3.91 6.12L6.12 3.91L8.41 5.53ZM8.8 12A3.2 3.2 0 1 1 15.2 12A3.2 3.2 0 1 1 8.8 12Z"/></svg><span>Settings</span></div></div>
+    </nav>
+      <main class="main">
+      <div class="strip">
+        <span class="dot good"></span><span class="what">Reading well</span><span class="hint">panel 14:02:31 &middot; 1920 &times; 1080</span>
+        <span class="grow"></span>
+        <span class="schip warn"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5A1.5 1.5 0 0 1 13.5 4V4.7C16.3 5.4 18 7.9 18 10.8V15.5L20 17.5V19H4V17.5L6 15.5V10.8C6 7.9 7.7 5.4 10.5 4.7V4A1.5 1.5 0 0 1 12 2.5ZM10 20H14A2 2 0 0 1 10 20Z"/></svg>1 warning</span>
+        <span class="schip"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M5.5 3H6A2 2 0 0 1 8 5V14.5A2 2 0 0 1 6 16.5H5.5A2 2 0 0 1 3.5 14.5V5A2 2 0 0 1 5.5 3ZM5 13H14A1.5 1.5 0 0 1 15.5 14.5V15.5A1.5 1.5 0 0 1 14 17H5A1.5 1.5 0 0 1 3.5 15.5V14.5A1.5 1.5 0 0 1 5 13ZM8.5 17H11V20H8.5ZM4.5 19.5H14.5A1 1 0 0 1 15.5 20.5V21A1 1 0 0 1 14.5 22H4.5A1 1 0 0 1 3.5 21V20.5A1 1 0 0 1 4.5 19.5ZM18.5 2L22 6.5L18.5 12L15 6.5Z"/></svg>Mining seat</span>
+        <span class="schip"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9L7 9L12 4.5L12 19.5L7 15L3 15ZM14.29 8.72A4 4 0 0 1 14.29 15.28L13.15 13.64A2 2 0 0 0 13.15 10.36ZM16.59 5.45A8 8 0 0 1 16.59 18.55L15.44 16.91A6 6 0 0 0 15.44 7.09Z"/></svg>Sounds on</span>
+      </div>
+      <div class="finder">
+        <section class="card olist">
+          <div class="field"><span class="muted">Search ores or type a signature</span></div>
+          <div class="list">
+            <div class="tier t-legendary"><i class="rd"></i>Legendary<span class="cnt">3</span></div>
+            <div class="orow sel"><i class="rd t-legendary"></i><span>Quantainium</span><span class="sig">3,170</span></div>
+            <div class="orow"><i class="rd t-legendary"></i><span>Stileron</span><span class="sig">3,205</span></div>
+            <div class="orow"><i class="rd t-legendary"></i><span>Riccite</span><span class="sig">3,240</span></div>
+            <div class="tier t-epic"><i class="rd"></i>Epic<span class="cnt">3</span></div>
+            <div class="orow"><i class="rd t-epic"></i><span>Taranite</span><span class="sig">3,160</span></div>
+            <div class="orow"><i class="rd t-epic"></i><span>Bexalite</span><span class="sig">3,370</span></div>
+            <div class="orow"><i class="rd t-epic"></i><span>Gold</span><span class="sig">3,185</span></div>
+            <div class="tier t-rare"><i class="rd"></i>Rare<span class="cnt">3</span></div>
+            <div class="orow"><i class="rd t-rare"></i><span>Laranite</span><span class="sig">3,280</span></div>
+            <div class="orow"><i class="rd t-rare"></i><span>Borase</span><span class="sig">3,425</span></div>
+            <div class="orow"><i class="rd t-rare"></i><span>Agricium</span><span class="sig">3,315</span></div>
+            <div class="tier t-uncommon"><i class="rd"></i>Uncommon<span class="cnt">3</span></div>
+            <div class="orow"><i class="rd t-uncommon"></i><span>Hephaestanite</span><span class="sig">3,620</span></div>
+            <div class="orow"><i class="rd t-uncommon"></i><span>Titanium</span><span class="sig">3,045</span></div>
+            <div class="orow"><i class="rd t-uncommon"></i><span>Tungsten</span><span class="sig">3,465</span></div>
+            <div class="tier t-common"><i class="rd"></i>Common<span class="cnt">3</span></div>
+            <div class="orow"><i class="rd t-common"></i><span>Copper</span><span class="sig">3,000</span></div>
+            <div class="orow"><i class="rd t-common"></i><span>Iron</span><span class="sig">3,090</span></div>
+            <div class="orow"><i class="rd t-common"></i><span>Quartz</span><span class="sig">3,520</span></div>
+            <div class="tier t-ground"><i class="rd"></i>Ground / hand<span class="cnt">2</span></div>
+            <div class="orow"><i class="rd t-ground"></i><span>Hadanite</span><span class="sig">4,000</span></div>
+            <div class="orow"><i class="rd t-ground"></i><span>Aphorite</span><span class="sig">4,000</span></div>
+          </div>
+        </section>
+        <div class="col">
+          <section class="card dhead">
+            <div class="dtitle">Quantainium <span class="tag t-legendary"><i class="rd"></i>Legendary</span></div>
+            <div class="dsub"><span class="k">Signature</span><b>3,170</b>
+              <span class="k">Cluster</span><span class="cx"><span class="muted">x1</span> 3,170</span><span class="cx"><span class="muted">x2</span> 6,340</span><span class="cx"><span class="muted">x3</span> 9,510</span><span class="cx"><span class="muted">x4</span> 12,680</span><span class="cx"><span class="muted">x5</span> 15,850</span>
+            </div>
+          </section>
+          <section class="card">
+            <div class="h"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2A7 7 0 0 1 19 9C19 14 12 22 12 22C12 22 5 14 5 9A7 7 0 0 1 12 2ZM9.4 9A2.6 2.6 0 1 1 14.6 9A2.6 2.6 0 1 1 9.4 9Z"/></svg>Where to find<span class="r">share of reported finds</span></div>
+            <div class="places">
+              <div class="pl"><span class="pn">Aaron Halo</span><span class="ps">Stanton</span><span class="pb"><i style="width:100%"></i></span><span class="pv">34 %</span></div>
+              <div class="pl"><span class="pn">Yela belt</span><span class="ps">Stanton</span><span class="pb"><i style="width:61.76470588235294%"></i></span><span class="pv">21 %</span></div>
+              <div class="pl"><span class="pn">Lyria</span><span class="ps">Stanton</span><span class="pb"><i style="width:47.05882352941176%"></i></span><span class="pv">16 %</span></div>
+              <div class="pl"><span class="pn">Pyro I belt</span><span class="ps">Pyro</span><span class="pb"><i style="width:35.294117647058826%"></i></span><span class="pv">12 %</span></div>
+              <div class="pl"><span class="pn">Daymar</span><span class="ps">Stanton</span><span class="pb"><i style="width:20.588235294117645%"></i></span><span class="pv">7 %</span></div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="h"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2 12A10 10 0 1 1 22 12A10 10 0 1 1 2 12ZM4 12A8 8 0 1 1 20 12A8 8 0 1 1 4 12Z"/><path d="M15.25 15.25A4.6 4.6 0 1 1 15.25 8.75L13.84 10.16A2.6 2.6 0 1 0 13.84 13.84ZM11.5 5.5H12.5A0.5 0.5 0 0 1 13 6V18A0.5 0.5 0 0 1 12.5 18.5H11.5A0.5 0.5 0 0 1 11 18V6A0.5 0.5 0 0 1 11.5 5.5Z"/></svg>Where to sell<span class="r">refined, per SCU</span></div>
+            <table class="stable">
+              <tr><th>Terminal</th><th>System</th><th class="num">Price / SCU</th><th class="num">Report</th></tr>
+              <tr><td>ARC-L1 refinery</td><td class="muted">Stanton</td><td class="num">21,480 <span class="unit">aUEC</span></td><td class="num muted">12 min</td></tr>
+              <tr><td>Area18 TDD</td><td class="muted">Stanton</td><td class="num">21,120 <span class="unit">aUEC</span></td><td class="num muted">40 min</td></tr>
+              <tr class="best"><td>Ruin Station</td><td class="muted">Pyro</td><td class="num">22,900 <span class="unit">aUEC</span> <span class="btag">best</span></td><td class="num muted">3 h</td></tr>
+              <tr><td>Levski TDD</td><td class="muted">Nyx</td><td class="num">20,600 <span class="unit">aUEC</span></td><td class="num old">2 d &middot; old</td></tr>
+            </table>
+          </section>
+        </div>
+      </div>
+      </main>
+    </div>
+  </div>
+</section>
+
+<section class="sect">
+  <h2>3. In-game overlay<span>the game picture is a flat stand-in</span></h2>
+  <div class="frame">
+    <div class="game">
+      <svg class="scene" viewBox="0 0 1280 800" aria-hidden="true">
+        <circle cx="140" cy="1010" r="520" fill="#0E2C3D"/>
+        <polygon points="0,640 160,560 330,600 420,700 380,800 0,800" fill="#103245"/>
+        <polygon points="160,560 250,520 330,600" fill="#1C4A5E"/>
+        <polygon points="230,330 268,300 300,318 304,352 270,372 236,362" fill="#15394C"/>
+        <polygon points="268,300 300,318 276,330" fill="#1A4255"/>
+        <polygon points="470,250 520,232 548,262 528,296 484,292" fill="#123447"/>
+        <polygon points="1060,640 1170,590 1280,610 1280,800 1040,800" fill="#103245"/>
+        <polygon points="1170,590 1240,560 1280,610" fill="#1C4A5E"/>
+        <polygon points="330,470 470,420 560,450 590,540 520,610 380,600 320,540" fill="#15394C"/>
+        <polygon points="470,420 560,450 500,490" fill="#1C4A5E"/>
+        <polygon points="380,600 320,540 400,540" fill="#103245"/>
+      </svg>
+      <div class="farmark" style="left:256px;top:318px"></div>
+      <div class="ov pill grey" style="left:284px;top:322px">Reading&hellip;</div>
+
+      <div class="gpanel">
+        <div class="gh">SCAN RESULTS</div>
+        <div class="gr"><span>MASS</span><b>18,402</b></div>
+        <div class="gr"><span>RESISTANCE</span><b>32%</b></div>
+        <div class="gr"><span>INSTABILITY</span><b>41.20</b></div>
+        <div class="gsub">COMPOSITION</div>
+        <div class="gr"><span>QUANTAINIUM</span><b>31.25%</b></div>
+        <div class="gr"><span>QUARTZ</span><b>11.80%</b></div>
+        <div class="gr"><span>INERT MATERIALS</span><b>56.95%</b></div>
+        <div class="gsub">DIFFICULTY</div>
+        <div class="gr"><span>IMPOSSIBLE</span><b></b></div>
+      </div>
+
+      <div class="ov top" style="left:640px;top:142px">
+        <span class="k">Top ore</span><b>Quantainium</b><span class="tag t-legendary"><i class="rd"></i>Legendary</span><span class="k">&asymp;</span><b>507K</b><span class="k">AUEC</span>
+      </div>
+      <div class="ov note" style="left:1016px;top:390px"><b class="fig">4.57</b> SCU &asymp; <b>507K</b> AUEC <span class="qring">812</span></div>
+      <div class="ov note" style="left:1016px;top:425px"><b class="fig">1.73</b> SCU &asymp; <b>3.9K</b> AUEC</div>
+      <div class="ov pill bad" style="left:1016px;top:512px"><svg class="ico" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2 12A10 10 0 1 1 22 12A10 10 0 1 1 2 12ZM4 12A8 8 0 1 1 20 12A8 8 0 1 1 4 12Z"/><path d="M6.7 5.14L18.86 17.3L17.3 18.86L5.14 6.7Z"/><path d="M9.65 6.75L14.5 6.4L17.6 10L17.11 14.21ZM13.98 16.88L12.5 17.7L7.4 16.7L6.2 11.4L7.07 9.97Z"/></svg>CANNOT MINE</div>
+    </div>
+  </div>
+</section>
+
+<section class="sect">
+  <h2>4. Tokens and contrast<span>WCAG 2 ratios, worked out by the script in this page</span></h2>
+  <div class="sheet">
+      <div class="summary" id="summary">Checking contrast&hellip;</div>
+      <h3>Tokens</h3>
+      <div class="swgrid">
+        <div class="sw"><span class="chipc" style="background:#15161B"></span><div><b>bg</b> <code>#15161B</code><div class="use">Window background</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#101115"></span><div><b>rail</b> <code>#101115</code><div class="use">Module rail</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#1D1F26"></span><div><b>card</b> <code>#1D1F26</code><div class="use">Card</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#262935"></span><div><b>raised</b> <code>#262935</code><div class="use">Raised card, selected row, hover</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#23252E"></span><div><b>field</b> <code>#23252E</code><div class="use">Input field, bar track</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#343745"></span><div><b>line</b> <code>#343745</code><div class="use">Borders and rules</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#DCE0EA"></span><div><b>text</b> <code>#DCE0EA</code><div class="use">Body text and figures</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#9096A7"></span><div><b>muted</b> <code>#9096A7</code><div class="use">Labels, hints, units</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#A9A3F7"></span><div><b>accent</b> <code>#A9A3F7</code><div class="use">Headings, primary button, selected list row, bars</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#18153A"></span><div><b>onAccent</b> <code>#18153A</code><div class="use">Text on accent fill</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#FBC02D"></span><div><b>seam</b> <code>#FBC02D</code><div class="use">Selected page (rail), badges</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#A9A3F7"></span><div><b>focus</b> <code>#A9A3F7</code><div class="use">Keyboard focus ring</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#5FC08C"></span><div><b>good</b> <code>#5FC08C</code><div class="use">Good</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#E2B65A"></span><div><b>warn</b> <code>#E2B65A</code><div class="use">Warning</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#EC7480"></span><div><b>bad</b> <code>#EC7480</code><div class="use">Bad</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#8EC5E8"></span><div><b>unsure</b> <code>#8EC5E8</code><div class="use">Unsure: dashed outline only, never filled</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#FBC02D"></span><div><b>gold</b> <code>#FBC02D</code><div class="use">Quality hit</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#1B1406"></span><div><b>onGold</b> <code>#1B1406</code><div class="use">Text on gold fill</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#F5973A"></span><div><b>legendary</b> <code>#F5973A</code><div class="use">Rarity: Legendary</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#C58AF9"></span><div><b>epic</b> <code>#C58AF9</code><div class="use">Rarity: Epic</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#5AA2F8"></span><div><b>rare</b> <code>#5AA2F8</code><div class="use">Rarity: Rare</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#8CCF52"></span><div><b>uncommon</b> <code>#8CCF52</code><div class="use">Rarity: Uncommon</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#E3E6EC"></span><div><b>common</b> <code>#E3E6EC</code><div class="use">Rarity: Common</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#9298A6"></span><div><b>ground</b> <code>#9298A6</code><div class="use">Ground / hand minables</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#ECECEC"></span><div><b>logo</b> <code>#ECECEC</code><div class="use">Logo upper layers</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#DCEEFF"></span><div><b>ovText</b> <code>#DCEEFF</code><div class="use">Overlay: words</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#B9B4FA"></span><div><b>ovFigure</b> <code>#B9B4FA</code><div class="use">Overlay: SCU figures</div></div></div>
+        <div class="sw"><span class="chipc" style="background:#0B2433"></span><div><b>game</b> <code>#0B2433</code><div class="use">Game stand-in behind the overlay (not a token)</div></div></div>
+        <div class="sw"><span class="chipc" style="background:rgba(176,52,72,0.84)"></span><div><b>ovBad</b> <code>rgba(176,52,72,0.84)</code><div class="use">Overlay CANNOT MINE pill fill</div></div></div>
+      </div>
+      <h3>Text on surfaces <span>body text needs 4.5:1. A dash means the pair is not used.</span></h3>
+      <table class="matrix">
+        <tr><th></th><th><span class="mini" style="background:#15161B"></span>bg<br><code>#15161B</code></th><th><span class="mini" style="background:#101115"></span>rail<br><code>#101115</code></th><th><span class="mini" style="background:#1D1F26"></span>card<br><code>#1D1F26</code></th><th><span class="mini" style="background:#262935"></span>raised<br><code>#262935</code></th><th><span class="mini" style="background:#23252E"></span>field<br><code>#23252E</code></th></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#DCE0EA"></span>text <code>#DCE0EA</code></th><td class="cc" data-fg="#DCE0EA" data-bg="#15161B" data-min="4.5" style="background:#15161B;color:#DCE0EA"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#DCE0EA" data-bg="#101115" data-min="4.5" style="background:#101115;color:#DCE0EA"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#DCE0EA" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#DCE0EA"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#DCE0EA" data-bg="#262935" data-min="4.5" style="background:#262935;color:#DCE0EA"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#DCE0EA" data-bg="#23252E" data-min="4.5" style="background:#23252E;color:#DCE0EA"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#9096A7"></span>muted <code>#9096A7</code></th><td class="cc" data-fg="#9096A7" data-bg="#15161B" data-min="4.5" style="background:#15161B;color:#9096A7"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#9096A7" data-bg="#101115" data-min="4.5" style="background:#101115;color:#9096A7"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#9096A7" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#9096A7"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#9096A7" data-bg="#262935" data-min="4.5" style="background:#262935;color:#9096A7"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#9096A7" data-bg="#23252E" data-min="4.5" style="background:#23252E;color:#9096A7"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#A9A3F7"></span>accent <code>#A9A3F7</code></th><td class="cc" data-fg="#A9A3F7" data-bg="#15161B" data-min="4.5" style="background:#15161B;color:#A9A3F7"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="na">&ndash;</td><td class="cc" data-fg="#A9A3F7" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#A9A3F7"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#A9A3F7" data-bg="#262935" data-min="4.5" style="background:#262935;color:#A9A3F7"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#A9A3F7" data-bg="#23252E" data-min="4.5" style="background:#23252E;color:#A9A3F7"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#5FC08C"></span>good <code>#5FC08C</code></th><td class="na">&ndash;</td><td class="na">&ndash;</td><td class="cc" data-fg="#5FC08C" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#5FC08C"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#5FC08C" data-bg="#262935" data-min="4.5" style="background:#262935;color:#5FC08C"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="na">&ndash;</td></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#E2B65A"></span>warn <code>#E2B65A</code></th><td class="na">&ndash;</td><td class="na">&ndash;</td><td class="cc" data-fg="#E2B65A" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#E2B65A"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#E2B65A" data-bg="#262935" data-min="4.5" style="background:#262935;color:#E2B65A"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="na">&ndash;</td></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#EC7480"></span>bad <code>#EC7480</code></th><td class="na">&ndash;</td><td class="na">&ndash;</td><td class="cc" data-fg="#EC7480" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#EC7480"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#EC7480" data-bg="#262935" data-min="4.5" style="background:#262935;color:#EC7480"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="na">&ndash;</td></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#8EC5E8"></span>unsure <code>#8EC5E8</code></th><td class="na">&ndash;</td><td class="na">&ndash;</td><td class="cc" data-fg="#8EC5E8" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#8EC5E8"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#8EC5E8" data-bg="#262935" data-min="4.5" style="background:#262935;color:#8EC5E8"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="na">&ndash;</td></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#FBC02D"></span>gold <code>#FBC02D</code></th><td class="na">&ndash;</td><td class="na">&ndash;</td><td class="cc" data-fg="#FBC02D" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#FBC02D"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#FBC02D" data-bg="#262935" data-min="4.5" style="background:#262935;color:#FBC02D"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="na">&ndash;</td></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#F5973A"></span>legendary <code>#F5973A</code></th><td class="na">&ndash;</td><td class="na">&ndash;</td><td class="cc" data-fg="#F5973A" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#F5973A"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#F5973A" data-bg="#262935" data-min="4.5" style="background:#262935;color:#F5973A"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="na">&ndash;</td></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#C58AF9"></span>epic <code>#C58AF9</code></th><td class="na">&ndash;</td><td class="na">&ndash;</td><td class="cc" data-fg="#C58AF9" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#C58AF9"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#C58AF9" data-bg="#262935" data-min="4.5" style="background:#262935;color:#C58AF9"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="na">&ndash;</td></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#5AA2F8"></span>rare <code>#5AA2F8</code></th><td class="na">&ndash;</td><td class="na">&ndash;</td><td class="cc" data-fg="#5AA2F8" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#5AA2F8"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#5AA2F8" data-bg="#262935" data-min="4.5" style="background:#262935;color:#5AA2F8"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="na">&ndash;</td></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#8CCF52"></span>uncommon <code>#8CCF52</code></th><td class="na">&ndash;</td><td class="na">&ndash;</td><td class="cc" data-fg="#8CCF52" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#8CCF52"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#8CCF52" data-bg="#262935" data-min="4.5" style="background:#262935;color:#8CCF52"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="na">&ndash;</td></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#E3E6EC"></span>common <code>#E3E6EC</code></th><td class="na">&ndash;</td><td class="na">&ndash;</td><td class="cc" data-fg="#E3E6EC" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#E3E6EC"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#E3E6EC" data-bg="#262935" data-min="4.5" style="background:#262935;color:#E3E6EC"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="na">&ndash;</td></tr>
+          <tr><th class="rowh"><span class="mini" style="background:#9298A6"></span>ground <code>#9298A6</code></th><td class="na">&ndash;</td><td class="na">&ndash;</td><td class="cc" data-fg="#9298A6" data-bg="#1D1F26" data-min="4.5" style="background:#1D1F26;color:#9298A6"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="cc" data-fg="#9298A6" data-bg="#262935" data-min="4.5" style="background:#262935;color:#9298A6"><span class="sample">Aa 812</span><span class="ratio"></span><span class="res"></span></td><td class="na">&ndash;</td></tr>
+      </table>
+      <h3>Other pairs <span>large figures and non-text parts need 3:1; overlay fills are blended over the game colour first</span></h3>
+      <table class="pairs">
+        <tr><th>Pair</th><th>Used for</th><th>Sample</th><th>Colours</th><th>Ratio</th><th>Needs</th><th>Result</th></tr>
+          <tr class="cc" data-fg="#18153A" data-bg="#A9A3F7" data-min="4.5"><td>onAccent on accent</td><td class="muted2">button text</td><td><span class="spl" style="background:#A9A3F7;color:#18153A">Aa 812</span></td><td><code>#18153A</code> on <code>#A9A3F7</code></td><td class="ratio"></td><td>4.5:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#1B1406" data-bg="#FBC02D" data-min="4.5"><td>onGold on gold</td><td class="muted2">quality tag, badge</td><td><span class="spl" style="background:#FBC02D;color:#1B1406">Aa 812</span></td><td><code>#1B1406</code> on <code>#FBC02D</code></td><td class="ratio"></td><td>4.5:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#FBC02D" data-bg="#101115" data-min="3"><td>seam on rail</td><td class="muted2">selected page edge (non-text)</td><td><span class="spl" style="background:#101115;color:#FBC02D">Aa 812</span></td><td><code>#FBC02D</code> on <code>#101115</code></td><td class="ratio"></td><td>3:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#FBC02D" data-bg="#262935" data-min="3"><td>seam on raised</td><td class="muted2">selected page edge (non-text)</td><td><span class="spl" style="background:#262935;color:#FBC02D">Aa 812</span></td><td><code>#FBC02D</code> on <code>#262935</code></td><td class="ratio"></td><td>3:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#A9A3F7" data-bg="#1D1F26" data-min="3"><td>focus on card</td><td class="muted2">focus ring (non-text)</td><td><span class="spl" style="background:#1D1F26;color:#A9A3F7">Aa 812</span></td><td><code>#A9A3F7</code> on <code>#1D1F26</code></td><td class="ratio"></td><td>3:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#A9A3F7" data-bg="#23252E" data-min="3"><td>focus on field</td><td class="muted2">focus ring (non-text)</td><td><span class="spl" style="background:#23252E;color:#A9A3F7">Aa 812</span></td><td><code>#A9A3F7</code> on <code>#23252E</code></td><td class="ratio"></td><td>3:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#A9A3F7" data-bg="#23252E" data-min="3"><td>accent on field</td><td class="muted2">percent bar fill (non-text)</td><td><span class="spl" style="background:#23252E;color:#A9A3F7">Aa 812</span></td><td><code>#A9A3F7</code> on <code>#23252E</code></td><td class="ratio"></td><td>3:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#DCEEFF" data-bg="#0B2433" data-min="4.5"><td>ovText on game</td><td class="muted2">overlay words</td><td><span class="spl" style="background:#0B2433;color:#DCEEFF">Aa 812</span></td><td><code>#DCEEFF</code> on <code>#0B2433</code></td><td class="ratio"></td><td>4.5:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#DCEEFF" data-bg="#1C4A5E" data-min="4.5"><td>ovText on light game area</td><td class="muted2">overlay words, worst case</td><td><span class="spl" style="background:#1C4A5E;color:#DCEEFF">Aa 812</span></td><td><code>#DCEEFF</code> on <code>#1C4A5E</code></td><td class="ratio"></td><td>4.5:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#B9B4FA" data-bg="#0B2433" data-min="4.5"><td>ovFigure on game</td><td class="muted2">overlay SCU figure</td><td><span class="spl" style="background:#0B2433;color:#B9B4FA">Aa 812</span></td><td><code>#B9B4FA</code> on <code>#0B2433</code></td><td class="ratio"></td><td>4.5:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#B9B4FA" data-bg="#1C4A5E" data-min="4.5"><td>ovFigure on light game area</td><td class="muted2">overlay SCU figure, worst case</td><td><span class="spl" style="background:#1C4A5E;color:#B9B4FA">Aa 812</span></td><td><code>#B9B4FA</code> on <code>#1C4A5E</code></td><td class="ratio"></td><td>4.5:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#F5973A" data-bg="#0B2433" data-min="4.5"><td>legendary on game</td><td class="muted2">overlay top-ore tag</td><td><span class="spl" style="background:#0B2433;color:#F5973A">Aa 812</span></td><td><code>#F5973A</code> on <code>#0B2433</code></td><td class="ratio"></td><td>4.5:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#FBC02D" data-bg="#343F32" data-min="3"><td>gold on gold wash</td><td class="muted2">ringed quality figure (large)</td><td><span class="spl" style="background:#343F32;color:#FBC02D">Aa 812</span></td><td><code>#FBC02D</code> on <code>#343F32</code></td><td class="ratio"></td><td>3:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#FFFFFF" data-bg="#963145" data-min="4.5"><td>white on CANNOT MINE pill</td><td class="muted2">pill text</td><td><span class="spl" style="background:#963145;color:#FFFFFF">Aa 812</span></td><td><code>#FFFFFF</code> on <code>#963145</code></td><td class="ratio"></td><td>4.5:1</td><td class="res"></td></tr>
+          <tr class="cc" data-fg="#FFFFFF" data-bg="#465563" data-min="4.5"><td>white on Reading pill</td><td class="muted2">pill text</td><td><span class="spl" style="background:#465563;color:#FFFFFF">Aa 812</span></td><td><code>#FFFFFF</code> on <code>#465563</code></td><td class="ratio"></td><td>4.5:1</td><td class="res"></td></tr>
+      </table>
+    </div>
+</section>
+
+<script>
+(function () {
+  function lin(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  function lum(h) { var r = parseInt(h.substr(1, 2), 16), g = parseInt(h.substr(3, 2), 16), b = parseInt(h.substr(5, 2), 16); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); }
+  function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  var all = document.querySelectorAll("[data-fg]"), fails = [];
+  all.forEach(function (el) {
+    var r = ratio(el.dataset.fg, el.dataset.bg), min = +el.dataset.min, ok = r >= min;
+    el.querySelector(".ratio").textContent = r.toFixed(1) + ":1";
+    el.querySelector(".res").textContent = ok ? "pass" : "FAIL";
+    el.classList.add(ok ? "pass" : "fail");
+    if (!ok) fails.push(el);
+  });
+  var s = document.getElementById("summary");
+  if (s) {
+    s.textContent = fails.length ? fails.length + " of " + all.length + " pairs fail (outlined in red below)" : "All " + all.length + " pairs pass";
+    s.className = "summary " + (fails.length ? "bad" : "ok");
+  }
+})();
+</script>
+</body>
+</html>

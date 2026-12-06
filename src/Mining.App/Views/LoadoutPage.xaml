@@ -1,0 +1,112 @@
+<UserControl x:Class="Mining.App.Views.LoadoutPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="1.3*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0">
+                <!-- The rock: from the scanner, or typed. -->
+                <Border Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="ROCK" Style="{StaticResource Label}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Mass (kg)" Style="{StaticResource Hint}" Margin="0,0,0,3" />
+                                <TextBox Text="{Binding RockMassText, UpdateSourceTrigger=PropertyChanged}" Height="28" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Resistance (%)" Style="{StaticResource Hint}" Margin="0,0,0,3" />
+                                <TextBox Text="{Binding RockResistanceText, UpdateSourceTrigger=PropertyChanged}" Height="28" />
+                            </StackPanel>
+                        </Grid>
+                        <CheckBox Content="Take the rock from the scanner" IsChecked="{Binding FollowScan}" Margin="0,12,0,0" />
+                        <CheckBox Content="The scanner's resistance includes my laser (shown green or red)" IsChecked="{Binding ScanIncludesHead}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- The answer. -->
+                <Border Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="CAN I BREAK IT" Style="{StaticResource Label}" />
+                        <TextBlock Text="{Binding VerdictText}" FontSize="30" FontWeight="SemiBold">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding VerdictLevel}" Value="Good">
+                                            <Setter Property="Foreground" Value="{DynamicResource Good}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding VerdictLevel}" Value="Bad">
+                                            <Setter Property="Foreground" Value="{DynamicResource Bad}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding VerdictLevel}" Value="Unsure">
+                                            <Setter Property="Foreground" Value="{DynamicResource Unsure}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding VerdictHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding VerdictLines}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2">
+                <Border Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="SHIP AND HEADS" Style="{StaticResource Label}" />
+                        <TextBlock Text="{Binding GearNote}" TextWrapping="Wrap" Margin="0,0,0,8">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasGear}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <ComboBox ItemsSource="{Binding FleetShips}" DisplayMemberPath="DisplayName" SelectedValuePath="Id" SelectedValue="{Binding ActiveShipId}" Margin="0,0,0,12" />
+                        <ItemsControl ItemsSource="{Binding HeadSummaries}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,8">
+                                        <TextBlock Text="{Binding Seat}" Style="{StaticResource Hint}" />
+                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="Edit ships" Command="{Binding EditShipCommand}" HorizontalAlignment="Left" Padding="14,6" Margin="0,4,0,0"
+                                ToolTip="Add ships, name them, and change their heads and modules" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="GADGET ON THE ROCK" Style="{StaticResource Label}" />
+                        <ComboBox ItemsSource="{Binding GadgetOptions}" SelectedItem="{Binding LoadoutGadget}" HorizontalAlignment="Left" MinWidth="220" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

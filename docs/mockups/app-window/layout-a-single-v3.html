@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Substrate</title>
+<link rel="stylesheet" href="styles-v3.css">
+</head>
+<body data-state="can">
+
+<!-- mock-up controls only, not part of the app -->
+<div class="mock">
+  <span class="mtitle">Mock-up: Substrate, layout A v3</span>
+  <nav>
+    <a href="#can">1 Can break</a>
+    <a href="#cannot">2 Cannot break solo</a>
+    <a href="#waiting">3 Waiting for scan</a>
+    <a href="#unsure">4 Reader unsure</a>
+    <a href="#quality">5 Quality hit</a>
+  </nav>
+  <span class="legend" title="Unmarked figures are made up for the mock-up too, but the app reads them today."><span class="smp">sample</span> = no such data in the app today</span>
+</div>
+
+<div class="app">
+  <div class="sky" aria-hidden="true"><div class="stars far"></div><div class="stars near"></div></div>
+
+  <div class="titlebar">
+    <span class="brand">SUBSTRATE</span>
+    <span class="tabs"><span class="on">Reading</span><span>Loadout</span><span>History</span><span>Settings</span></span>
+    <span class="grow"></span>
+
+    <span class="status s can"><span class="dot ok" aria-hidden="true"></span><span class="what">Reading well</span><span class="when">panel 13:58:20</span></span>
+    <span class="status s cannot quality"><span class="dot ok" aria-hidden="true"></span><span class="what">Reading well</span><span class="when">panel 14:02:31</span></span>
+    <span class="status s waiting"><span class="dot ok" aria-hidden="true"></span><span class="what">Waiting for a scan panel</span><span class="when">last panel 14:02:31</span></span>
+    <span class="status unsure s unsure"><span class="dot unsure" aria-hidden="true"></span><span class="what">Reader unsure</span><span class="when">panel seen 14:03:05</span></span>
+    <span class="chip" title="Ctrl+Alt+M is held by another program. Full text on the Settings tab.">1 warning</span>
+
+    <label class="sw sw-np" title="Starfield on or off"><input type="checkbox" id="stars" checked>Stars</label>
+    <label class="sw sw-rm" title="Starfield on or off (off at start because your system asks for reduced motion; when on, it stays still)"><input type="checkbox" id="stars-rm">Stars</label>
+    <span>Sounds on</span>
+  </div>
+
+  <main class="reading">
+
+    <!-- ============================================================ 1. VERDICT BAND (fixed height) -->
+    <div class="band">
+      <section class="card verdict can s can">
+        <span class="v-ico" aria-hidden="true">&#10003;</span>
+        <div class="v-text">
+          <div class="v-word">CAN BREAK</div>
+          <div class="v-need"><span class="sv">with 1 head at 35&ndash;50 %</span><span class="smp">sample</span></div>
+          <div class="v-src">Game badge: EASY</div>
+        </div>
+      </section>
+
+      <section class="card verdict cannot s cannot quality">
+        <span class="v-ico" aria-hidden="true">&#10005;</span>
+        <div class="v-text">
+          <div class="v-word">CANNOT BREAK SOLO</div>
+          <div class="v-need"><span class="sv">needs all 3 heads at 75&ndash;83 %</span><span class="smp">sample</span></div>
+          <div class="v-src">Game badge: IMPOSSIBLE &middot; reading it as &ldquo;solo&rdquo; is not confirmed <span class="smp">sample</span></div>
+        </div>
+      </section>
+
+      <section class="card verdict unknown s unsure">
+        <span class="v-ico" aria-hidden="true">?</span>
+        <div class="v-text">
+          <div class="v-word">UNKNOWN</div>
+          <div class="v-need">Mass not confirmed: hold the scan</div>
+          <div class="v-src">Nothing is guessed. Power waits for a clean mass <span class="smp">sample</span></div>
+        </div>
+      </section>
+
+      <section class="card verdict none s waiting">
+        <span class="v-ico" aria-hidden="true">&ndash;</span>
+        <div class="v-text">
+          <div class="v-word">NO ROCK</div>
+          <div class="v-need">Scan a rock up close</div>
+          <div class="v-src">Last rock (14:02:31) is first in Recent rocks</div>
+        </div>
+      </section>
+
+      <!-- quality slot: same place and size in every state; solid gold only on a hit -->
+      <section class="card qslot s can">
+        <div class="q-k">Quality alert at Q800</div>
+        <div class="q-v">None on this rock</div>
+        <div class="q-sub">best: Gold Q612</div>
+      </section>
+      <section class="card qslot s cannot">
+        <div class="q-k">Quality alert at Q980</div>
+        <div class="q-v">None on this rock</div>
+        <div class="q-sub">best: Savrilium Q967</div>
+      </section>
+      <section class="card qslot s waiting">
+        <div class="q-k">Quality alert at Q800</div>
+        <div class="q-v">No rock</div>
+        <div class="q-sub">&nbsp;</div>
+      </section>
+      <section class="card qslot s unsure">
+        <div class="q-k">Quality alert at Q800</div>
+        <div class="q-v">Held back</div>
+        <div class="q-sub">needs a clean read</div>
+      </section>
+      <section class="card qslot hit s quality">
+        <div class="q-word">QUALITY HIT</div>
+        <div class="q-v">Savrilium Q967 &middot; row 1</div>
+        <div class="q-sub">7.40 SCU &middot; alert at Q800</div>
+      </section>
+    </div>
+
+    <!-- ============================================================ LEFT: the rock -->
+    <div class="left">
+
+      <!-- 2. figures: one size, smaller than the verdict -->
+      <div class="figs">
+        <section class="card fig">
+          <div class="k">Mass</div>
+          <div class="v s can">21,350<span class="unit">kg</span></div>
+          <div class="v s cannot quality">76,862<span class="unit">kg</span></div>
+          <div class="unconfirmed s unsure">NOT CONFIRMED</div>
+          <div class="v none s waiting">&ndash;</div>
+        </section>
+        <section class="card fig">
+          <div class="k">Resistance</div>
+          <div class="v s can">22 %</div>
+          <div class="v s cannot quality unsure">68 %</div>
+          <div class="v none s waiting">&ndash;</div>
+        </section>
+        <section class="card fig">
+          <div class="k">Instability</div>
+          <div class="v s can">112.40</div>
+          <div class="v s cannot quality unsure">745.96</div>
+          <div class="v none s waiting">&ndash;</div>
+        </section>
+        <section class="card fig">
+          <div class="k">Total</div>
+          <div class="v s can">12.40<span class="unit">SCU</span></div>
+          <div class="v s cannot quality">51.12<span class="unit">SCU</span></div>
+          <div class="v held s unsure">held back</div>
+          <div class="v none s waiting">&ndash;</div>
+        </section>
+      </div>
+
+      <!-- 3. composition, quality and value -->
+      <section class="card comp">
+        <div class="h">Composition
+          <span class="right-note s can cannot quality"><span class="tag" style="margin-left:0">T</span> = on your target list</span>
+          <span class="right-note s waiting">no rock on screen</span>
+          <span class="right-note s unsure">held back</span>
+        </div>
+
+        <table class="ctable s can">
+          <tr><th class="num">%</th><th>Ore</th><th class="num">Quality</th><th class="num">SCU</th><th class="num">Value <span class="smp">sample</span></th></tr>
+          <tr><td class="num">18.20</td><td>Gold <span class="tag">T</span><span class="tag">TOP</span></td><td class="num"><span class="q">612</span></td><td class="num">2.26</td><td class="num"><span class="svc">&asymp; 19k</span></td></tr>
+          <tr><td class="num">14.50</td><td>Beryl <span class="tag">T</span></td><td class="num"><span class="q">488</span></td><td class="num">1.80</td><td class="num"><span class="svc">&asymp; 6k</span></td></tr>
+          <tr><td class="num">9.30</td><td>Quartz</td><td class="num"><span class="q">301</span></td><td class="num">1.15</td><td class="num"><span class="svc">&asymp; 1k</span></td></tr>
+          <tr class="inert"><td class="num">58.00</td><td>Inert</td><td class="num">0</td><td class="num">7.19</td><td class="num">&ndash;</td></tr>
+          <tr class="total"><td class="num"></td><td>Total</td><td></td><td class="num">12.40</td><td class="num"><span class="sv">&asymp; 26k aUEC</span></td></tr>
+        </table>
+
+        <table class="ctable s cannot quality">
+          <tr><th class="num">%</th><th>Ore</th><th class="num">Quality</th><th class="num">SCU</th><th class="num">Value <span class="smp">sample</span></th></tr>
+          <tr class="s quality hit"><td class="num">14.48</td><td>Savrilium <span class="tag">T</span><span class="tag hit">Q &ge; 800</span></td><td class="num"><span class="q">967</span></td><td class="num">7.40</td><td class="num"><span class="svc">&asymp; 120k</span></td></tr>
+          <tr class="s cannot"><td class="num">14.48</td><td>Savrilium <span class="tag">T</span></td><td class="num"><span class="q">967</span></td><td class="num">7.40</td><td class="num"><span class="svc">&asymp; 120k</span></td></tr>
+          <tr><td class="num">34.15</td><td>Savrilium <span class="tag">T</span><span class="tag">TOP</span></td><td class="num"><span class="q">580</span></td><td class="num">17.46</td><td class="num"><span class="svc">&asymp; 95k</span></td></tr>
+          <tr><td class="num">6.69</td><td>Gold <span class="tag">T</span></td><td class="num"><span class="q">553</span></td><td class="num">3.42</td><td class="num"><span class="svc">&asymp; 30k</span></td></tr>
+          <tr class="inert"><td class="num">44.67</td><td>Inert</td><td class="num">0</td><td class="num">22.84</td><td class="num">&ndash;</td></tr>
+          <tr class="total"><td class="num"></td><td>Total</td><td></td><td class="num">51.12</td><td class="num"><span class="sv">&asymp; 245k aUEC</span></td></tr>
+        </table>
+
+        <div class="s waiting">
+          <div class="empty-line">No rock on screen.</div>
+          <table class="ptable">
+            <tr><th class="num">Far scan</th><th>Pings on screen, nearest the centre first</th></tr>
+            <tr><td class="num n">3,200</td><td>Savrilium &times;1 <span class="tag">T</span></td></tr>
+            <tr><td class="num n">10,620</td><td>Beryl &times;3 <span class="tag">T</span></td></tr>
+            <tr><td class="num n muted">?</td><td class="muted">Reading&hellip; (unclear)</td></tr>
+          </table>
+        </div>
+
+        <div class="unsure-note s unsure">
+          <b>? NOT CONFIRMED.</b> The mass did not read cleanly, so SCU, composition and value stay empty until a clean read. Nothing is guessed.
+          <div class="sub">Reader note: mass, the two readers disagree &middot; weakest glyph 0.62 <span class="smp">sample</span></div>
+        </div>
+        <div class="todo s unsure">
+          <div class="h">What to do</div>
+          <ol>
+            <li>Keep the scan on the rock. The next clean read fills this page in.</li>
+            <li>If it keeps failing, press <kbd>Ctrl+Alt+W</kbd> (that was wrong) to save this frame for training.</li>
+          </ol>
+        </div>
+
+        <div class="foot s can cannot quality">Refined at Levski, best method, no fees &middot; UEX prices 2 h 10 min old</div>
+      </section>
+    </div>
+
+    <!-- ============================================================ RIGHT: loadout and recent rocks -->
+    <div class="right">
+
+      <!-- 4. loadout -->
+      <section class="card">
+        <div class="h">Loadout <span class="smp">sample</span><span class="right-note"><b>Argo MOLE</b> &middot; 3 heads</span></div>
+        <table class="ltable">
+          <tr><th>Head</th><th>Laser &middot; modules</th><th class="num">Power</th></tr>
+          <tr><td>Left</td><td>Laser A &middot; Module 1 &middot; Module 2</td><td class="num pw"><span class="svc s can">38 %</span><span class="svc s cannot quality">78 %</span><span class="muted s waiting unsure">&ndash;</span></td></tr>
+          <tr><td>Middle</td><td>Laser B</td><td class="num pw"><span class="svc s can">44 %</span><span class="svc s cannot quality">81 %</span><span class="muted s waiting unsure">&ndash;</span></td></tr>
+          <tr><td>Right</td><td>Laser A &middot; Module 3</td><td class="num pw"><span class="svc s can">41 %</span><span class="svc s cannot quality">83 %</span><span class="muted s waiting unsure">&ndash;</span></td></tr>
+        </table>
+        <table class="ltable">
+          <tr><th>Gadget</th><th>Effect on this rock</th></tr>
+          <tr><td>OptiMax</td><td><span class="svc s can">resistance 22 &rarr; 16 %</span><span class="svc s cannot quality">resistance 68 &rarr; 51 %</span><span class="muted s waiting unsure">&ndash;</span></td></tr>
+          <tr><td>BoreMax</td><td><span class="svc s can">instability 112 &rarr; 34</span><span class="svc s cannot quality">instability 746 &rarr; 224</span><span class="muted s waiting unsure">&ndash;</span></td></tr>
+          <tr><td>Sabir</td><td><span class="svc s can">resistance 22 &rarr; 18 %</span><span class="svc s cannot quality">resistance 68 &rarr; 57 %</span><span class="muted s waiting unsure">&ndash;</span></td></tr>
+        </table>
+      </section>
+
+      <!-- 5. recent rocks -->
+      <section class="card">
+        <div class="h">Recent rocks <span class="smp">sample</span><span class="right-note">newest first</span></div>
+        <table class="rtable">
+          <tr class="s waiting"><td>14:02:31</td><td>Savrilium</td><td class="num">51.12 SCU</td><td><span class="vchip cannot">CANNOT SOLO</span></td><td class="num"><span class="svc">&asymp; 245k</span></td></tr>
+          <tr><td>13:51:40</td><td>Laranite</td><td class="num">22.70 SCU</td><td><span class="vchip can">CAN BREAK</span></td><td class="num"><span class="svc">&asymp; 64k</span></td></tr>
+          <tr><td>13:44:05</td><td>Beryl</td><td class="num">18.30 SCU</td><td><span class="vchip can">CAN BREAK</span></td><td class="num"><span class="svc">&asymp; 41k</span></td></tr>
+          <tr><td>13:36:52</td><td>Agricium</td><td class="num">31.05 SCU</td><td><span class="vchip cannot">CANNOT SOLO</span></td><td class="num"><span class="svc">&asymp; 88k</span></td></tr>
+          <tr class="s can cannot unsure quality"><td>13:29:17</td><td>Copper</td><td class="num">15.10 SCU</td><td><span class="vchip can">CAN BREAK</span></td><td class="num"><span class="svc">&asymp; 12k</span></td></tr>
+        </table>
+      </section>
+    </div>
+
+    <!-- ============================================================ 6. reader health: one line -->
+    <section class="card health">
+      <span class="h">Reader health</span>
+      <span class="kv"><span class="k">Panels</span><b class="s can cannot quality waiting">48 found, 46 valid</b><b class="s unsure">49 found, 46 valid</b></span>
+      <span class="kv"><span class="k">Pings</span><b>312 read, 9 unclear</b></span>
+      <span class="kv"><span class="k">Speed</span><b>41 ms per read</b></span>
+      <span class="kv"><span class="k">HUD scale</span><b>x1.0</b></span>
+      <span class="kv"><span class="k">Weakest glyph</span><b class="s can cannot quality waiting">0.91</b><b class="flag-unsure s unsure">0.62</b></span>
+      <span class="kv"><span class="k">Mode</span><b>two-reader + plate tags</b></span>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  // State switcher for the mock-up only. The Stars switch uses no script.
+  (function () {
+    var states = ["can", "cannot", "waiting", "unsure", "quality"];
+    function show() {
+      var s = location.hash.replace("#", "");
+      if (states.indexOf(s) < 0) s = "can";
+      document.body.setAttribute("data-state", s);
+      var links = document.querySelectorAll(".mock nav a");
+      for (var i = 0; i < links.length; i++) links[i].classList.toggle("on", links[i].getAttribute("href") === "#" + s);
+    }
+    window.addEventListener("hashchange", show);
+    show();
+  })();
+</script>
+</body>
+</html>

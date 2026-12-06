@@ -1,0 +1,327 @@
+<UserControl x:Class="Mining.App.Views.ShipEditorPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <!-- A chip-like button: filled with the gold when its item is the active one. -->
+        <ControlTemplate x:Key="ShipChip" TargetType="Button">
+            <Border x:Name="Chip" CornerRadius="4" Padding="14,7" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Field}">
+                <TextBlock x:Name="Name" Text="{Binding DisplayName}" FontWeight="SemiBold" Foreground="{DynamicResource Text}" />
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Gold}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Gold}" />
+                    <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Gold}" />
+                    <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource OnGold}" />
+                </DataTrigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <!-- The button above the parts list: HEAD, MODULE 1, ... -->
+        <ControlTemplate x:Key="SegmentButton" TargetType="Button">
+            <Border x:Name="Box" CornerRadius="4" Padding="12,7" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="Transparent">
+                <StackPanel>
+                    <TextBlock Text="{Binding Label}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" />
+                    <TextBlock Text="{Binding Value}" FontSize="13" Foreground="{DynamicResource Text}" />
+                </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Gold}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Gold}" />
+                    <Setter TargetName="Box" Property="Background" Value="{DynamicResource Raised}" />
+                </DataTrigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <!-- A choice in the parts list. -->
+        <ControlTemplate x:Key="PartRow" TargetType="Button">
+            <Border x:Name="Box" CornerRadius="4" Padding="14,9" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="Transparent">
+                <DockPanel>
+                    <TextBlock x:Name="Tick" DockPanel.Dock="Right" Text="FITTED" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Gold}"
+                               VerticalAlignment="Center" Visibility="Collapsed" />
+                    <StackPanel>
+                        <TextBlock Text="{Binding Name}" FontSize="14" Foreground="{DynamicResource Text}" />
+                        <TextBlock Text="{Binding Line}" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Gold}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsFitted}" Value="True">
+                    <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Gold}" />
+                    <Setter TargetName="Box" Property="Background" Value="{DynamicResource Raised}" />
+                    <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <!-- A head seat's marker on the ship picture: a ring, with a label beside it. -->
+        <ControlTemplate x:Key="SeatMarker" TargetType="Button">
+            <StackPanel Orientation="Horizontal" Background="Transparent">
+                <Grid Width="44" Height="44">
+                    <Ellipse x:Name="Halo" Fill="{DynamicResource Gold}" Opacity="0" Margin="-9" />
+                    <Ellipse x:Name="Ring" Fill="{DynamicResource Card}" Stroke="{DynamicResource Gold}" StrokeThickness="2" />
+                    <Ellipse x:Name="Dot" Width="14" Height="14" Fill="Transparent" Stroke="{DynamicResource Gold}" StrokeThickness="2" />
+                </Grid>
+                <Border x:Name="Label" Margin="12,0,0,0" Padding="12,7" CornerRadius="5" BorderThickness="1.5" BorderBrush="{DynamicResource Line}"
+                        Background="{DynamicResource Card}" VerticalAlignment="Center">
+                    <StackPanel>
+                        <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Muted}">
+                            <Run Text="{Binding Number, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Seat, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock Text="{Binding Head}" FontSize="18" FontWeight="Medium" Foreground="{DynamicResource Text}" />
+                        <TextBlock Text="{Binding Modules}" FontSize="14" Foreground="{DynamicResource Muted}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Label" Property="BorderBrush" Value="{DynamicResource Gold}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Gold}" />
+                    <Setter TargetName="Halo" Property="Opacity" Value="0.18" />
+                    <Setter TargetName="Label" Property="BorderBrush" Value="{DynamicResource Gold}" />
+                </DataTrigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+
+            <!-- Your ships: pick one, or add another (several of one type are fine). -->
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Text="YOUR SHIPS" Style="{StaticResource Label}" />
+                    <ItemsControl ItemsSource="{Binding FleetShips}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Margin="0,0,8,8" Cursor="Hand" Template="{StaticResource ShipChip}"
+                                        Command="{Binding DataContext.SelectShipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding Id}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Button Content="+ Add ship" Command="{Binding ShowAddShipCommand}" HorizontalAlignment="Left" Padding="14,6">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding AddingShip}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                    <StackPanel Margin="0,4,0,0">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding AddingShip}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Pick the ship type, and give it a name if you like (it is shown as Name (TYPE))." Style="{StaticResource Hint}" Margin="0,0,0,6" />
+                        <StackPanel Orientation="Horizontal">
+                            <ComboBox ItemsSource="{Binding LoadoutShips}" SelectedItem="{Binding NewShipType}" Width="220" Margin="0,0,10,0" />
+                            <TextBox Text="{Binding NewShipName, UpdateSourceTrigger=PropertyChanged}" Width="240" Height="28" Margin="0,0,10,0" ToolTip="Name (optional)" />
+                            <Button Content="Add" Command="{Binding ConfirmAddShipCommand}" Padding="18,6" Margin="0,0,8,0" />
+                            <Button Content="Cancel" Command="{Binding CancelAddShipCommand}" Padding="14,6" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- The active ship's name, and taking it out of the fleet. -->
+            <Border Style="{StaticResource CardBorder}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="NAME" Style="{StaticResource Label}" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding ActiveShipName}" Width="260" Height="28" ToolTip="A name for this ship (optional)" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Bottom">
+                        <TextBlock Text="{Binding ActiveShipTitle}" FontSize="20" FontWeight="SemiBold" />
+                        <TextBlock Text="The name comes first, the ship type after it in brackets." Style="{StaticResource Hint}" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Remove ship" Command="{Binding RemoveActiveShipCommand}" VerticalAlignment="Bottom" Padding="14,6" />
+                </Grid>
+            </Border>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.5*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="1*" MinWidth="380" />
+                </Grid.ColumnDefinitions>
+
+                <!-- The ship from above, nose to the left, with a marker on each head seat. -->
+                <Border Grid.Column="0" Style="{StaticResource CardBorder}" Margin="0">
+                    <Border.Background>
+                        <DrawingBrush TileMode="Tile" Viewport="0,0,24,24" ViewportUnits="Absolute" Viewbox="0,0,24,24" ViewboxUnits="Absolute">
+                            <DrawingBrush.Drawing>
+                                <DrawingGroup>
+                                    <GeometryDrawing Brush="{DynamicResource Card}"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24" /></GeometryDrawing.Geometry></GeometryDrawing>
+                                    <GeometryDrawing Geometry="M0,0 L24,0 M0,0 L0,24">
+                                        <GeometryDrawing.Pen><Pen Brush="{DynamicResource Field}" Thickness="1" /></GeometryDrawing.Pen>
+                                    </GeometryDrawing>
+                                </DrawingGroup>
+                            </DrawingBrush.Drawing>
+                        </DrawingBrush>
+                    </Border.Background>
+                    <Viewbox Stretch="Uniform" MaxHeight="520">
+                        <Grid Width="1000" Height="560">
+                            <TextBlock Text="BOW" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,60" />
+                            <TextBlock Text="STERN" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,60" />
+                            <ItemsControl ItemsSource="{Binding OutlineShapes}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <Grid />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Path Data="{Binding}" Fill="{DynamicResource Raised}" Stroke="{DynamicResource Gold}" StrokeThickness="2" StrokeLineJoin="Round" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Path Data="{Binding OutlineDetail}" Stroke="{DynamicResource Line}" StrokeThickness="1.5" StrokeLineJoin="Round" />
+                            <Path Data="{Binding OutlineAccent}" Fill="#B8741A" />
+                            <ItemsControl ItemsSource="{Binding SeatMarkers}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <Canvas Width="1000" Height="560" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemContainerStyle>
+                                    <Style TargetType="ContentPresenter">
+                                        <Setter Property="Canvas.Left" Value="{Binding Left}" />
+                                        <Setter Property="Canvas.Top" Value="{Binding Top}" />
+                                    </Style>
+                                </ItemsControl.ItemContainerStyle>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Template="{StaticResource SeatMarker}" Command="{Binding Select}" Cursor="Hand" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Viewbox>
+                </Border>
+
+                <!-- The selected head: its stats, and the parts to choose from. -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="{Binding EditSeatTitle}" Style="{StaticResource Label}" Margin="0,0,0,4" />
+                            <TextBlock Text="{Binding EditHeadName}" FontSize="20" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding EditHeadLine}" Style="{StaticResource Hint}" Margin="0,2,0,12" TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding EditStats}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="4" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,6,0">
+                                            <TextBlock Text="{Binding Label}" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" />
+                                            <TextBlock Text="{Binding Base}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,3,0,0" />
+                                            <TextBlock Text="{Binding Final}" FontSize="15" FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Text}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Changed}" Value="True">
+                                                                <Setter Property="Foreground" Value="{DynamicResource Gold}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="CRAFTED LASER POWER" Style="{StaticResource Label}" Margin="0,14,0,4" />
+                            <StackPanel Orientation="Horizontal">
+                                <Border CornerRadius="4" BorderThickness="1" Background="{DynamicResource Field}" Width="110">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EditHeadBonusInvalid}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource Bad}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBox Text="{Binding EditHeadBonus, UpdateSourceTrigger=LostFocus}" Width="90" Height="28" Padding="6,4"
+                                             BorderThickness="0" Background="Transparent" ToolTip="The second figure on the laser's item, e.g. +21.72" />
+                                </Border>
+                                <TextBlock Text="%" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource Muted}" />
+                            </StackPanel>
+                            <TextBlock Text="The second figure on the laser's item, e.g. +21.72. Changes power only." Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                        <StackPanel>
+                            <ItemsControl ItemsSource="{Binding EditSegments}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Template="{StaticResource SegmentButton}" Command="{Binding Select}" Margin="0,0,6,6" Cursor="Hand" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                                <ItemsControl ItemsSource="{Binding EditParts}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Template="{StaticResource PartRow}" Command="{Binding Pick}" Margin="0,0,0,6" Cursor="Hand" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="GADGET ON THE ROCK" Style="{StaticResource Label}" />
+                            <ComboBox ItemsSource="{Binding GadgetOptions}" SelectedItem="{Binding LoadoutGadget}" HorizontalAlignment="Left" MinWidth="220" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
