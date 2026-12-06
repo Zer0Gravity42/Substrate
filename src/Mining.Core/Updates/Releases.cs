@@ -12,7 +12,7 @@ public sealed record UpdateSource(string Owner, string Name)
     /// The repository whose GitHub Releases carry the app's updates. <b>Placeholder:</b> replace
     /// <c>OWNER/REPO</c> with the real <c>owner/name</c> (for example <c>someone/mining-overlay</c>).
     /// </summary>
-    public const string Repository = "OWNER/REPO";
+    public const string Repository = "Zer0Gravity42/Substrate";
 
     public const string Placeholder = "OWNER/REPO";
 
