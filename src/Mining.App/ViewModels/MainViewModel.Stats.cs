@@ -17,6 +17,7 @@ public sealed partial class MainViewModel
         set
         {
             _stats = value;
+            _stats?.SetSharing(ShareStats); // nothing is kept for sharing unless the player agreed
             RefreshYourStats();
         }
     }
@@ -24,7 +25,7 @@ public sealed partial class MainViewModel
     public IReadOnlyList<StatLine> YourStats => StatLines(_stats?.Lifetime ?? new StatsCounters());
 
     /// <summary>Redraws the card (UI thread); the host calls it when the counts change.</summary>
-    public void RefreshYourStats() => Raise(nameof(YourStats));
+    public void RefreshYourStats() => Raise(nameof(YourStats), nameof(StatsNoticeVisible));
 
     public static IReadOnlyList<StatLine> StatLines(StatsCounters c)
     {

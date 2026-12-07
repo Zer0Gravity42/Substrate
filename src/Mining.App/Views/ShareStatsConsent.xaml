@@ -1,0 +1,27 @@
+<Window x:Class="Mining.App.Views.ShareStatsConsent"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Share mining stats with the developer?" Width="560" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
+        FontFamily="{DynamicResource AppFont}" FontSize="13">
+    <!-- Keep this text the same as "Sharing stats" in README.md and docs/usage.md. Bump StatsPolicy.ConsentVersion when it changes. -->
+    <StackPanel Margin="20">
+        <TextBlock Text="Share mining stats with the developer?" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                   Text="Once a day at most, the app sends a short summary. For each rock you scanned: the day, the ores with their percentages and quality, the mass, resistance and instability, the break verdict and your break mode. Pings, counted by signature and result. Your ship, heads, modules and gadget. How often the reader read or missed, with your HUD maker, FOV and screen height. The app and Windows versions, your screen size, display scaling, number of monitors and the game build. The star system, if Game.log names it. The days you opened the app, which pages you use, and your theme, price source and break mode. Refinery orders added and completed, and counts of updates and errors." />
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                   Text="It never contains your player name, chat, coordinates or exact location, file paths, your PC or Windows user name, your invite code, your email, or anything from a screenshot." />
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                   Text="A random ID made on this PC links your summaries together. Nothing ties it to you, and you can make a new one in Settings." />
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                   Text="The summaries go to a storage bucket the developer runs on Cloudflare, a US company, so they may be processed outside your country. Only the developer can read them. Cloudflare sees your IP address when a summary is sent; the developer's server code does not store it." />
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" Text="Summaries are kept for up to one year." />
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,16"
+                   Text="Switch it off in Settings, and anything not yet sent is deleted from this PC. To have your data deleted, send the developer the random ID shown in Settings." />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Don't share" IsCancel="True" Click="Decline_Click" Margin="0,0,8,0" />
+            <Button Content="Share stats" IsDefault="True" Click="Agree_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

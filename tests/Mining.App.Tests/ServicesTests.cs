@@ -243,6 +243,10 @@ public class SettingsHubTests
             ReadRefineryTerminal = true,
             EditModeHotkey = "Ctrl+Shift+F5",
             MuteHotkey = "Alt+F9",
+            ShareStats = true,
+            ShareStatsConsentVersion = 1,
+            StatsInstallId = "0123456789abcdef0123456789abcdef",
+            StatsNoticeAtRocks = 55,
         };
         s.TargetOres.Add("Gold");
         s.QualityOverrides["Gold"] = 500;

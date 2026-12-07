@@ -68,6 +68,10 @@ public static class SettingsCopy
             SendFramesConsentVersion = s.SendFramesConsentVersion,
             SendFramesMode = s.SendFramesMode,
             SendFramesCodeProtected = s.SendFramesCodeProtected,
+            ShareStats = s.ShareStats,
+            ShareStatsConsentVersion = s.ShareStatsConsentVersion,
+            StatsInstallId = s.StatsInstallId,
+            StatsNoticeAtRocks = s.StatsNoticeAtRocks,
             TrainingFolder = s.TrainingFolder,
         };
     }

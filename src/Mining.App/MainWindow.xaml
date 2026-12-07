@@ -98,7 +98,8 @@
 
 
             <!-- A newer release: a quiet notice in this window only (never on the overlay, no sound); nothing installs without a click -->
-            <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10"
+            <StackPanel Grid.Row="1">
+            <Border Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10"
                     BorderBrush="{DynamicResource Accent}"
                     Visibility="{Binding UpdateNoticeVisible, Converter={StaticResource BoolToVisible}}">
                 <Border.Effect>
@@ -114,6 +115,21 @@
                                Visibility="{Binding HasUpdateStatus, Converter={StaticResource BoolToVisible}}" />
                 </StackPanel>
             </Border>
+
+            <!-- Offered once after about 20 rocks while stats sharing is off; same quiet layout as the update notice. Yes still shows the consent. -->
+            <Border Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10"
+                    Visibility="{Binding StatsNoticeVisible, Converter={StaticResource BoolToVisible}}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Share anonymous mining stats?" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <Button Content="Yes" Command="{Binding StatsNoticeYesCommand}" Margin="0,0,6,0" />
+                        <Button Content="Not now" Command="{Binding StatsNoticeLaterCommand}" Margin="0,0,6,0" />
+                        <Button Content="Don't ask again" Command="{Binding StatsNoticeNeverCommand}" />
+                    </StackPanel>
+                    <TextBlock Text="A short daily summary of the rocks you scan helps improve the reader. Nothing is sent until you agree." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+            </StackPanel>
 
             <!-- The page of the module chosen in the rail -->
             <ContentControl Grid.Row="2" Content="{Binding Shell.View, ElementName=Root}" IsTabStop="False" />

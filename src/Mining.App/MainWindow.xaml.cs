@@ -38,6 +38,19 @@ public partial class MainWindow : Window
         MinWidth = Math.Min(MinWidth, Width);
         DataContext = viewModel;
         Icon = Mining.App.Icons.AppIcon.Render(256);
+        // Stats sharing asks here (the notice lives in this window; the Settings page may not exist yet).
+        Action askShare = () =>
+        {
+            if (new Views.ShareStatsConsent { Owner = this }.ShowDialog() == true) viewModel.AcceptShareConsent();
+        };
+        Action<string, string> preview = (intro, json) => new Views.StatsPreviewWindow(intro, json) { Owner = this }.ShowDialog();
+        viewModel.ShareConsentRequested += askShare;
+        viewModel.StatsPreviewRequested += preview;
+        Closed += (_, _) =>
+        {
+            viewModel.ShareConsentRequested -= askShare;
+            viewModel.StatsPreviewRequested -= preview;
+        };
         viewModel.ChooseExportPath = ChooseExportPath;
         viewModel.RevealRequested = Reveal;
         // Enter commits a text field (they save on losing focus).

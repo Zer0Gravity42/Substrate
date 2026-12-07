@@ -105,10 +105,10 @@ public sealed class CrashCount
 /// </summary>
 public sealed class ShareBuffer
 {
-    public const int MaxRocks = 500;
-    public const int MaxPingRows = 1000;
+    public const int MaxRocks = 400;
+    public const int MaxPingRows = 600;
     public const int MaxReaderRows = 100;
-    public const int MaxLoadoutRows = 200;
+    public const int MaxLoadoutRows = 100;
     public const int MaxCrashRows = 20;
     public const int MaxPages = 30;
     public const int MaxOpenedDays = 14;

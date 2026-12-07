@@ -189,6 +189,18 @@ public sealed class Settings
     /// <summary>The invite code, protected for this Windows user (DPAPI) and base64-encoded; null when none is saved.</summary>
     public string? SendFramesCodeProtected { get; set; }
 
+    /// <summary>The player's switch for sharing anonymous mining stats. Off until they agree to the text (see <see cref="Stats.StatsPolicy"/>); separate from <see cref="SendFrames"/>.</summary>
+    public bool ShareStats { get; set; }
+
+    /// <summary>The sharing consent text version the player agreed to; 0 for none. Sharing needs the current version.</summary>
+    public int ShareStatsConsentVersion { get; set; }
+
+    /// <summary>The random ID (32 hex digits) that links a player's summaries; made when sharing is first switched on, replaced on request.</summary>
+    public string? StatsInstallId { get; set; }
+
+    /// <summary>The rock count at which the app window offers sharing once; -1 never again.</summary>
+    public int StatsNoticeAtRocks { get; set; } = 20;
+
     /// <summary>
     /// The quality threshold for an ore: its override (exact key first, then compared case-insensitively,
     /// so a hand-built case-sensitive dictionary still works), else <see cref="QualityThreshold"/>.

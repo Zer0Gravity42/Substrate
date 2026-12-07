@@ -212,7 +212,7 @@ public class UiRenderTests
             ["Overlay"] = ["Opacity", "ShowTopLine", "ShowQualityRing", "ShowCannotMinePill", "ShowBreakPill", "BreakSolo", "BreakCrew", "CountActiveModules", "ShowSellValue", "PriceModes", "PriceModeIndex", "PriceAgeText", "MarketAgeText", "ShowRarityColour", "FollowPanelDrift", "ResetOverlayPositionsCommand", "ResetOverlayText"],
             ["Alerts"] = ["QualityThreshold", "QualityOverrideRows", "AddQualityOverrideCommand", "OverridableOres", "SoundsLabel", "SoundsOn", "SpeakQuality", "SoundVolumePercent", "TestTargetSoundCommand", "TestQualitySoundCommand", "TestCanMineSoundCommand", "TestCannotMineSoundCommand", "MaxMassText"],
             ["Reader"] = ["GameFolderText", "HealthText", "HealthDetail", "WarningText", "ShowRawRead", "MinReadableHeightText"],
-            ["Training"] = ["AutoTrainingCapture", "AutoCaptureText", "OpenAutoFolderCommand", "MakeAutoZipCommand", "AutoZipText", "SendFrames", "SendFramesByItself", "SendFramesAskFirst", "SaveUploadCodeCommand", "UploadCodeDraft", "UploadCodeLine", "UploadStatusText", "SendUploadNowCommand", "TrainingManufacturers", "TrainingManufacturer", "TrainingFovText", "TrainingManufacturerNote", "TrainingFolder", "TrainingNameText"],
+            ["Training"] = ["AutoTrainingCapture", "AutoCaptureText", "OpenAutoFolderCommand", "MakeAutoZipCommand", "AutoZipText", "SendFrames", "SendFramesByItself", "SendFramesAskFirst", "SaveUploadCodeCommand", "UploadCodeDraft", "UploadCodeLine", "UploadStatusText", "SendUploadNowCommand", "TrainingManufacturers", "TrainingManufacturer", "TrainingFovText", "TrainingManufacturerNote", "TrainingFolder", "TrainingNameText", "ShareStats", "ShowStatsPreviewCommand", "NewStatsIdCommand", "StatsIdLine", "ShareStatusText"],
         };
         Ui.Value.Invoke(() =>
         {
@@ -416,6 +416,63 @@ public class UiRenderTests
             window.Close();
             Assert.True(vm.HasRockInfo);
             Assert.Equal("Nyx", vm.LocationSystem);
+        });
+    }
+
+    [Fact]
+    public void The_share_card_the_notice_and_the_stats_dialogs_draw_in_each_palette()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "substrate-share-render-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var settings = new Settings { ShareStats = true, ShareStatsConsentVersion = Mining.Core.Stats.StatsPolicy.ConsentVersion, StatsInstallId = "0123456789abcdef0123456789abcdef", StatsNoticeAtRocks = 0 };
+                var stats = Mining.Core.Stats.MiningStats.Load(Path.Combine(dir, "stats.json"), OreCatalog.Default);
+                var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default) { Stats = stats, ShareStatusText = "Sent a summary at 14:05" };
+                var window = new MainWindow(vm, (_, _) => false)
+                {
+                    WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                    Width = 1280, Height = 1400,
+                };
+                window.Show();
+                window.Shell.Select("settings");
+                var tabs = (TabControl)((FrameworkElement)window.Shell.View).FindName("SettingsTabs");
+                tabs.SelectedIndex = 4;
+                window.UpdateLayout();
+                var training = tabs.Items.Cast<TabItem>().Last();
+                Assert.Contains(Logical<TextBlock>(training), t => t.Text == "SHARE MINING STATS");
+                Assert.Contains(Logical<Button>(training), b => b.Content as string == "Show what would be sent");
+                Assert.Contains(Logical<Button>(training), b => b.Content as string == "Make a new random ID");
+                Draw(window, 1280, 1400, "window-settings-training-share.png");
+
+                // The one-time notice in the window (sharing off, enough rocks).
+                settings.ShareStats = false;
+                vm.RefreshYourStats();
+                Assert.True(vm.StatsNoticeVisible);
+                window.UpdateLayout();
+                Draw(window, 1280, 1400, "window-stats-notice.png");
+                Mining.App.Themes.ThemeManager.Apply(Application.Current.Resources, "foundry");
+                Draw(window, 1280, 1400, "window-stats-notice-foundry.png");
+                Mining.App.Themes.ThemeManager.Apply(Application.Current.Resources, null);
+                window.Close();
+
+                var consent = new ShareStatsConsent();
+                var body = (FrameworkElement)consent.Content;
+                consent.Content = null;
+                Draw(body, 520, 760, "dialog-share-stats-consent.png");
+                Assert.Contains(Logical<TextBlock>(body), t => t.Text.Contains("player name", StringComparison.Ordinal));
+
+                var preview = new StatsPreviewWindow("This is the next summary, exactly as it would be sent.", "{\n  \"schema\": 1\n}");
+                var previewBody = (FrameworkElement)preview.Content;
+                preview.Content = null;
+                Draw(previewBody, 640, 480, "dialog-stats-preview.png");
+                Assert.Contains(Logical<TextBox>(previewBody), t => t.IsReadOnly && t.Text.Contains("\"schema\"", StringComparison.Ordinal));
+            }
+            finally
+            {
+                try { Directory.Delete(dir, recursive: true); } catch (IOException) { }
+            }
         });
     }
 
