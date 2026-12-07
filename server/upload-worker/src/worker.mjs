@@ -6,6 +6,9 @@
 //     <file> is a capture name (argo-fov86-0001.png / .json, optionally -crop<n>); PNG or JSON only.
 //     Optional X-Content-SHA256: hex SHA-256 of the body; a mismatch is refused.
 // GET /v1/status                     Authorization optional: { open, code: "ok" | "unknown" | "none" }
+// POST /v1/stats and the owner's stats routes: see stats.mjs.
+
+import { statsRoute, ownerStatsRoute } from "./stats.mjs";
 
 const NAME = /^(argo|gatac|misc|drake)-fov\d{2,3}-\d{4}(-crop\d{1,2})?\.(png|json)$/;
 const SESSION = /^[A-Za-z0-9-]{1,40}$/;
@@ -36,7 +39,9 @@ export async function handle(request, env, now) {
     return json(200, { open, code: tester && tester.enabled !== false ? "ok" : "unknown" });
   }
 
-  if (parts[0] === "v1" && parts[1] === "owner") return ownerRoute(request, env, url, parts);
+  if (parts.length === 2 && parts[0] === "v1" && parts[1] === "stats") return statsRoute(request, env, now, { sha256Hex, json });
+
+  if (parts[0] === "v1" && parts[1] === "owner") return ownerRoute(request, env, url, parts, now);
 
   if (parts[0] !== "v1" || parts[1] !== "frames") return json(404, { error: "not found" });
   if (request.method !== "PUT") return json(405, { error: "use PUT" });
@@ -87,10 +92,13 @@ export async function handle(request, env, now) {
 }
 
 // Owner-only routes, for pulling frames to the owner's PC. They need OWNER_KEY (a Worker secret), never an invite code.
-async function ownerRoute(request, env, url, parts) {
+async function ownerRoute(request, env, url, parts, now) {
   const key = bearer(request);
   const ok = env.OWNER_KEY && key && (await sha256Hex(key)) === (await sha256Hex(env.OWNER_KEY));
   if (!ok) return json(401, { error: "owner key not accepted" });
+
+  const stats = await ownerStatsRoute(request, env, url, parts, now, { json });
+  if (stats) return stats;
 
   if (parts.length === 3 && parts[2] === "list" && request.method === "GET") {
     const page = await env.FRAMES.list({ cursor: url.searchParams.get("cursor") || undefined, limit: 500 });

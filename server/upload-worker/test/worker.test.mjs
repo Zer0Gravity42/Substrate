@@ -16,16 +16,36 @@ function owner(path, { method = "GET", key = OWNER } = {}) {
 /** In-memory stand-ins for the KV namespace and the R2 bucket. */
 function fakeEnv({ paused = "0", tester = { tester: "luke", enabled: true } } = {}) {
   const kv = new Map();
+  const meta = new Map();
   const r2 = new Map();
+  const stats = new Map();
   return {
-    kv, r2,
+    kv, meta, r2, stats,
     env: {
       PAUSED: paused,
       MAX_FILE_BYTES: "20000000",
       GLOBAL_DAILY_BYTES: "10000000000",
       CODES: {
         get: async (k, type) => { const v = kv.get(k); return v === undefined ? null : type === "json" ? JSON.parse(v) : v; },
-        put: async (k, v) => { kv.set(k, v); },
+        put: async (k, v, opts) => { kv.set(k, v); if (opts?.metadata !== undefined) meta.set(k, opts.metadata); },
+        list: async ({ prefix = "", cursor, limit = 1000 } = {}) => {
+          const names = [...kv.keys()].filter((k) => k.startsWith(prefix)).sort();
+          const start = cursor ? Number(cursor) : 0;
+          const slice = names.slice(start, start + limit);
+          const done = start + limit >= names.length;
+          return { keys: slice.map((name) => ({ name, metadata: meta.get(name) })), list_complete: done, cursor: done ? undefined : String(start + limit) };
+        },
+      },
+      STATS: {
+        put: async (key, body, opts) => { stats.set(key, { body: typeof body === "string" ? body : new TextDecoder().decode(body), opts }); return { key }; },
+        get: async (key) => { const o = stats.get(key); return o ? { body: o.body, httpMetadata: o.opts.httpMetadata } : null; },
+        list: async ({ prefix = "", cursor, limit }) => {
+          const keys = [...stats.keys()].filter((k) => k.startsWith(prefix)).sort();
+          const start = cursor ? Number(cursor) : 0;
+          const slice = keys.slice(start, start + limit);
+          const more = start + limit < keys.length;
+          return { objects: slice.map((key) => ({ key, size: stats.get(key).body.length, uploaded: DAY })), truncated: more, cursor: more ? String(start + limit) : undefined };
+        },
       },
       OWNER_KEY: OWNER,
       FRAMES: {
@@ -167,4 +187,174 @@ test("an empty owner key on the server refuses everything, and bad keys are refu
   assert.equal((await handle(owner("v1/owner/list", { key: "" }), f.env, DAY)).status, 401);
   f.env.OWNER_KEY = OWNER;
   assert.equal((await handle(owner("v1/owner/object?key=../../etc", { method: "GET" }), f.env, DAY)).status, 400);
+});
+
+// ---------------------------------------------------------------- mining stats
+
+const INSTALL = "0123456789abcdef0123456789abcdef";
+
+/** A summary shaped like the app's (src/Mining.Core/Stats/StatsSummary.cs). */
+function summary(over = {}) {
+  return {
+    schema: 1,
+    installId: INSTALL,
+    day: "2026-12-07",
+    app: { version: "1.0.0", windows: "10.0.26300", screen: "3840x2160", uiScale: 1.5, monitors: 2, gameBuild: "10456789" },
+    usage: { sessions: 2, minutes: 75, openedDays: ["2026-12-06", "2026-12-07"], pages: { scan: 4 }, options: { palette: "graphite", priceSource: "InGamePlusMarketWhenHigher", breakMode: "solo" } },
+    rocks: [{
+      day: "2026-12-07", build: "10456789", system: "Stanton", ship: "Argo MOLE", hud: "argo",
+      ores: [{ ore: "Quantainium", pct: 24.5, q: 512 }, { ore: "Inert", pct: 75.5, q: null }],
+      mass: 9000, resistance: 25.5, instability: 12.25, scu: 40.5, badge: "Easy", ping: 16840, verdict: "can", breakMode: "solo", confident: true,
+    }],
+    rocksLeftOut: 0,
+    pings: [{ day: "2026-12-07", signature: 16840, state: "match", ore: "Quartz", count: 4, n: 3 }],
+    reader: [{ hud: "argo", fov: 86, height: 2160, mode: "two", attempted: 10, succeeded: 8, unclear: 2, reasons: { "ping unclear": 2 } }],
+    loadouts: [{ day: "2026-12-07", ship: "Argo MOLE", heads: ["Helix II Mining Laser"], modules: ["Rieger-C3 Module"], gadget: null, n: 1 }],
+    refinery: { added: 1, completed: 0 },
+    updater: { noticeShown: 0, accepted: 0, failed: 0 },
+    crashes: [],
+    ...over,
+  };
+}
+
+function postStats(value, { schema = "1", type = "application/json", headers = {} } = {}) {
+  const body = typeof value === "string" ? value : JSON.stringify(value);
+  return new Request("https://up.example/v1/stats", {
+    method: "POST",
+    headers: { "content-type": type, "content-length": String(new TextEncoder().encode(body).length), "x-stats-schema": schema, ...headers },
+    body,
+  });
+}
+
+test("a good summary is stored in the stats bucket under the day and a hash of the install id", async () => {
+  const f = fakeEnv();
+  const res = await handle(postStats(summary()), f.env, DAY);
+  assert.equal(res.status, 201);
+  const [key] = [...f.stats.keys()];
+  const hash = (await sha256Hex(INSTALL)).slice(0, 16);
+  assert.match(key, new RegExp(`^stats/2026-12-07/${hash}-\\d+\\.json$`));
+  assert.equal(f.r2.size, 0); // never the frames bucket
+  const stored = JSON.parse(f.stats.get(key).body);
+  assert.equal(stored.rocks[0].ores[0].ore, "Quantainium");
+  assert.equal(stored.installId, undefined); // the raw id is not kept
+  assert.equal(stored.installHash, await sha256Hex(INSTALL));
+});
+
+test("the stats route needs no invite code and stores no IP address", async () => {
+  const f = fakeEnv({ tester: null });
+  const res = await handle(postStats(summary(), { headers: { "cf-connecting-ip": "203.0.113.9", "x-forwarded-for": "203.0.113.9" } }), f.env, DAY);
+  assert.equal(res.status, 201);
+  const everything = JSON.stringify([...f.stats.values()]) + JSON.stringify([...f.kv.entries()]) + JSON.stringify([...f.meta.entries()]);
+  assert.ok(!everything.includes("203.0.113.9"));
+  assert.ok(!everything.includes(INSTALL));
+});
+
+test("a summary of the wrong shape is refused and nothing is stored", async () => {
+  const f = fakeEnv();
+  const bad = [
+    summary({ extra: 1 }),
+    summary({ schema: 2 }),
+    summary({ installId: "Player[FakeHandle]" }),
+    summary({ installId: null }),
+    summary({ day: "2026-12-07T10:00:00Z" }),
+    summary({ rocks: [{ ...summary().rocks[0], ship: "C:\\Users\\someone" }] }),
+    summary({ rocks: [{ ...summary().rocks[0], notes: "hi" }] }),
+    summary({ pings: [{ ...summary().pings[0], state: "ship" }] }),
+    summary({ usage: { ...summary().usage, openedDays: Array.from({ length: 15 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`) } }),
+    summary({ app: { ...summary().app, version: "me@example.com" } }),
+    summary({ rocks: Array.from({ length: 401 }, () => summary().rocks[0]) }),
+  ];
+  for (const b of bad) assert.equal((await handle(postStats(b), f.env, DAY)).status, 400, JSON.stringify(b).slice(0, 80));
+  assert.equal((await handle(postStats("{oops"), f.env, DAY)).status, 400);
+  assert.equal((await handle(postStats(summary(), { schema: "2" }), f.env, DAY)).status, 400);
+  assert.equal((await handle(postStats(summary(), { type: "text/plain" }), f.env, DAY)).status, 415);
+  assert.equal((await handle(new Request("https://up.example/v1/stats"), f.env, DAY)).status, 405);
+  assert.equal(f.stats.size, 0);
+});
+
+test("a summary over 256 KB is refused", async () => {
+  const f = fakeEnv();
+  const big = JSON.stringify(summary()) + " ".repeat(256 * 1024);
+  assert.equal((await handle(postStats(big), f.env, DAY)).status, 413);
+  assert.equal(f.stats.size, 0);
+});
+
+test("each install may send four summaries a day, and the global byte cap holds", async () => {
+  const f = fakeEnv();
+  for (let i = 0; i < 4; i++) assert.equal((await handle(postStats(summary()), f.env, DAY)).status, 201);
+  const fifth = await handle(postStats(summary()), f.env, DAY);
+  assert.equal(fifth.status, 429);
+  assert.ok(Number(fifth.headers.get("retry-after")) > 0);
+  // Another install still gets through, until the day's byte cap is used up.
+  const other = summary({ installId: "f".repeat(32) });
+  assert.equal((await handle(postStats(other), f.env, DAY)).status, 201);
+  f.env.STATS_GLOBAL_DAILY_BYTES = "10";
+  assert.equal((await handle(postStats(summary({ installId: "e".repeat(32) })), f.env, DAY)).status, 429);
+});
+
+test("the pause switch stops stats too", async () => {
+  const f = fakeEnv({ paused: "1" });
+  const res = await handle(postStats(summary()), f.env, DAY);
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).error, "paused");
+  assert.equal(f.stats.size, 0);
+});
+
+test("each accepted summary updates one small record per hashed install", async () => {
+  const f = fakeEnv();
+  await handle(postStats(summary({ usage: { ...summary().usage, openedDays: ["2026-12-01", "2026-12-07"] } })), f.env, DAY);
+  await handle(postStats(summary({ app: { ...summary().app, version: "1.1.0" } })), f.env, new Date("2026-12-09T08:00:00Z"));
+  const hash = await sha256Hex(INSTALL);
+  const records = [...f.kv.keys()].filter((k) => k.startsWith("install:"));
+  assert.deepEqual(records, ["install:" + hash]);
+  const rec = f.meta.get("install:" + hash);
+  assert.equal(rec.first, "2026-12-01");
+  assert.equal(rec.last, "2026-12-09");
+  assert.equal(rec.n, 2);
+  assert.equal(rec.version, "1.1.0");
+  assert.ok(!JSON.stringify(rec).includes(INSTALL));
+});
+
+test("the owner's user counts cover installs, this week, new ones, twelve weeks and versions", async () => {
+  const f = fakeEnv();
+  const id = (c) => c.repeat(32);
+  // Week 2026-W49 is Mon 30 Nov .. Sun 6 Dec; W50 starts Mon 7 Dec.
+  await handle(postStats(summary({ installId: id("a"), usage: { ...summary().usage, openedDays: ["2026-11-20"] } })), f.env, new Date("2026-11-20T12:00:00Z"));
+  await handle(postStats(summary({ installId: id("b"), usage: { ...summary().usage, openedDays: ["2026-12-06"] } })), f.env, new Date("2026-12-06T23:00:00Z"));
+  await handle(postStats(summary({ installId: id("c"), usage: { ...summary().usage, openedDays: ["2026-12-07"] }, app: { ...summary().app, version: "1.1.0" } })), f.env, new Date("2026-12-07T01:00:00Z"));
+
+  const now = new Date("2026-12-08T12:00:00Z");
+  assert.equal((await handle(owner("v1/owner/stats/users", { key: "nope" }), f.env, now)).status, 401);
+  const res = await handle(owner("v1/owner/stats/users"), f.env, now);
+  assert.equal(res.status, 200);
+  const u = await res.json();
+  assert.equal(u.total, 3);
+  assert.equal(u.week, "2026-W50");
+  assert.equal(u.active7, 2); // b (6 Dec) and c (7 Dec); a was last seen on 20 Nov
+  assert.equal(u.activeThisWeek, 1); // only c: b's Sunday is last week
+  assert.equal(u.newThisWeek, 1);
+  assert.equal(u.weekly.length, 12);
+  assert.deepEqual(u.weekly.at(-1), { week: "2026-W50", active: 1 });
+  assert.deepEqual(u.weekly.at(-2), { week: "2026-W49", active: 1 });
+  assert.equal(u.weekly.find((w) => w.week === "2026-W47").active, 1);
+  assert.deepEqual(u.versions, { "1.0.0": 2, "1.1.0": 1 });
+});
+
+test("the owner can list and read stats with the owner key only", async () => {
+  const f = fakeEnv();
+  await handle(postStats(summary()), f.env, DAY);
+  for (const key of [CODE, "nope", null]) {
+    assert.equal((await handle(owner("v1/owner/stats/list", { key }), f.env, DAY)).status, 401);
+    assert.equal((await handle(owner("v1/owner/stats/object?key=stats/x.json", { key }), f.env, DAY)).status, 401);
+  }
+  const list = await (await handle(owner("v1/owner/stats/list"), f.env, DAY)).json();
+  assert.equal(list.objects.length, 1);
+  assert.equal(list.cursor, null);
+  const got = await handle(owner("v1/owner/stats/object?key=" + encodeURIComponent(list.objects[0].key)), f.env, DAY);
+  assert.equal(got.status, 200);
+  assert.equal((await got.json()).schema, 1);
+  assert.equal((await handle(owner("v1/owner/stats/object?key=" + encodeURIComponent("luke/2026-12-07/s1/x.png")), f.env, DAY)).status, 400);
+  assert.equal((await handle(owner("v1/owner/stats/object?key=stats/../x"), f.env, DAY)).status, 400);
+  // The frame listing does not show stats.
+  assert.deepEqual((await (await handle(owner("v1/owner/list"), f.env, DAY)).json()).objects, []);
 });

@@ -4,3 +4,4 @@ node_modules/
 codes.local.txt
 owner-key.local.txt
 pulled-frames/
+pulled-stats/

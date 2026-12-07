@@ -4,13 +4,20 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 
 [vars]
-PAUSED = "0"                      # "1" stops every upload; flip with: npx wrangler deploy --var PAUSED:1
+PAUSED = "0"                      # "1" stops every upload and every stats summary; flip with: npx wrangler deploy --var PAUSED:1
 MAX_FILE_BYTES = "20000000"       # 20 MB per PNG
 GLOBAL_DAILY_BYTES = "10000000000" # 10 GB a day across all testers
+STATS_PER_DAY = "4"               # stats summaries one install may send in a UTC day
+STATS_GLOBAL_DAILY_BYTES = "200000000" # 200 MB of stats a day across everyone
 
 [[r2_buckets]]
 binding = "FRAMES"
 bucket_name = "substrate-frames"
+
+# Mining stats summaries. Their own bucket: the frames bucket deletes everything after 14 days.
+[[r2_buckets]]
+binding = "STATS"
+bucket_name = "substrate-stats"
 
 [[kv_namespaces]]
 binding = "CODES"
