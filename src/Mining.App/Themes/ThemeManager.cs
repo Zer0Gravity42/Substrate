@@ -105,6 +105,9 @@ public static class ThemeManager
             brush.Freeze();
             d[key] = brush;
         }
+        // The accent as a colour too, for effects (the update notice glow) that take a colour rather than a brush.
+        if (theme.Tokens.TryGetValue("Accent", out var accent))
+            d["AccentColor"] = (Color)ColorConverter.ConvertFromString(accent);
         d[ThemeMarker] = theme.Id;
         return d;
     }

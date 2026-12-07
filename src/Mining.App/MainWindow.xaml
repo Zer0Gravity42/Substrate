@@ -99,7 +99,11 @@
 
             <!-- A newer release: a quiet notice in this window only (never on the overlay, no sound); nothing installs without a click -->
             <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10"
+                    BorderBrush="{DynamicResource Accent}"
                     Visibility="{Binding UpdateNoticeVisible, Converter={StaticResource BoolToVisible}}">
+                <Border.Effect>
+                    <DropShadowEffect Color="{DynamicResource AccentColor}" BlurRadius="18" ShadowDepth="0" Opacity="0.5" />
+                </Border.Effect>
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                         <Button Content="Download and restart" Command="{Binding InstallUpdateCommand}" IsEnabled="{Binding UpdateCanAct}" Margin="0,0,6,0" />
