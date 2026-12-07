@@ -14,7 +14,7 @@ namespace Mining.App.Overlay;
 public sealed class EditMode
 {
     private static readonly HashSet<string> Elements =
-        [OverlayElements.FarTag, OverlayElements.CloseNotes, OverlayElements.TopLine, OverlayElements.BadgePill];
+        [OverlayElements.FarTag, OverlayElements.CloseNotes, OverlayElements.TopLine, OverlayElements.BreakPill];
 
     private readonly Func<Settings> _get;
     private readonly Action<Settings> _save;
@@ -30,7 +30,7 @@ public sealed class EditMode
 
     /// <summary>Every element name, in drawing order.</summary>
     public static IReadOnlyList<string> AllElements { get; } =
-        [OverlayElements.FarTag, OverlayElements.CloseNotes, OverlayElements.TopLine, OverlayElements.BadgePill];
+        [OverlayElements.FarTag, OverlayElements.CloseNotes, OverlayElements.TopLine, OverlayElements.BreakPill];
 
     public bool Active { get; private set; }
 
@@ -90,7 +90,7 @@ public sealed class EditMode
 
     /// <summary>The elements drawn from the scan panel's pin (<see cref="Settings.PanelPins"/>).</summary>
     public static bool IsPanelElement(string element) =>
-        element is OverlayElements.CloseNotes or OverlayElements.TopLine or OverlayElements.BadgePill;
+        element is OverlayElements.CloseNotes or OverlayElements.TopLine or OverlayElements.BreakPill;
 
     /// <summary>
     /// Back to the default layout (no saved entry) on the current monitor, and saves. It also clears the

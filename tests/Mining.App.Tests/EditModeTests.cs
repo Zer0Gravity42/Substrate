@@ -71,9 +71,9 @@ public class EditModeTests
         var h = new Harness();
         var edit = h.Edit();
 
-        edit.Scale(OverlayElements.BadgePill, 0.5);
+        edit.Scale(OverlayElements.BreakPill, 0.5);
 
-        Assert.Equal(0.75, h.Layout(OverlayElements.BadgePill).Scale);
+        Assert.Equal(0.75, h.Layout(OverlayElements.BreakPill).Scale);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class EditModeTests
     [Theory]
     [InlineData(OverlayElements.CloseNotes)]
     [InlineData(OverlayElements.TopLine)]
-    [InlineData(OverlayElements.BadgePill)]
+    [InlineData(OverlayElements.BreakPill)]
     public void Resetting_a_panel_element_clears_the_panel_pin_of_that_monitor_only(string element)
     {
         var h = new Harness();
@@ -157,7 +157,7 @@ public class EditModeTests
     {
         Assert.True(EditMode.IsPanelElement(OverlayElements.CloseNotes));
         Assert.True(EditMode.IsPanelElement(OverlayElements.TopLine));
-        Assert.True(EditMode.IsPanelElement(OverlayElements.BadgePill));
+        Assert.True(EditMode.IsPanelElement(OverlayElements.BreakPill));
         Assert.False(EditMode.IsPanelElement(OverlayElements.FarTag));
         Assert.False(EditMode.IsPanelElement(null!));
     }
@@ -262,11 +262,11 @@ public class EditModeTests
         string? failure = null;
         edit.SaveFailed += m => failure = m;
 
-        edit.Drag(OverlayElements.BadgePill, -25, 60);
+        edit.Drag(OverlayElements.BreakPill, -25, 60);
 
         Assert.Contains("read-only", failure);
-        Assert.Equal(new ElementLayout(1.0, -25, 60), hub.Live.LayoutFor(Key, OverlayElements.BadgePill));
-        Assert.Equal(new ElementLayout(1.0, -25, 60), hub.Snapshot().LayoutFor(Key, OverlayElements.BadgePill));
+        Assert.Equal(new ElementLayout(1.0, -25, 60), hub.Live.LayoutFor(Key, OverlayElements.BreakPill));
+        Assert.Equal(new ElementLayout(1.0, -25, 60), hub.Snapshot().LayoutFor(Key, OverlayElements.BreakPill));
     }
 
     [Fact]
@@ -342,7 +342,7 @@ public class EditModeTests
         Assert.Contains(plan, i => i is FarTagItem);
         Assert.Contains(plan, i => i is NoteItem);
         Assert.Contains(plan, i => i is TopLineItem);
-        Assert.Contains(plan, i => i is BadgePillItem);
+        Assert.Contains(plan, i => i is BreakPillItem);
     }
 
     [Theory]
@@ -354,7 +354,7 @@ public class EditModeTests
 
         Assert.Contains(plan, i => i is FarTagItem);
         Assert.Contains(plan, i => i is TopLineItem);
-        Assert.Contains(plan, i => i is BadgePillItem);
+        Assert.Contains(plan, i => i is BreakPillItem);
     }
 
     [Fact]

@@ -314,7 +314,7 @@ public class OverlayPlannerTests
         var top = Assert.Single(plan.OfType<TopLineItem>());
         Assert.Equal(("IRON", "3.00 SCU", "QUALITY 300"), (top.Ore, top.Scu, top.Quality));
         Assert.Equal(new PixelRect(2400, 1100, 182, 50), top.Anchor);
-        Assert.Empty(plan.OfType<BadgePillItem>());
+        Assert.Empty(plan.OfType<BreakPillItem>());
     }
 
     [Fact]
@@ -387,8 +387,8 @@ public class OverlayPlannerTests
         var impossible = OverlayPlanner.Plan(State(panel: Panel(true, Badge.Impossible)), new Settings(), W, H);
         var easy = OverlayPlanner.Plan(State(panel: Panel(true, Badge.Easy)), new Settings(), W, H);
 
-        Assert.Equal(new PixelRect(2400, 1000, 80, 14), Assert.Single(impossible.OfType<BadgePillItem>()).Anchor);
-        Assert.Empty(easy.OfType<BadgePillItem>());
+        Assert.Equal(new PixelRect(2400, 1000, 80, 14), Assert.Single(impossible.OfType<BreakPillItem>()).Anchor);
+        Assert.Empty(easy.OfType<BreakPillItem>());
     }
 }
 
@@ -396,7 +396,9 @@ public class BreakPillTests
 {
     private static readonly int W = 3840, H = 2160;
 
-    private static PanelView Rock(double mass, double resistance)
+    internal static PanelView Impossible() => Rock(95129, 86) with { Reading = Rock(95129, 86).Reading with { Badge = Badge.Impossible } };
+
+    internal static PanelView Rock(double mass, double resistance)
     {
         var rect = new PixelRect(2380, 900, 400, 300);
         var reading = new PanelReading(rect, mass, resistance, 970, Badge.Easy, new PixelRect(2400, 1000, 80, 14), 38.34,
@@ -405,7 +407,7 @@ public class BreakPillTests
         return new PanelView(reading, new PanelValidation(true, null), summary, ["465k"]);
     }
 
-    private static Settings Rig(bool on = true) => new()
+    internal static Settings Rig(bool on = true) => new()
     {
         LoadoutShip = "Argo MOLE",
         LoadoutHeads = ["Helix II Mining Laser|Rieger-C3 Module|Rieger-C3 Module|XTR-XL Module", "Helix II Mining Laser|Rieger-C3 Module|Rieger-C3 Module|Focus III Module", "Helix II Mining Laser|Rieger-C3 Module|XTR-XL Module|Focus III Module"],
@@ -438,5 +440,44 @@ public class BreakPillTests
 
         // A rock it cannot break has nothing to hold.
         Assert.Null(Assert.Single(OverlayPlanner.Plan(OverlayPlannerTests.State(panel: Rock(95129, 86)), Rig(), W, H).OfType<BreakPillItem>()).Hold);
+    }
+}
+
+public class BreakPillMergeTests
+{
+    private static readonly int W = 3840, H = 2160;
+
+    [Fact]
+    public void An_impossible_badge_is_the_cannot_mine_red_pill()
+    {
+        var pill = Assert.Single(OverlayPlanner.Plan(OverlayPlannerTests.State(panel: BreakPillTests.Impossible()), new Settings(), W, H).OfType<BreakPillItem>());
+        Assert.Equal("CANNOT MINE", pill.Text);
+        Assert.Equal("Bad", pill.Level);
+        Assert.Null(pill.Hold);
+    }
+
+    [Fact]
+    public void The_cannot_mine_pill_follows_the_break_pill_switch()
+    {
+        Assert.Empty(OverlayPlanner.Plan(OverlayPlannerTests.State(panel: BreakPillTests.Impossible()), new Settings { ShowBreakPill = false }, W, H).OfType<BreakPillItem>());
+    }
+
+    [Fact]
+    public void A_break_that_needs_several_heads_is_the_orange_multiple_laser_pill()
+    {
+        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the gear tables are local data, not in git
+        var found = false;
+        var seen = new SortedSet<string>();
+        for (var mass = 5_000; mass <= 60_000 && !found; mass += 250)
+        {
+            var crew = BreakPillTests.Rig();
+            crew.BreakMode = Mining.Core.Loadout.BreakMode.Crew;
+            var pills = OverlayPlanner.Plan(OverlayPlannerTests.State(panel: BreakPillTests.Rock(mass, 30)), crew, W, H).OfType<BreakPillItem>().ToList();
+            foreach (var p in pills) seen.Add(p.Text);
+            if (pills is not [{ Text: "NEEDS MULTIPLE LASER" } pill]) continue;
+            Assert.Equal("Multi", pill.Level);
+            found = true;
+        }
+        Assert.True(found, "no mass in the sweep needed several heads; saw: " + string.Join(" | ", seen));
     }
 }

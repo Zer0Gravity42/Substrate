@@ -145,6 +145,13 @@ public partial class App : Application
             overlay.Warning += host.ViewModel.AddReaderWarning;
             overlay.ShotSaved += host.ViewModel.Notify;
             host.OverlayUpdated += (state, info) => overlay.Update(state, host.Settings, info);
+            overlay.DraggingChanged += dragging =>
+            {
+                host.ReadsPaused = dragging; // no reads while an element is dragged
+                host.MarkStall(dragging ? "drag start" : "drag end");
+            };
+            overlay.DragTimed += host.LogDragTiming;
+            overlay.FollowTimed += host.LogFollowTiming;
             if (host.CaptureRegion is { } capture)
                 overlay.AttachFollower(capture); // the panel group follows the game's panel every display frame
 

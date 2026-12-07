@@ -1010,12 +1010,6 @@ public sealed partial class MainViewModel : ObservableObject
         set { Change(s => s.ShowQualityRing = value); Raise(); }
     }
 
-    public bool ShowCannotMinePill
-    {
-        get => _get().ShowCannotMinePill;
-        set { Change(s => s.ShowCannotMinePill = value); Raise(); }
-    }
-
     public bool ShowBreakPill
     {
         get => _get().ShowBreakPill;

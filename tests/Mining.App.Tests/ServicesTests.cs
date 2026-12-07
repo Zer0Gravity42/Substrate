@@ -238,7 +238,7 @@ public class SettingsHubTests
             FollowPanelDrift = false,
             ShowTopLine = false,
             ShowQualityRing = false,
-            ShowCannotMinePill = false,
+            ShowBreakPill = false,
             AutoTrainingCapture = true,
             ReadRefineryTerminal = true,
             EditModeHotkey = "Ctrl+Shift+F5",

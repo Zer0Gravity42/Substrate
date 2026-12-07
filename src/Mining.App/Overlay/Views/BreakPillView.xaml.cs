@@ -3,7 +3,7 @@ using System.Windows.Controls;
 
 namespace Mining.App.Overlay.Views;
 
-/// <summary>"CAN BREAK" / "CANNOT BREAK" / "UNSURE" beside the game's badge, from the saved rig against the rock.</summary>
+/// <summary>"CAN BREAK" / "NEEDS MULTIPLE LASER" / "CANNOT BREAK" / "UNSURE" / "CANNOT MINE" beside the game's badge, from the saved rig against the rock.</summary>
 public partial class BreakPillView : UserControl
 {
     public BreakPillView()
@@ -36,6 +36,7 @@ public partial class BreakPillView : UserControl
         {
             "Good" => OverlayPalette.Good,
             "Bad" => OverlayPalette.Bad,
+            "Multi" => OverlayPalette.Multi,
             _ => OverlayPalette.Unsure,
         });
     }

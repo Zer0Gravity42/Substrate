@@ -75,8 +75,28 @@ public class PanelDriftTests
         var top = moved.OfType<TopLineItem>().Single().Anchor;
         var topHome = h.Read(Panel()).OfType<TopLineItem>().Single().Anchor;
         Assert.Equal(topHome, top with { X = top.X - dx, Y = top.Y - dy });
-        var badge = moved.OfType<BadgePillItem>().Single().Anchor;
+        var badge = moved.OfType<BreakPillItem>().Single().Anchor;
         Assert.Equal(new PixelRect(2400 + dx, 1000 + dy, 80, 14), badge);
+    }
+
+    [Fact]
+    public void A_new_session_measures_the_drift_from_the_pin_not_from_its_own_first_read()
+    {
+        // The pin was set with the panel at (2380, 900). The app starts again with the HUD swayed 12 px: the group must be
+        // drawn 12 px off the pin, where the panel is, not on the pin (the first read of a launch is any pose of the sway).
+        var settings = new Settings();
+        var first = new PanelPinner(_ => { });
+        var state = Make.State(EngineStatus.Active, pings: [], panel: Panel());
+        first.Update(state, settings, Mon, W, H);
+        var home = FirstNote(OverlayPlanner.Plan(state, settings, W, H, pin: first.Current(settings, Mon, W, H)));
+
+        var relaunched = new PanelPinner(_ => { });
+        var swayed = Make.State(EngineStatus.Active, pings: [], panel: Panel(12, -8));
+        var pin = relaunched.Update(swayed, settings, Mon, W, H);
+        var now = FirstNote(OverlayPlanner.Plan(swayed, settings, W, H, pin: pin));
+
+        Assert.Equal(home.X + 12, now.X);
+        Assert.Equal(home.Y - 8, now.Y);
     }
 
     [Fact]
@@ -187,7 +207,7 @@ public class PanelGroupSwitchTests
         var plan = Plan(new Settings());
         Assert.NotEmpty(plan.OfType<TopLineItem>());
         Assert.NotEmpty(plan.OfType<QualityHighlightItem>());
-        Assert.NotEmpty(plan.OfType<BadgePillItem>());
+        Assert.NotEmpty(plan.OfType<BreakPillItem>());
     }
 
     [Fact]
@@ -209,7 +229,7 @@ public class PanelGroupSwitchTests
     [Fact]
     public void The_cannot_mine_pill_can_be_switched_off()
     {
-        var plan = Plan(new Settings { ShowCannotMinePill = false });
-        Assert.Empty(plan.OfType<BadgePillItem>());
+        var plan = Plan(new Settings { ShowBreakPill = false });
+        Assert.Empty(plan.OfType<BreakPillItem>());
     }
 }

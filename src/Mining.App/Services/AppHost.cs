@@ -316,10 +316,44 @@ public sealed class AppHost : IDisposable
     /// <summary>The edit hotkey (default Alt+Shift+E). The overlay's edit mode subscribes here.</summary>
     public event Action? EditModeRequested;
 
+    /// <summary>
+    /// While true no read starts (one already running finishes). Set while an overlay element is dragged: a read's screen capture
+    /// and the UI work it posts made the drag stutter while the game had focus, and edit mode draws a sample, not the read.
+    /// </summary>
+    public bool ReadsPaused { get; set; }
+
+    private UiStallWatch? _stalls;
+
+    /// <summary>Notes something for the UI-stall log (UI thread).</summary>
+    public void MarkStall(string what) => _stalls?.Mark(what);
+
+    /// <summary>Appends one drag's timing to drag-timing.txt in the app's folder (never throws).</summary>
+    public void LogDragTiming(string line) => AppendLine("drag-timing.txt", line);
+
+    /// <summary>Appends the panel follower's timing to follow-timing.txt in the app's folder (never throws).</summary>
+    public void LogFollowTiming(string line) => AppendLine("follow-timing.txt", line);
+
+    private void AppendLine(string file, string line)
+    {
+        try
+        {
+            File.AppendAllText(Path.Combine(_paths.Root, file), line + Environment.NewLine);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A timing line is a diagnostic; losing one is fine.
+        }
+    }
+
     /// <summary>Starts reading and price refreshes, and registers the hotkeys on the window handle.</summary>
     public void Start(nint windowHandle)
     {
-        _tickTimer.Tick += (_, _) => _loop?.Pump();
+        _stalls = new UiStallWatch(System.Windows.Threading.Dispatcher.CurrentDispatcher, Path.Combine(_paths.Root, "ui-stalls.txt"));
+        _tickTimer.Tick += (_, _) =>
+        {
+            if (!ReadsPaused)
+                _loop?.Pump();
+        };
         _tickTimer.Start();
         _priceTimer.Tick += async (_, _) => await RefreshPricesAsync();
         _priceTimer.Start();
@@ -536,6 +570,7 @@ public sealed class AppHost : IDisposable
 
     private void OnState(OverlayState state)
     {
+        _stalls?.Mark("read");
         ViewModel.Latest = state;
         ViewModel.OcrWarning = _readers?.OcrWarning;
         if (!ReferenceEquals(ViewModel.Prices, _prices.Cached))
@@ -592,6 +627,7 @@ public sealed class AppHost : IDisposable
 
     private async Task RefreshPricesAsync()
     {
+        _stalls?.Mark("prices refresh");
         try
         {
             var book = await _prices.RefreshAsync(_stop.Token);

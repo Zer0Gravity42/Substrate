@@ -27,11 +27,9 @@ public sealed record QualityHighlightItem(PixelRect Rect) : OverlayItem;
 /// </summary>
 public sealed record TopLineItem(PixelRect Anchor, string Ore, string Scu, string Quality, System.Windows.Media.Color Hud) : OverlayItem;
 
-/// <summary>The CANNOT MINE pill beside the game's badge.</summary>
-public sealed record BadgePillItem(PixelRect Anchor) : OverlayItem;
-
 /// <summary>
-/// The CAN / CANNOT / UNSURE BREAK pill, from the saved rig against this rock (Text and Level as the verdict says them).
+/// The pill under the game's badge: CANNOT MINE, or the CAN / NEEDS MULTIPLE LASER / CANNOT / UNSURE BREAK verdict from the saved rig
+/// against this rock (Text and Level as the verdict says them; Level "Multi" is the orange NEEDS MULTIPLE LASER).
 /// Hold, when the rig can break the rock, is the throttle that holds the break, e.g. "STABLE AT 63 % (EST.)".
 /// </summary>
 public sealed record BreakPillItem(PixelRect Anchor, string Text, string Level, string? Hold = null) : OverlayItem;
@@ -174,14 +172,16 @@ public static class OverlayPlanner
             }
         }
 
-        if (settings.ShowCannotMinePill && panel.Reading.Badge == Badge.Impossible && at.Badge is { } pinned && clamp(pinned) is { } badge)
-            items.Add(new BadgePillItem(badge));
-
-        // The break verdict under the game's badge: the saved rig against this rock's mass and resistance (valid panels only).
-        if (settings.ShowBreakPill && panel.Summary is not null && at.Badge is { } breakBadge && clamp(breakBadge) is { } breakAnchor
-            && RockRig.Plan(panel.Reading, settings, GearCatalog.Default) is { } plan)
-            items.Add(new BreakPillItem(breakAnchor, BreakWording.Pill(plan, RockRig.SeatLabels(settings, GearCatalog.Default)),
-                BreakLevel(plan.Result.Verdict), HoldText(plan)));
+        // One pill under the game's badge: CANNOT MINE where the game reads the rock Impossible; else the break verdict from the
+        // saved rig against this rock's mass and resistance (valid panels only).
+        if (settings.ShowBreakPill && at.Badge is { } breakBadge && clamp(breakBadge) is { } breakAnchor)
+        {
+            if (panel.Reading.Badge == Badge.Impossible)
+                items.Add(new BreakPillItem(breakAnchor, BreakWording.CannotMine, "Bad"));
+            else if (panel.Summary is not null && RockRig.Plan(panel.Reading, settings, GearCatalog.Default) is { } plan)
+                items.Add(new BreakPillItem(breakAnchor, BreakWording.Pill(plan, RockRig.SeatLabels(settings, GearCatalog.Default)),
+                    BreakLevel(plan), HoldText(plan)));
+        }
     }
 
     private static string Scu(double scu) => scu.ToString("0.00", Inv);
@@ -195,7 +195,7 @@ public static class OverlayPlanner
             ? (plan.NeedsActive ? "NEEDS ACTIVE MODULE · " : "") + $"STABLE AT {Math.Min(100, Math.Ceiling(hold)).ToString("0", Inv)} % (EST.)"
             : null;
 
-    private static string BreakLevel(BreakVerdict verdict) => verdict switch
+    private static string BreakLevel(BreakPlan plan) => BreakWording.NeedsMultiple(plan) ? "Multi" : plan.Result.Verdict switch
     {
         BreakVerdict.Yes => "Good",
         BreakVerdict.No => "Bad",

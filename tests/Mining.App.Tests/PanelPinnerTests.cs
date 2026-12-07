@@ -69,7 +69,7 @@ public class PanelPinnerTests
     private enum Kind { Valid, Pending, Unclear }
 
     private static IReadOnlyList<OverlayItem> PanelGroup(IReadOnlyList<OverlayItem> plan) =>
-        plan.Where(i => i is NoteItem or QualityHighlightItem or TopLineItem or BadgePillItem or PanelNoteItem).ToList();
+        plan.Where(i => i is NoteItem or QualityHighlightItem or TopLineItem or BreakPillItem or PanelNoteItem).ToList();
 
     [Theory]
     [InlineData(1, 0)]
@@ -85,7 +85,7 @@ public class PanelPinnerTests
         Assert.Contains(first, i => i is NoteItem);
         Assert.Contains(first, i => i is QualityHighlightItem);
         Assert.Contains(first, i => i is TopLineItem);
-        Assert.Contains(first, i => i is BadgePillItem);
+        Assert.Contains(first, i => i is BreakPillItem);
         Assert.Equal(1, h.Saves);
 
         var moved = PanelGroup(h.Read(Panel(Kind.Valid, dx, dy)));
@@ -269,7 +269,7 @@ public class PanelPinnerTests
         var notes = h.Read(Panel(Kind.Valid)).OfType<NoteItem>().ToList();
 
         Assert.Equal([500, 530, 560], notes.Select(n => n.Anchor.Y));
-        Assert.Equal(new PixelRect(120, 300, 60, 12), Assert.Single(h.Read(Panel(Kind.Valid)).OfType<BadgePillItem>()).Anchor);
+        Assert.Equal(new PixelRect(120, 300, 60, 12), Assert.Single(h.Read(Panel(Kind.Valid)).OfType<BreakPillItem>()).Anchor);
         Assert.Equal(0, h.Saves);
     }
 

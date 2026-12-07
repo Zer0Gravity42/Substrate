@@ -58,6 +58,18 @@ internal static class OverlayNative
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool SetWindowPos(nint hwnd, nint insertAfter, int x, int y, int cx, int cy, uint flags);
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct CursorPoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    /// <summary>The cursor's position on the screen, whatever messages have or have not arrived.</summary>
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetCursorPos(out CursorPoint point);
+
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GetWindowRect(nint hwnd, out RECT rect);

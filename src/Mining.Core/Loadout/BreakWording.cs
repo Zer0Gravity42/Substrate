@@ -6,9 +6,16 @@ namespace Mining.Core.Loadout;
 /// </summary>
 public static class BreakWording
 {
-    /// <summary>The overlay pill: CAN BREAK, CANNOT BREAK or UNSURE, with the seat or the head count when only some heads are needed.</summary>
+    /// <summary>The pill under the game's Impossible badge: the rock cannot be mined at all.</summary>
+    public const string CannotMine = "CANNOT MINE";
+
+    /// <summary>A break that needs more than one head (a Mole rock one laser cannot break): the pill's orange answer.</summary>
+    public static bool NeedsMultiple(BreakPlan plan) => plan.Result.Verdict == BreakVerdict.Yes && plan.Seats.Count > 1;
+
+    /// <summary>The overlay pill: CAN BREAK, NEEDS MULTIPLE LASER, CANNOT BREAK or UNSURE, with the seat when one head is needed.</summary>
     public static string Pill(BreakPlan plan, IReadOnlyList<string> labels) => plan.Result.Verdict switch
     {
+        BreakVerdict.Yes when NeedsMultiple(plan) => "NEEDS MULTIPLE LASER",
         BreakVerdict.Yes => "CAN BREAK" + PillSuffix(plan, labels),
         BreakVerdict.No => "CANNOT BREAK",
         _ => "UNSURE",

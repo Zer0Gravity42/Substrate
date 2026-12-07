@@ -101,9 +101,6 @@ public sealed class Settings
     /// <summary>Rings the quality figure of a row that meets its threshold.</summary>
     public bool ShowQualityRing { get; set; } = true;
 
-    /// <summary>Draws the CANNOT MINE pill when the game's badge says the rock is impossible.</summary>
-    public bool ShowCannotMinePill { get; set; } = true;
-
     /// <summary>The CAN / CANNOT BREAK pill beside a read rock panel, from the saved rig (Loadout).</summary>
     public bool ShowBreakPill { get; set; } = true;
 

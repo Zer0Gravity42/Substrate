@@ -18,5 +18,5 @@ public sealed record ElementLayout(double Scale = 1.0, int OffsetX = 0, int Offs
 /// <summary>Element names used in layout keys.</summary>
 public static class OverlayElements
 {
-    public const string FarTag = "farTag", CloseNotes = "closeNotes", TopLine = "topLine", BadgePill = "badgePill", BreakPill = "breakPill";
+    public const string FarTag = "farTag", CloseNotes = "closeNotes", TopLine = "topLine", BreakPill = "breakPill";
 }

@@ -107,8 +107,12 @@ public sealed class PanelPinner
             return;
         if (_drift.GetValueOrDefault(monitor) is not { } d || d.FrameWidth != frameWidth || d.FrameHeight != frameHeight)
         {
-            // the first anchored read at this frame size: the panel is where the pin was set, as far as can be told
-            _drift[monitor] = new Drift(bounds, frameWidth, frameHeight, 0, 0);
+            // The first anchored read at this frame size. With a pin the reference is the pin's own panel place: the group was set
+            // up against the panel there, and a launch's first read is any pose of the HUD's sway (it left the group 10 px off
+            // for a whole session, 2026-12-07). Without one the panel is where the pin will be set.
+            // (A pin from another frame size is only a scaled guess: a resized window starts again from this read.)
+            var reference = Pinned(settings, monitor) is { } pin && pin.FrameWidth == frameWidth && pin.FrameHeight == frameHeight ? pin.Bounds : bounds;
+            _drift[monitor] = new Drift(reference, frameWidth, frameHeight, bounds.X - reference.X, bounds.Y - reference.Y);
             return;
         }
         var dx = bounds.X - d.Reference.X;

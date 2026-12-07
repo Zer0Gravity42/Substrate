@@ -15,7 +15,7 @@ public sealed record LineRowsResult(double? Mass, double? Resistance, double? In
 /// frame's edge is not read; a rock row needs a share of one to three digits and two places and a quality of at least
 /// 100 (else it is inert matter), and the list ends when the shares make a hundred.
 /// </summary>
-public static class LineRows
+public static partial class LineRows
 {
     /// <summary>The panel's area from the labels' anchor, in size-1 units.</summary>
     public const double Left = 20, Above = 10, Right = 260, Below = 330;
@@ -27,7 +27,34 @@ public static class LineRows
         var t = line.Trim().ToUpperInvariant();
         if (!t.StartsWith(prefix, StringComparison.Ordinal)) return null;
         var colon = t.IndexOf(':', StringComparison.Ordinal);
-        return colon < 0 || colon > 14 ? null : t[(colon + 1)..].Trim();
+        if (colon >= 0) return colon > 14 ? null : t[(colon + 1)..].Trim();
+        // The colon lost in reading ("MASS9079"): the label word and its figure run together, with no space between them.
+        return JoinedFigure().Match(t) is { Success: true } m && m.Groups[1].Length <= 14 ? m.Groups[2].Value : null;
+    }
+
+    /// <summary>A label word followed straight by its figure, the colon gone: "RESISTANCEO%" (the 0 read as O).</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"^([A-Z]+)([\dOIl][\dOIl.%]*)$")]
+    private static partial System.Text.RegularExpressions.Regex JoinedFigure();
+
+    /// <summary>
+    /// A rock row read as one field, its cells run together or spaced ("4.41% RAWSILICON510", "334% HEPHAESTANITE(R 572"): the
+    /// share leads, the quality trails and the name is between. Returns false when the text is not that shape.
+    /// </summary>
+    public static bool TrySingleFieldRow(string text, IReadOnlyDictionary<string, string> vocabulary, out double percent, out string name, out int quality)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(vocabulary);
+        percent = 0; name = ""; quality = 0;
+        var t = text.Trim();
+        var lead = System.Text.RegularExpressions.Regex.Match(t, @"^([\dOIl.]+%)(.*)$");
+        if (!lead.Success || LineFigures.Share(lead.Groups[1].Value) is not { } share) return false;
+        var rest = lead.Groups[2].Value.Trim();
+        var trail = System.Text.RegularExpressions.Regex.Match(rest, @"^(.*\D)([\dOIl]+)$");
+        if (!trail.Success || LineFigures.Whole(trail.Groups[2].Value) is not { } q) return false;
+        var printed = LineFigures.ExactName(trail.Groups[1].Value, vocabulary) ?? OreNames.Snap(trail.Groups[1].Value, vocabulary);
+        if (printed is null) return false;
+        percent = share; name = printed; quality = (int)q;
+        return true;
     }
 
     /// <summary>A rock row's quality is 100 or more; less only on inert matter.</summary>
@@ -107,18 +134,18 @@ public static class LineRows
         // COMPOSITION: of the lines that say it (within two edits), the first whose volume reads, else the first.
         var composition = -1;
         var compositionReads = false;
+        var compositionRest = "";
         for (var i = 0; i < lines.Count && !compositionReads; i++)
-            for (var j = 1; j <= Math.Min(3, texts[i].Count); j++)
-                if (PanelNames.Distance(PanelNames.Compact(string.Concat(texts[i].Take(j))), "COMPOSITION") <= LineFigures.LabelEdits)
-                {
-                    compositionReads = LineFigures.Volume(string.Join(" ", texts[i].Skip(j))) is not null;
-                    if (composition < 0 || compositionReads) composition = i;
-                    break;
-                }
+        {
+            var (label, after) = CompositionText(texts[i]);
+            if (!label) continue;
+            compositionReads = LineFigures.Volume(after) is not null;
+            if (composition < 0 || compositionReads) { composition = i; compositionRest = after; }
+        }
         double? scu = null;
         if (composition >= 0 && !AtEdge(lines[composition], fields[composition]))
         {
-            var rest = string.Join(" ", texts[composition].Skip(1));
+            var rest = compositionRest;
             scu = LineFigures.Volume(rest);
             if (scu is null && fields[composition].Count >= 2) scu = LineFigures.Volume(Again(composition, fields[composition].Count - 1) is var a && !a.Contains("SCU", StringComparison.OrdinalIgnoreCase) ? a + " SCU" : a);
         }
@@ -151,6 +178,12 @@ public static class LineRows
     private static CompositionRow? Row(IReadOnlyList<string> t, PanelLine line, IReadOnlyList<(int X0, int X1)> fields, Func<int, string> again,
         IReadOnlyDictionary<string, string> vocabulary, int cx, int cy)
     {
+        if (t.Count == 1 && fields.Count >= 1)
+        {
+            var bounds1 = new PixelRect(fields[0].X0 + cx, line.Top + cy, fields[^1].X1 - fields[0].X0 + 1, line.Height);
+            if (!TrySingleFieldRow(t[0], vocabulary, out var p1, out var n1, out var q1) || !RowAccepted(n1, q1)) return null;
+            return new CompositionRow(p1, n1, q1, bounds1);
+        }
         if (t.Count < 3) return null;
         // A speck read before the share ("2 | 2.57% | ..."): the row from its second field.
         if (t.Count >= 4 && LineFigures.Share(t[0]) is null && LineFigures.Share(t[1]) is not null)
@@ -165,6 +198,23 @@ public static class LineRows
         if (name is null || !RowAccepted(name, (int)quality)) return null;
         var bounds = new PixelRect(fields[0].X0 + cx, line.Top + cy, fields[^1].X1 - fields[0].X0 + 1, line.Height);
         return new CompositionRow(share, name, (int)quality, bounds);
+    }
+
+    /// <summary>
+    /// Whether a line's fields start with the label COMPOSITION (within <see cref="LineFigures.LabelEdits"/> edits), and the text
+    /// after it: the later fields, or, when the label and its volume came out as one field, the rest of that field.
+    /// </summary>
+    internal static (bool Label, string After) CompositionText(IReadOnlyList<string> t)
+    {
+        for (var j = 1; j <= Math.Min(3, t.Count); j++)
+            if (PanelNames.Distance(PanelNames.Compact(string.Concat(t.Take(j))), "COMPOSITION") <= LineFigures.LabelEdits)
+                return (true, string.Join(" ", t.Skip(j)));
+        if (t.Count == 1)
+        {
+            var c = PanelNames.Compact(t[0]);
+            if (c.Length > 11 && PanelNames.Distance(c[..11], "COMPOSITION") <= LineFigures.LabelEdits) return (true, c[11..]);
+        }
+        return (false, "");
     }
 
     private static Frame Crop(Frame f, int x0, int y0, int w, int h)

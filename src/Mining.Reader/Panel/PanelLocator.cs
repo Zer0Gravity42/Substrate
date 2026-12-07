@@ -45,6 +45,30 @@ public static class PanelLocator
     /// <summary>Ink level at which pixels join connected components (see <see cref="Ink"/>).</summary>
     public const int ComponentInk = 0x80;
 
+    /// <summary>
+    /// A background whose median ink is this high (sunlit sand, haze, pale sky) is itself above <see cref="ComponentInk"/>,
+    /// so the level joining pixels into components is lifted to that median plus <see cref="BrightMargin"/>, up to
+    /// <see cref="BrightCeiling"/>: the HUD text keeps its core at or near 255 while the ground stays near its median.
+    /// A dark backdrop keeps <see cref="ComponentInk"/>.
+    /// </summary>
+    public const int BrightMedian = 110, BrightMargin = 70, BrightCeiling = 235;
+
+    /// <summary>The level at which ink joins components for a frame whose ink is <paramref name="ink"/>.</summary>
+    internal static int ComponentLevel(byte[] ink)
+    {
+        var histogram = new int[256];
+        foreach (var v in ink) histogram[v]++;
+        var half = ink.Length / 2;
+        var seen = 0;
+        var median = 0;
+        for (; median < 255; median++)
+        {
+            seen += histogram[median];
+            if (seen > half) break;
+        }
+        return median < BrightMedian ? ComponentInk : Math.Clamp(median + BrightMargin, ComponentInk, BrightCeiling);
+    }
+
     // Relative to the header cap height H.
     private const double HeaderMaxGap = 1.0;       // between header components, the word gap included
     private const double HeaderMinSpan = 4.0;      // "SCAN RESULTS" measured 6.7 H (thin Argo glyphs) to 9.1 H (bold)
@@ -127,10 +151,9 @@ public static class PanelLocator
         var ink = new byte[w * h];
         var mask = new bool[w * h];
         for (var i = 0; i < w * h; i++)
-        {
             ink[i] = (byte)Math.Min(255, Ink(px[i * 4 + 2], px[i * 4 + 1], px[i * 4]));
-            mask[i] = ink[i] >= ComponentInk;
-        }
+        var level = ComponentLevel(ink);
+        for (var i = 0; i < w * h; i++) mask[i] = ink[i] >= level;
 
         var labels = new int[w * h];
         var components = new List<Component>();

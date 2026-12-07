@@ -46,7 +46,7 @@ public sealed class SettingsTests : IDisposable
         s.MethodBaseYields["Ferron Exchange"] = 96;
         s.StationModifierOverrides["Refinement Center - Levski"] = new() { ["Gold"] = -3 };
         s.Layouts[$"DISPLAY1|{OverlayElements.FarTag}"] = new ElementLayout(1.5, 10, -20);
-        s.Layouts[$"DISPLAY2|{OverlayElements.BadgePill}"] = new ElementLayout(0.8, -5, 7);
+        s.Layouts[$"DISPLAY2|{OverlayElements.BreakPill}"] = new ElementLayout(0.8, -5, 7);
 
         store.Save(s);
         var loaded = store.Load();
@@ -66,7 +66,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(new[] { "Bexalite", "Quantanium" }, loaded.TargetOres.Order(StringComparer.Ordinal));
         Assert.Equal(500, loaded.QualityOverrides["Gold"]);
         Assert.Equal(new ElementLayout(1.5, 10, -20), loaded.LayoutFor("DISPLAY1", OverlayElements.FarTag));
-        Assert.Equal(new ElementLayout(0.8, -5, 7), loaded.LayoutFor("DISPLAY2", OverlayElements.BadgePill));
+        Assert.Equal(new ElementLayout(0.8, -5, 7), loaded.LayoutFor("DISPLAY2", OverlayElements.BreakPill));
     }
 
     [Fact]
@@ -640,7 +640,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal("farTag", OverlayElements.FarTag);
         Assert.Equal("closeNotes", OverlayElements.CloseNotes);
         Assert.Equal("topLine", OverlayElements.TopLine);
-        Assert.Equal("badgePill", OverlayElements.BadgePill);
+        Assert.Equal("breakPill", OverlayElements.BreakPill);
     }
 
     [Fact]

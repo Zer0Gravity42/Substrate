@@ -107,6 +107,44 @@ public partial class OverlayWindow : Window
     {
         public int Dx { get; set; }
         public int Dy { get; set; }
+
+        /// <summary>Timing, for drag-timing.txt: time since the press, the gaps between mouse moves, and reads drawn meanwhile.</summary>
+        public System.Diagnostics.Stopwatch Clock { get; } = System.Diagnostics.Stopwatch.StartNew();
+        public List<double> Gaps { get; } = [];
+        public double LastMs { get; set; }
+        public List<double> FrameGaps { get; } = [];
+        public double LastFrameMs { get; set; }
+        public int Updates { get; set; }
+    }
+
+    /// <summary>One line per few seconds of the panel group following the game's panel (see <see cref="PanelFollower.FollowLine"/>).</summary>
+    public event Action<string>? FollowTimed;
+
+    /// <summary>True when a drag starts, false when it ends (the host pauses reading meanwhile).</summary>
+    public event Action<bool>? DraggingChanged;
+
+    /// <summary>One line per finished drag: how smoothly mouse moves arrived (see <see cref="DragTimingLine"/>).</summary>
+    public event Action<string>? DragTimed;
+
+    /// <summary>
+    /// A drag's timing as one line: its length, the number of mouse moves and the median, 90th-percentile and largest gap between
+    /// them (the first gap, from the press, left out), the same for the frames drawn, the reads drawn during it and the reader's
+    /// status. Late moves with steady frames mean the input arrives late; late frames mean drawing itself is starved.
+    /// </summary>
+    public static string DragTimingLine(DateTime at, string element, double totalMs, IReadOnlyList<double> gaps, int updates, string status,
+        IReadOnlyList<double>? frameGaps = null)
+    {
+        ArgumentNullException.ThrowIfNull(gaps);
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        static string Spread(IReadOnlyList<double> all, System.Globalization.CultureInfo inv)
+        {
+            var sorted = all.Skip(1).Order().ToList();
+            string P(double q) => sorted.Count == 0 ? "-" : sorted[(int)Math.Round(q * (sorted.Count - 1))].ToString("0.0", inv);
+            return $"median {P(0.5)} p90 {P(0.9)} max {P(1)}";
+        }
+        var frames = frameGaps is null ? "" : $", {frameGaps.Count} frames, frame gap ms {Spread(frameGaps, inv)}";
+        return $"{at.ToString("yyyy-MM-dd HH:mm:ss", inv)} {element}: {totalMs.ToString("0", inv)} ms, {gaps.Count} moves, "
+            + $"gap ms {Spread(gaps, inv)}{frames}, reads drawn {updates}, reader {status}";
     }
 
     public OverlayWindow(bool debug = false, string? shotsFolder = null)
@@ -220,6 +258,8 @@ public partial class OverlayWindow : Window
         ArgumentNullException.ThrowIfNull(info);
         _lastState = state;
         _lastInfo = info;
+        if (_drag is { } dragging)
+            dragging.Updates++;
 
         if (_debug)
         {
@@ -270,7 +310,10 @@ public partial class OverlayWindow : Window
         ArgumentNullException.ThrowIfNull(capture);
         if (_debug)
             return;
-        _follower = new PanelFollower(capture, SetPanelShift, action => Dispatcher.BeginInvoke(action, DispatcherPriority.Render));
+        _follower = new PanelFollower(capture, SetPanelShift, action => Dispatcher.BeginInvoke(action, DispatcherPriority.Render))
+        {
+            Report = line => FollowTimed?.Invoke(line),
+        };
         CompositionTarget.Rendering += (_, _) =>
         {
             if (_follower is { Active: true } f && _edit is not { Active: true })
@@ -404,7 +447,7 @@ public partial class OverlayWindow : Window
         // Row notes are stacked: each clears the one above, so notes scaled up past the row spacing do not overlap.
         var notesBottom = double.NegativeInfinity;
 
-        void Place(FrameworkElement view, PixelRect anchor, string element, Placement placement)
+        Rect Place(FrameworkElement view, PixelRect anchor, string element, Placement placement)
         {
             var rect = Add(element == OverlayElements.FarTag ? Scene : panelLayer, view, Shift(anchor), settings.LayoutFor(layoutKey, element), placement, dpi, ui);
             if (element == OverlayElements.CloseNotes)
@@ -417,18 +460,21 @@ public partial class OverlayWindow : Window
                 }
                 notesBottom = rect.Bottom + rect.Height * OverlayMath.NoteStackGap;
             }
-            if (!edit)
-                return;
-            bounds[element] = bounds.TryGetValue(element, out var b) ? Rect.Union(b, rect) : rect;
-            if (!_editVisuals.TryGetValue(element, out var list))
-                _editVisuals[element] = list = [];
-            list.Add(view);
+            if (edit)
+            {
+                bounds[element] = bounds.TryGetValue(element, out var b) ? Rect.Union(b, rect) : rect;
+                if (!_editVisuals.TryGetValue(element, out var list))
+                    _editVisuals[element] = list = [];
+                list.Add(view);
+            }
+            return rect;
         }
 
         // The quality washes sit under everything else.
         foreach (var highlight in items.OfType<QualityHighlightItem>())
             AddHighlight(panelLayer, Shift(highlight.Rect), dpi, ui);
 
+        Rect? topLine = null; // where the TOP line was placed this pass: the break pill sits under it
         foreach (var item in items)
         {
             switch (item)
@@ -446,15 +492,21 @@ public partial class OverlayWindow : Window
                 case TopLineItem top:
                     var topView = new TopLineView();
                     topView.Show(top.Ore, top.Scu, top.Quality, top.Hud);
-                    Place(topView, top.Anchor, OverlayElements.TopLine, Placement.BelowAnchor);
-                    break;
-                case BadgePillItem pill:
-                    Place(new BadgePillView(), pill.Anchor, OverlayElements.BadgePill, Placement.RightOfRows);
+                    topLine = Place(topView, top.Anchor, OverlayElements.TopLine, Placement.BelowAnchor);
                     break;
                 case BreakPillItem breakPill:
                     var breakView = new BreakPillView();
                     breakView.Show(breakPill.Text, breakPill.Level, breakPill.Hold);
-                    Place(breakView, breakPill.Anchor, OverlayElements.BreakPill, Placement.BelowAnchor);
+                    if (topLine is { } under)
+                    {
+                        // Under the TOP line by default: the pill's anchor is the TOP line's bottom edge, in frame pixels
+                        // (Place adds the game's offset back, so it comes out off by nothing).
+                        var d = double.IsFinite(dpi) && dpi > 0 ? dpi : 1.0;
+                        Place(breakView, new PixelRect((int)Math.Round(under.X * d) - offset.X, (int)Math.Round(under.Bottom * d) - offset.Y, 1, 1),
+                            OverlayElements.BreakPill, Placement.BelowAnchor);
+                    }
+                    else
+                        Place(breakView, breakPill.Anchor, OverlayElements.BreakPill, Placement.BelowAnchor);
                     break;
                 case PanelNoteItem panelNote:
                     // Beside the panel, where the row notes go when the panel reads: it shares their layout.
@@ -791,12 +843,13 @@ public partial class OverlayWindow : Window
     {
         if (_edit is not { Active: true } || sender is not FrameworkElement { Tag: string element } box)
             return;
-        TakeFocus(); // the user clicked the overlay: take focus so Esc reaches it
         _failsafe.Touch();
         var visuals = _editVisuals.TryGetValue(element, out var list)
             ? list.Select(v => (v, Canvas.GetLeft(v), Canvas.GetTop(v))).ToList()
             : [];
         _drag = new DragState(element, e.GetPosition(Scene), _edit.LayoutOf(element), visuals);
+        CompositionTarget.Rendering += OnDragFrame;
+        DraggingChanged?.Invoke(true);
         box.CaptureMouse();
         e.Handled = true;
     }
@@ -805,7 +858,34 @@ public partial class OverlayWindow : Window
     {
         if (_drag is not { } drag || e.LeftButton != MouseButtonState.Pressed)
             return;
-        var p = e.GetPosition(Scene);
+        var now = drag.Clock.Elapsed.TotalMilliseconds;
+        drag.Gaps.Add(now - drag.LastMs);
+        drag.LastMs = now;
+        DragTo(drag, e.GetPosition(Scene));
+    }
+
+    /// <summary>
+    /// Every frame of a drag, the element follows the cursor where it is on the screen. While the game has focus, mouse-move
+    /// messages reached the overlay in bursts about a quarter of a second apart (the UI thread was free), so the drag does not
+    /// wait for them.
+    /// </summary>
+    private void OnDragFrame(object? sender, EventArgs e)
+    {
+        if (_drag is not { } drag)
+        {
+            CompositionTarget.Rendering -= OnDragFrame;
+            return;
+        }
+        var now = drag.Clock.Elapsed.TotalMilliseconds;
+        drag.FrameGaps.Add(now - drag.LastFrameMs);
+        drag.LastFrameMs = now;
+        if (OverlayNative.GetCursorPos(out var cursor) && PresentationSource.FromVisual(Scene) is not null)
+            DragTo(drag, Scene.PointFromScreen(new Point(cursor.X, cursor.Y)));
+    }
+
+    /// <summary>Moves the dragged element so the point grabbed follows <paramref name="p"/> (scene units).</summary>
+    private void DragTo(DragState drag, Point p)
+    {
         var unit = _editUi / _editDpi; // reference px -> scene units
         var wantX = (int)Math.Round((p.X - drag.Start.X) / unit);
         var wantY = (int)Math.Round((p.Y - drag.Start.Y) / unit);
@@ -832,6 +912,11 @@ public partial class OverlayWindow : Window
         if (_drag is not { } drag)
             return;
         _drag = null;
+        CompositionTarget.Rendering -= OnDragFrame;
+        TakeFocus(); // after the drag, not during it: taking focus mid-drag fights the game and made the moves arrive late
+        DraggingChanged?.Invoke(false);
+        DragTimed?.Invoke(DragTimingLine(DateTime.Now, drag.Element, drag.Clock.Elapsed.TotalMilliseconds, drag.Gaps, drag.Updates,
+            _lastState?.Status.ToString() ?? "none", drag.FrameGaps));
         _failsafe.Touch();
         if ((drag.Dx != 0 || drag.Dy != 0) && _edit is { Active: true })
             _edit.Drag(drag.Element, drag.Dx, drag.Dy);

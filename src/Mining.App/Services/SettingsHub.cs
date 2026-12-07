@@ -45,7 +45,6 @@ public static class SettingsCopy
             ShowTopLine = s.ShowTopLine,
             ShowRarityColour = s.ShowRarityColour,
             ShowQualityRing = s.ShowQualityRing,
-            ShowCannotMinePill = s.ShowCannotMinePill,
             ShowBreakPill = s.ShowBreakPill,
             ReadRefineryTerminal = s.ReadRefineryTerminal,
             ScanIncludesHead = s.ScanIncludesHead,

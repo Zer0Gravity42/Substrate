@@ -84,6 +84,14 @@ public sealed class PlateTagReader : IPingReader
 
         var band = Band.Cut(f, gx0, gy0, gx1 - gx0, gy1 - gy0);
         var comps = band.Components(s);
+        // A translucent plate over a bright sky is brighter than the threshold learnt from the band (its 60th percentile is
+        // mostly sky), so plate and digits join into one blob: look again at white ink only (digits peak at 255 and are
+        // unsaturated; the plate is violet).
+        if (comps.Count is < 4 or > 7)
+        {
+            var white = band.Components(s, WhiteFloor, WhiteMaxSaturation);
+            if (white.Count is >= 4 and <= 7) comps = white;
+        }
         var tagRight = comps.Count > 0 ? gx0 + comps.Max(c => c.X + c.W) : gx0 + (int)(100 * s);
         var bounds = new PixelRect(plate.X, plate.Y, Math.Max(1, tagRight + (int)(10 * s) - plate.X), plate.Height);
         PixelRect? text = comps.Count > 0
@@ -161,6 +169,11 @@ public sealed class PlateTagReader : IPingReader
     /// the pin's size and shape keep sky and HUD art out, and every glyph beside it still has to read.</summary>
     private const int PinMinSaturation = 60;
 
+    /// <summary>The second look at a tag's glyphs when the first finds none or too many: white only (value 215 or more, saturation
+    /// at most 60). Measured 2026-12-07 on a 51,000 tag over a pale sky: digits 255 and unsaturated, plate value 170-180.</summary>
+    private const double WhiteFloor = 215;
+    private const int WhiteMaxSaturation = 60;
+
     /// <summary>Tallest blob taken for the pin, at 2160. Measured 2026-12-04: real pins are 23-34 px tall over every labelled frame;
     /// the rust and bright-metal edges of a ship interior and spark glare that read as a pin were 39-41, and drew a grey "Reading…"
     /// at a bulkhead.</summary>
@@ -178,6 +191,8 @@ public sealed class PlateTagReader : IPingReader
         new(160, 180, 55, 110, 26, 30, 42),                        // the icons of its signature chips (heat 25 x 24, power 20 x 27,
         new(0, 2, 55, 110, 26, 30, 42),                            // cross-section 35 x 22), which must not pass for it;
         new(130, 159, 100, 110, 26, 30, 42, true),                 // red HUD rose (160-179 and 0-2), dimmed HUD magenta (value 120-155)
+        new(138, 160, 35, 235, 24, 28, 42, true),                  // a violet pin blown out to pale pink over a bright sky (measured 2026-12-07: hue 142-158,
+                                                                   // saturation 41-90, value 243-255); white text is under saturation 35, the plate under value 235
     ];
 
     /// <summary>The map pin in the region, in the first colour that has one (about 16-35 x 23-40 px at 2160): the largest blob of that size
@@ -338,11 +353,11 @@ public sealed class PlateTagReader : IPingReader
         /// 150) and unsaturated (at most 120) pixels, as 8-connected components; a digit-sized box (10-30 px high,
         /// at most 24 wide at 2160), or a small one low in the band (a comma).
         /// </summary>
-        public List<Blob> Components(double s)
+        public List<Blob> Components(double s, double? floor = null, int maxSaturation = 120)
         {
-            var thr = Math.Max(150.0, Percentile(V, 60) + 40);
+            var thr = floor ?? Math.Max(150.0, Percentile(V, 60) + 40);
             var mask = new bool[W * H];
-            for (var i = 0; i < mask.Length; i++) mask[i] = V[i] >= thr && S[i] <= 120;
+            for (var i = 0; i < mask.Length; i++) mask[i] = V[i] >= thr && S[i] <= maxSaturation;
             var result = new List<Blob>();
             foreach (var c in Blobs.Label(mask, W, H))
             {

@@ -100,7 +100,7 @@ public class HudSizesTests
     [Fact]
     public void Cannot_mine_pill_text_matches_the_row_text() => OnSta(() =>
     {
-        var view = new BadgePillView();
+        var view = new BreakPillView();
         var label = (TextBlock)view.FindName("Label");
 
         Assert.Equal(HudSizes.PillHeight, Natural(view).Height, 3);

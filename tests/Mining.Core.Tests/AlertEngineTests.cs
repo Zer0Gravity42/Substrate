@@ -402,6 +402,21 @@ public class AlertEngineTests
     }
 
     [Fact]
+    public void A_name_read_with_or_without_its_form_is_the_same_rock()
+    {
+        // Quantainium's red name is clipped in game ("UANTAINIUM (RAW"): one read snaps it to QUANTAINIUM, the next to
+        // QUANTAINIUM (RAW). Both are the same ore, so CANNOT MINE sounded again at every flip (owner, 2026-12-07).
+        var engine = Engine(new Settings { QualityThreshold = 1000 });
+        PanelReading Quant(string name) => Panel(Badge.Impossible, 53592,
+            Row(5.92, name, 669, 0), Row(68.59, name, 344, 1), Row(6.7, "BERYL (RAW)", 547, 2), Row(18.76, "INERT MATERIALS", 0, 3));
+
+        Assert.Single(engine.OnPanel(Quant("QUANTAINIUM"), Valid, null));
+        Assert.Empty(engine.OnPanel(Quant("QUANTAINIUM (RAW)"), Valid, null));
+        Assert.Empty(engine.OnPanel(Quant("QUANTAINIUM"), Valid, null));
+        Assert.Equal(PanelKeys.Rock(Quant("QUANTAINIUM")), PanelKeys.Rock(Quant("QUANTAINIUM (RAW)")));
+    }
+
+    [Fact]
     public void MediumBadge_FiresNoCannotMine()
     {
         var engine = Engine(new Settings { QualityThreshold = 1000 });

@@ -35,18 +35,33 @@ public static partial class LineFigures
         PercentShape().Match(Digits(text)) is { Success: true } m && double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) is var v && v <= 100 ? v : null;
 
     internal static double? Share(string? text) =>
-        ShareShape().Match(Digits(text)) is { Success: true } m && double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) is var v && v > 0 && v <= 100 ? v : null;
+        ShareShape().Match(RestoreShare(Digits(text))) is { Success: true } m && double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) is var v && v > 0 && v <= 100 ? v : null;
+
+    /// <summary>
+    /// The HUD always prints two places, so a share read with its point dropped ("334%", "4159%") has one reading: the point
+    /// goes two places from the end. Other text is returned unchanged.
+    /// </summary>
+    internal static string RestoreShare(string digits) =>
+        PointlessShareShape().Match(digits) is { Success: true } m ? m.Groups[1].Value.Insert(m.Groups[1].Value.Length - 2, ".") + "%" : digits;
 
     internal static double? Decimal(string? text) =>
         DecimalShape().Match(Digits(text)) is { Success: true } m ? double.Parse(m.Value, CultureInfo.InvariantCulture) : null;
 
-    /// <summary>"8.58 SCU", or under one SCU "754.38m SCU" (milli-SCU).</summary>
+    /// <summary>"8.58 SCU", or under one SCU "754.38m SCU" (milli-SCU). A volume read with its point dropped ("3229SCU") is 32.29.</summary>
     internal static double? Volume(string? text)
     {
         var t = (text ?? "").Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
         var m = VolumeShape().Match(t);
-        if (!m.Success) return null;
-        var v = double.Parse(Digits(m.Groups[1].Value), CultureInfo.InvariantCulture);
+        string number;
+        if (m.Success) number = Digits(m.Groups[1].Value);
+        else if (PointlessVolumeShape().Match(t) is { Success: true } p)
+        {
+            var d = Digits(p.Groups[1].Value);
+            number = d.Insert(d.Length - 2, ".");
+            m = p;
+        }
+        else return null;
+        var v = double.Parse(number, CultureInfo.InvariantCulture);
         return m.Groups[2].Value == "M" ? v / 1000 : v;
     }
 
@@ -64,4 +79,10 @@ public static partial class LineFigures
 
     [GeneratedRegex(@"^([\dOIl]+\.[\dOIl]{2})(M?)SCU$")]
     private static partial Regex VolumeShape();
+
+    [GeneratedRegex(@"^([\dOIl]{3,4})(M?)SCU$")]
+    private static partial Regex PointlessVolumeShape();
+
+    [GeneratedRegex(@"^(\d{3,4})%$")]
+    private static partial Regex PointlessShareShape();
 }

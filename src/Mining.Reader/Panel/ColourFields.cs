@@ -24,7 +24,7 @@ public static class ColourFields
     /// <summary>The share of a piece's ink in purple (or green) that makes it a purple (green) piece.</summary>
     public const double ColouredShare = 0.25;
 
-    internal enum InkColour { None, White, Purple, Green }
+    internal enum InkColour { None, White, Purple, Green, Red }
 
     /// <summary>The colour of one pixel's ink; None for background, glow and anything else.</summary>
     internal static InkColour Classify(byte b, byte g, byte r)
@@ -34,6 +34,8 @@ public static class ColourFields
         if (max < 150) return InkColour.None;
         if (g >= 170 && g - r >= 70 && g - b >= 70) return InkColour.Green;
         if (b >= 215 && b - g >= 50) return InkColour.Purple;
+        // Red names: a hazardous ore (QUANTAINIUM, about 240,60,30; gatac-fov85-0102). Dark in green and blue, so none of the others.
+        if (r >= 170 && r - g >= 90 && r - b >= 110) return InkColour.Red;
         if (min >= 150 && max - min <= 70) return InkColour.White;
         return InkColour.None;
     }
@@ -51,9 +53,9 @@ public static class ColourFields
         var maxGap = (int)Math.Round(SameColourGap * h);
         var minRun = Math.Max(2, (int)Math.Round(MinRun * h));
 
-        // Pieces: runs of columns holding ink (white, purple or green), with the ink of each colour counted.
+        // Pieces: runs of columns holding ink (white, purple, green or red), with the ink of each colour counted.
         var pieces = new List<(int X0, int X1, int[] Ink)>();
-        var counts = new int[4];
+        var counts = new int[5];
         for (var x = x0; x <= x1; x++)
         {
             Array.Clear(counts);
@@ -62,11 +64,11 @@ public static class ColourFields
                 var i = (y * f.Width + x) * 4;
                 counts[(int)Classify(f.Bgra[i], f.Bgra[i + 1], f.Bgra[i + 2])]++;
             }
-            if (counts[1] + counts[2] + counts[3] == 0) continue;
+            if (counts[1] + counts[2] + counts[3] + counts[4] == 0) continue;
             if (pieces.Count > 0 && pieces[^1].X1 == x - 1)
             {
                 var ink = pieces[^1].Ink;
-                for (var c = 1; c < 4; c++) ink[c] += counts[c];
+                for (var c = 1; c < 5; c++) ink[c] += counts[c];
                 pieces[^1] = (pieces[^1].X0, x, ink);
             }
             else
@@ -78,8 +80,9 @@ public static class ColourFields
         // colour with no gap wider than SameColourGap; a change of colour always starts a new field ("(R 572").
         static InkColour ColourOf(int[] ink)
         {
-            var total = (double)(ink[1] + ink[2] + ink[3]);
-            return ink[3] >= ColouredShare * total ? InkColour.Green : ink[2] >= ColouredShare * total ? InkColour.Purple : InkColour.White;
+            var total = (double)(ink[1] + ink[2] + ink[3] + ink[4]);
+            return ink[3] >= ColouredShare * total ? InkColour.Green : ink[2] >= ColouredShare * total ? InkColour.Purple
+                : ink[4] >= ColouredShare * total ? InkColour.Red : InkColour.White;
         }
         // Letters of one word (gaps under LetterGap) stay together whatever their colour: a white letter's glow can make
         // one of its pieces look purple, and a split word reads as junk ("COMPOSI | TI | ION").
@@ -90,7 +93,7 @@ public static class ColourFields
             if (words.Count > 0 && a - words[^1].X1 - 1 <= letterGap)
             {
                 var sum = words[^1].Ink;
-                for (var c = 1; c < 4; c++) sum[c] += ink[c];
+                for (var c = 1; c < 5; c++) sum[c] += ink[c];
                 words[^1] = (words[^1].X0, b, sum);
             }
             else

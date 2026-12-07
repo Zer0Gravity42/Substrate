@@ -163,7 +163,7 @@ public class HudAnchorMemoryTests
         Assert.Contains(plan, i => i is FarTagItem);
         Assert.Contains(plan, i => i is NoteItem);
         Assert.Contains(plan, i => i is TopLineItem);
-        Assert.Contains(plan, i => i is BadgePillItem);
+        Assert.Contains(plan, i => i is BreakPillItem);
     }
 
     [Fact]

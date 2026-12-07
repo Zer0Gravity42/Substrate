@@ -43,6 +43,9 @@ public static class OverlayPalette
     /// <summary>Muted green of a CAN BREAK pill.</summary>
     public static readonly Color Good = Rgba(44, 132, 86, .84);
 
+    /// <summary>Muted orange of a NEEDS MULTIPLE LASER pill (more than one head is needed).</summary>
+    public static readonly Color Multi = Rgba(190, 104, 40, .86);
+
     /// <summary>Muted amber of an UNSURE pill (the two break models disagree).</summary>
     public static readonly Color Unsure = Rgba(176, 124, 36, .84);
 
