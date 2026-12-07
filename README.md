@@ -41,8 +41,9 @@ Substrate reads the screen, the same picture you see. It never reads or changes 
 never injects anything into the game and never sends it input.
 
 It fetches public prices and refinery data from [UEX](https://uexcorp.space); nothing about you is sent there.
-The only other network use is optional and off until you switch it on: sending cut-outs of frames the reader
-struggled with to the developer (see "Sending frames" in [docs/usage.md](docs/usage.md)).
+It also checks GitHub for updates (see Updates below). Everything else it sends is optional and off until you switch it
+on: cut-outs of frames the reader struggled with (see "Sending frames" in [docs/usage.md](docs/usage.md)), and
+anonymous mining stats (see "Sharing stats" below).
 
 ## Status
 
@@ -75,6 +76,39 @@ Running, hotkeys, files and the readers are covered in [docs/usage.md](docs/usag
 The app checks GitHub Releases for newer versions and shows a notice when one exists.
 **Download and restart** installs it after checking the SHA-256. Settings and data are kept.
 To make a release, see [docs/RELEASING.md](docs/RELEASING.md).
+
+## Sharing stats (optional, off by default)
+
+The Training tab in Settings has a switch called Share anonymous mining stats. It stays off until you turn it on and
+agree to the text the app shows. It is separate from sending frames. When it is on, the app sends the developer a short
+summary of what it read, at most once a day.
+
+The summary holds:
+
+- for each rock you scanned: the day, the ores with their percentages and quality, the mass, resistance and instability,
+  the break verdict and your break mode
+- pings, counted by signature and result
+- your ship, heads, modules and gadget
+- how often the reader read or missed, with your HUD maker, FOV and screen height
+- the app and Windows versions, your screen size, display scaling, number of monitors and the game build
+- the star system, if Game.log names it
+- which days you opened the app (the last 14 at most), which pages you use, and your theme, price source and break mode
+- refinery orders added and completed, and counts of updates and errors
+- a random ID made on your PC, which links your summaries together
+
+It never holds your player name, chat, coordinates or exact location, file paths, your PC or Windows user name, your
+invite code, your email, or anything from a screenshot.
+
+The Show what would be sent button next to the switch opens the next summary exactly as it would go, and Make a new
+random ID replaces the ID. Summaries go to a storage bucket the developer runs on Cloudflare. Cloudflare is a US company,
+so they may be processed outside your country. They are kept for up to one year. Cloudflare sees your IP address when a
+summary is sent; the developer's server code does not store it.
+
+Switching sharing off deletes anything not yet sent from your PC. To have your data deleted, send the developer the
+random ID shown in Settings.
+
+Your own counts (rocks scanned, pings read, sessions and so on) are in Your stats on the General tab. They stay on your
+PC whether sharing is on or off.
 
 ## Not in this repository
 
