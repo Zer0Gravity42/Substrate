@@ -363,6 +363,44 @@ public class UiRenderTests
     }
 
     [Fact]
+    public void The_status_strip_has_a_move_overlay_button_at_its_far_right_and_the_plus_sits_level_with_the_chips()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var settings = new Settings { TargetOres = ["Bexalite", "Quantainium", "Laranite"] };
+            var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+            vm.Latest = Make.State(Mining.Core.Pipeline.EngineStatus.GameNotFocused, Mining.Core.Pipeline.ReadingPipeline.GameNotRunningText);
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("scan");
+            Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "window-move-overlay.png");
+
+            // The button is in the strip, on its right-hand end, and the strip's text stays on the left.
+            var button = Logical<Button>(window).Single(b => Equals(b.Content, "Move overlay"));
+            Assert.True(button.IsVisible);
+            Assert.Same(vm.MoveOverlayCommand, button.Command);
+            var strip = (FrameworkElement)button.Parent is DockPanel dock ? dock : throw new Xunit.Sdk.XunitException("the button is not in the status strip");
+            var right = button.TranslatePoint(new Point(button.ActualWidth, 0), strip).X;
+            Assert.InRange(right, strip.ActualWidth - 2, strip.ActualWidth + 1);
+
+            // The plus button's middle is the middle of the chip row's first line.
+            var page = (FrameworkElement)window.Shell.View;
+            var plus = (Button)page.FindName("AddTarget");
+            var chips = Logical<ItemsControl>(page).First(i => i.Items.Count == 3);
+            var container = chips.ItemContainerGenerator.ContainerFromIndex(0);
+            var firstChip = (FrameworkElement)VisualTreeHelper.GetChild(container, 0); // the chip itself, without the gap round it
+            var chipMiddle = firstChip.TranslatePoint(new Point(0, firstChip.ActualHeight / 2), page).Y;
+            var plusMiddle = plus.TranslatePoint(new Point(0, plus.ActualHeight / 2), page).Y;
+            Assert.True(Math.Abs(plusMiddle - chipMiddle) <= 1, $"plus middle {plusMiddle:0.0}, chip middle {chipMiddle:0.0} (chip {firstChip.GetType().Name} {firstChip.ActualHeight:0.0} high)");
+            window.Close();
+        });
+    }
+
+    [Fact]
     public void The_scan_page_draws_a_read_signature_with_its_matches_and_chart()
     {
         Ui.Value.Invoke(() =>

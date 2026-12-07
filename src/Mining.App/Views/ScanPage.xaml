@@ -74,7 +74,10 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <Button x:Name="AddTarget" Grid.Column="1" Content="+" Width="44" Height="28" FontSize="16" VerticalAlignment="Top" Click="OnAddTarget" ToolTip="Add target ores" />
+                        <Button x:Name="AddTarget" Grid.Column="1" Width="44" Height="28" Margin="0,4,0,0" VerticalAlignment="Top" Click="OnAddTarget" ToolTip="Add target ores"
+                                AutomationProperties.Name="Add target ores">
+                            <Path Data="M6,0 V12 M0,6 H12" Width="12" Height="12" StrokeThickness="1.8" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Button>
                         <Popup x:Name="TargetPicker" Grid.Column="1" PlacementTarget="{Binding ElementName=AddTarget}" Placement="Bottom" HorizontalOffset="-250"
                                StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Closed="OnPickerClosed">
                             <Border Width="280" Padding="10" Margin="0,4,8,8" CornerRadius="4" BorderThickness="1"

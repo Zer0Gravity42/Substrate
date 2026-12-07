@@ -120,10 +120,10 @@ section):
 
 | Keys | Action |
 |---|---|
-| Ctrl+Alt+E | Enter or leave overlay edit mode. |
-| Ctrl+Alt+W | "That was wrong": save the current frame and what was read. |
-| Ctrl+Alt+M | Mute or unmute sounds. |
-| Ctrl+Alt+T | Training capture: save the last frame read, numbered, in the training folder. |
+| Alt+Shift+E | Enter or leave overlay edit mode. |
+| Alt+Shift+W | "That was wrong": save the current frame and what was read. |
+| Alt+Shift+M | Mute or unmute sounds. |
+| Alt+Shift+T | Training capture: save the last frame read, numbered, in the training folder. |
 
 They work while Star Citizen has focus. The game reads the keyboard itself, so Windows does not
 deliver ordinary registered hotkeys (RegisterHotKey) to other apps while it is in front; the app
@@ -147,17 +147,19 @@ Ctrl+V, Ctrl+X, Ctrl+Z, Ctrl+Y, Ctrl+A, Ctrl+S, Alt+F4, Alt+Tab, Ctrl+Esc, Win+L
 Ctrl+Alt+Delete. Invalid input keeps the old hotkey and the
 status area says why. The change applies at once and is saved in `settings.json`
 (`editModeHotkey`, `thatWasWrongHotkey`, `muteHotkey`, `trainingCaptureHotkey`); an invalid value there falls back to the
-default. An older `settings.json` that already gives Ctrl+Alt+T to another action keeps it; the training
-capture then takes Ctrl+Alt+Shift+T (or Ctrl+Alt+F8).
+default. An older `settings.json` that already gives Alt+Shift+T to another action keeps it; the training
+capture then takes Alt+Shift+F8 (or Alt+Shift+F9). A settings file that still has the old Ctrl+Alt
+defaults (Ctrl+Alt+E, W, M and T) moves to the Alt+Shift ones once, when it is loaded.
 
 If another program already holds a combination, the app window shows a warning for it. The keyboard
 listener still catches it, so the action works, but the other program reacts to the keys too: choose another
-combination. If Ctrl+Alt+M is taken by another program, set the mute hotkey to something
+combination. If Alt+Shift+M is taken by another program, set the mute hotkey to something
 else, or untick **Sounds** in the Alerts section, which does the same thing.
 
 ## Edit mode
 
-Ctrl+Alt+E greys the screen and makes the overlay elements movable: drag to move, mouse wheel to
+The **Move overlay** button at the right end of the status bar at the top of the app window does the same as
+Alt+Shift+E (with the game not running it tells you to start the game first). Edit mode greys the screen and makes the overlay elements movable: drag to move, mouse wheel to
 scale, right-click to reset an element. Sizes and offsets are limited so each note stays near what
 it labels. The layout is saved per monitor. The far tag and the panel notes stay where they were first
 placed and move only when you drag them here; right-click reset also clears that place, so the next
@@ -167,21 +169,21 @@ Edit mode ends and saves when you:
 
 - click **DONE**,
 - press Esc (click the dimmed screen first if Esc does nothing; that gives the overlay focus),
-- press Ctrl+Alt+E again,
+- press Alt+Shift+E again,
 - or it leaves by itself: when the game window has been gone for 3 seconds (live only) or nothing
   was dragged, scaled or reset for 10 minutes.
 
 ## "That was wrong"
 
-Press Ctrl+Alt+W when the overlay shows something wrong. The app saves the frame (`frame.png`) and
+Press Alt+Shift+W when the overlay shows something wrong. The app saves the frame (`frame.png`) and
 what it read (`reading.json`) into a new folder
 `%LOCALAPPDATA%\MiningOverlay\misreads\<yyyyMMdd-HHmmss-fff>\`. These are the material for new
-labelled fixtures and templates. (Ctrl+Alt+E and Ctrl+Alt+W here are the defaults; the configured
+labelled fixtures and templates. (Alt+Shift+E and Alt+Shift+W here are the defaults; the configured
 hotkeys apply.)
 
 ## Training captures
 
-Press Ctrl+Alt+T in game to save a training sample for the HUD readers. The app saves the frame the read
+Press Alt+Shift+T in game to save a training sample for the HUD readers. The app saves the frame the read
 loop last read (no extra capture, no delay to reading) as
 `<manufacturer>-fov<fov>-<seq>.png` plus a `.json` sidecar with the same name: the UTC time, frame size,
 UI scale, monitor, manufacturer, FOV, app version, and what the readers produced for that frame (every ping

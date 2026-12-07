@@ -103,6 +103,7 @@ public sealed class AppHost : IDisposable
         _upload = new UploadService(_http, _settings.Snapshot);
         _upload.StatusChanged += () => Post(() => ViewModel.UploadStatusText = _upload.Status);
         ViewModel.SendUploadNow = _upload.SendNow;
+        ViewModel.MoveOverlay = () => EditModeRequested?.Invoke();
         _upload.Start();
         if (!IsReplay)
         {
