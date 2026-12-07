@@ -251,19 +251,26 @@ public sealed partial class MainViewModel
         get
         {
             if (_break is not { } b) return [];
+            var who = b.Heads.Count == 1 ? (HeadSlots.Count > 1 ? "one head gets" : "your head gets") : "your heads get";
             var lines = new List<string>
             {
-                $"The rock drains {b.Drain.ToString("N0", Inv)} power a second; your heads get {b.Through.ToString("N0", Inv)} through.",
+                b.Through <= 0
+                    ? $"The rock drains {b.Drain.ToString("N0", Inv)} power a second, and its resistance stops every head: no power gets through."
+                    : $"The rock drains {b.Drain.ToString("N0", Inv)} power a second; {who} {b.Through.ToString("N0", Inv)} through.",
             };
-            if (b.Heads.Count > 1)
+            if (b.Heads.Count > 1 && b.Through > 0)
                 lines.Add(string.Join(" + ", b.Heads.Select(h => h.PowerThrough.ToString("N0", Inv))) + " through, head by head.");
             if (b.CanBreak || b.Through >= b.Drain)
                 lines.Add(b.HoldPercent is { } h ? $"Hold the throttle near {Math.Min(100, h).ToString("0", Inv)} %." : "");
+            else if (b.HeadsNeeded is not { } n)
+                lines.Add("No head of yours gets through this rock's resistance.");
+            else if (_plan?.Mode == BreakMode.Solo && n > 1 && n <= HeadSlots.Count)
+                lines.Add($"One head is not enough: {n.ToString(Inv)} like your best one would break it (switch to Whole crew).");
             else
-                lines.Add(b.HeadsNeeded is { } n ? $"It would take {n.ToString(Inv)} heads like your best one." : "No head of yours gets through this rock's resistance. A gadget or a lower-resistance head may.");
+                lines.Add($"It would take {n.ToString(Inv)} heads like your best one.");
             lines.Add(b.LinearCanBreak == (b.Through >= b.Drain)
-                ? $"Cross-check agrees (needs {Power(b.LinearNeeded)} of {Power(b.LinearAvailable)})."
-                : $"Cross-check disagrees: it needs {Power(b.LinearNeeded)} of {Power(b.LinearAvailable)}. Treat this one as a toss-up.");
+                ? "A second model agrees."
+                : "A second model disagrees, so treat this one as a toss-up.");
             if (_plan?.WithoutActive is { } without)
                 lines.Add(without.CanBreak && without.HoldPercent is { } wh
                     ? $"Without active modules: hold near {Math.Min(100, wh).ToString("0", Inv)} %."
@@ -275,7 +282,6 @@ public sealed partial class MainViewModel
     /// <summary>A ship with two or three numbered head seats names them by where they are: Left and Right, or Left, Right and Middle.</summary>
     internal static string SeatLabel(string name, int seatCount, int index) => SeatNames.Label(name, seatCount, index);
 
-    private static string Power(double p) => double.IsInfinity(p) ? "more than any head has" : p.ToString("N0", Inv);
 
     private void BuildHeadSlots()
     {
@@ -335,9 +341,47 @@ public sealed partial class MainViewModel
         RaiseLoadout();
     }
 
+    // ---------------------------------------------------------------- reach
+
+    private static readonly double[] ReachSteps = [0, 20, 40, 60, 80];
+
+    /// <summary>The resistance the reach headline speaks of: the rock's when one is in the boxes, else 40 %.</summary>
+    private double ReachResistance => TryNumber(_rockResistanceText) is { } r and >= 0 and <= 100 ? r : 40;
+
+    private double Reach(double resistance) =>
+        BreakReach.MaxMass(CurrentSetups(), resistance, _get().BreakMode, _gear.FindGadget(LoadoutGadget), _get().CountActiveModules);
+
+    /// <summary>The heaviest rock the loadout breaks at 0, 20, 40, 60 and 80 % resistance; the step nearest the rock's is marked.</summary>
+    public IReadOnlyList<ReachCell> ReachCells
+    {
+        get
+        {
+            if (CurrentSetups().Count == 0) return [];
+            var near = ReachSteps.OrderBy(s => Math.Abs(s - ReachResistance)).First();
+            return ReachSteps.Select(s => new ReachCell(s.ToString("0", Inv) + " %", ReachText(Reach(s)), s == near)).ToList();
+        }
+    }
+
+    public string ReachHeadline
+    {
+        get
+        {
+            if (CurrentSetups().Count == 0) return "";
+            var r = ReachResistance;
+            var max = Reach(r);
+            var who = _get().BreakMode == BreakMode.Solo && HeadSlots.Count > 1 ? " with one head" : "";
+            return max <= 0
+                ? $"Nothing breaks at {r.ToString("0.#", Inv)} % resistance{who}"
+                : $"Breaks up to {ReachText(max)} at {r.ToString("0.#", Inv)} % resistance{who}";
+        }
+    }
+
+    private static string ReachText(double kg) => kg <= 0 ? "—" : (Math.Floor(kg / 100) * 100).ToString("N0", Inv) + " kg";
+
     private void RaiseLoadout()
     {
         _plan = Compute();
+        Raise(nameof(ReachCells), nameof(ReachHeadline));
         Raise(nameof(HasGear), nameof(GearNote), nameof(LoadoutShips), nameof(LoadoutShip), nameof(HeadSlots), nameof(GadgetOptions), nameof(LoadoutGadget),
             nameof(VerdictText), nameof(VerdictLevel), nameof(VerdictHint), nameof(VerdictLines),
             nameof(TrainingManufacturerNote), nameof(TrainingNameText),

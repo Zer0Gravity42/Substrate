@@ -92,7 +92,7 @@
                         </Border.Style>
                     </Border>
                     <TextBlock Text="{Binding StatusText}" FontSize="15" FontWeight="SemiBold" DockPanel.Dock="Left" Margin="0,0,14,0" />
-                    <TextBlock Text="{Binding HealthText}" Style="{StaticResource Hint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    <TextBlock Text="{Binding HealthText}" ToolTip="{Binding HealthDetail}" Style="{StaticResource Hint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                 </DockPanel>
             </Border>
 

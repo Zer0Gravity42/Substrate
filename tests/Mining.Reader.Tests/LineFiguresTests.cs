@@ -52,7 +52,7 @@ public class LineTextModelDecodeTests
     }
 }
 
-public class LinePanelReaderParseTests
+public class LineFiguresTests
 {
     [Theory]
     [InlineData("2614", 2614.0)]
@@ -61,7 +61,7 @@ public class LinePanelReaderParseTests
     [InlineData("l0l", 101.0)]
     [InlineData("26a4", null)]
     [InlineData("", null)]
-    public void Whole(string text, double? expected) => Assert.Equal(expected, LinePanelReader.Whole(text));
+    public void Whole(string text, double? expected) => Assert.Equal(expected, LineFigures.Whole(text));
 
     [Theory]
     [InlineData("65%", 65.0)]
@@ -70,7 +70,7 @@ public class LinePanelReaderParseTests
     [InlineData("%", null)]
     [InlineData("165%", null)]
     [InlineData("65", null)]
-    public void Percent(string text, double? expected) => Assert.Equal(expected, LinePanelReader.Percent(text));
+    public void Percent(string text, double? expected) => Assert.Equal(expected, LineFigures.Percent(text));
 
     [Theory]
     [InlineData("9.82%", 9.82)]
@@ -78,13 +78,13 @@ public class LinePanelReaderParseTests
     [InlineData("2.", null)]
     [InlineData("0.00%", null)]
     [InlineData("101.00%", null)]
-    public void Share(string text, double? expected) => Assert.Equal(expected, LinePanelReader.Share(text));
+    public void Share(string text, double? expected) => Assert.Equal(expected, LineFigures.Share(text));
 
     [Theory]
     [InlineData("95.74", 95.74)]
     [InlineData("848.05", 848.05)]
     [InlineData("44.5", null)]
-    public void Decimal(string text, double? expected) => Assert.Equal(expected, LinePanelReader.Decimal(text));
+    public void Decimal(string text, double? expected) => Assert.Equal(expected, LineFigures.Decimal(text));
 
     [Theory]
     [InlineData("8.58 SCU", 8.58)]
@@ -93,7 +93,7 @@ public class LinePanelReaderParseTests
     [InlineData(".58SC0", null)]
     public void Volume(string text, double? expected)
     {
-        var v = LinePanelReader.Volume(text);
+        var v = LineFigures.Volume(text);
         if (expected is null) Assert.Null(v);
         else Assert.Equal(expected.Value, v!.Value, 6);
     }
@@ -108,7 +108,7 @@ public class LinePanelReaderParseTests
     public void Exact_names(string read, string? expected)
     {
         var vocabulary = PanelNames.Vocabulary(OreCatalog.Default);
-        Assert.Equal(expected, LinePanelReader.ExactName(read, vocabulary));
+        Assert.Equal(expected, LineFigures.ExactName(read, vocabulary));
     }
 }
 
@@ -181,46 +181,3 @@ public class ColourFieldsTests
     }
 }
 
-/// <summary>The line reader on the owner's own Hyun frames (C:\MiningTraining\raw); skipped where they or the model are not on this machine.</summary>
-public class LinePanelReaderFrameTests
-{
-    private const string Raw = @"C:\MiningTraining\raw";
-
-    private static string? ModelFolder() =>
-        FixtureFactAttribute.ProjectRoot() is { } root && File.Exists(Path.Combine(root, "models", "textline", LineTextModel.ModelFile))
-            ? Path.Combine(root, "models", "textline") : null;
-
-    public sealed class HyunFrameFactAttribute : FactAttribute
-    {
-        public HyunFrameFactAttribute()
-        {
-            if (ModelFolder() is null) Skip = "no line reader model in models/textline";
-            else if (!File.Exists(Path.Combine(Raw, "gatac-fov85-0086.png"))) Skip = "no Hyun frames in " + Raw;
-        }
-    }
-
-    [HyunFrameFact]
-    public void Reads_a_riccite_panel_whole()
-    {
-        using var model = LineTextModel.TryLoad(ModelFolder()!, out _)!;
-        var r = new LinePanelReader(model, OreCatalog.Default).Read(FrameLoader.FromPng(Path.Combine(Raw, "gatac-fov85-0086.png")));
-
-        Assert.NotNull(r);
-        Assert.Equal((2614.0, 65.0, 95.74, 8.58), (r.MassKg, r.ResistancePct, r.Instability, r.TotalScu));
-        Assert.Equal([(9.82, "RICCITE (ORE)", 525), (33.29, "RICCITE (ORE)", 325), (8.30, "LARANITE (RAW)", 510), (48.57, "INERT MATERIALS", 0)],
-            r.Rows.Select(x => (x.Percent, x.OreText, x.Quality)));
-        Assert.True(PanelValidator.Validate(r, OreCatalog.Default).IsValid);
-    }
-
-    [HyunFrameFact]
-    public void Reads_a_green_resistance()
-    {
-        var frame = Path.Combine(Raw, "gatac-misread-0001.png");
-        if (!File.Exists(frame)) return;
-        using var model = LineTextModel.TryLoad(ModelFolder()!, out _)!;
-        var r = new LinePanelReader(model, OreCatalog.Default).Read(FrameLoader.FromPng(frame));
-
-        Assert.Equal(41.0, r?.ResistancePct);
-        Assert.Equal(1362.0, r?.MassKg);
-    }
-}

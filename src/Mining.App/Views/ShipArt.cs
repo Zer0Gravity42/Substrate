@@ -21,7 +21,7 @@ internal static partial class ShipArt
     private static readonly ShipOutline Prospector = new(prospector_Body, prospector_Detail, prospector_Accent, [(75, 281)]);
 
     // With the nose on the left the ship's left (port) side is the bottom of the picture: Head 1 is Left, Head 2 Right, Head 3 Middle.
-    private static readonly ShipOutline Mole = new(mole_Body, mole_Detail, mole_Accent, [(372, 454), (372, 107), (215, 281)]);
+    private static readonly ShipOutline Mole = new(mole_Body, mole_Detail, mole_Accent, [(372, 454), (372, 107), (115, 281)]);
 
     private static readonly ShipOutline Golem = new(golem_Body, golem_Detail, golem_Accent, [(24, 281)]);
 

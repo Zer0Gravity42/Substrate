@@ -95,6 +95,7 @@ if (args.Length > 0 && args[0] == "panel-wordboot") return PanelLabelBoot.RunWor
 
 // panel-stages prints the scan-panel reader stage by stage (see PanelStages).
 if (args.Length > 0 && args[0] == "panel-stages") return PanelStages.Run(args);
+if (args.Length > 1 && args[0] == "ship-log") return ShipLogEval.Run(args.Skip(1).ToList());
 
 // capture-once has its own flags (--overwrite, --prefix): parsed apart from the shared options below.
 if (args.Length > 0 && args[0] == "capture-once")
@@ -114,7 +115,7 @@ for (var i = 0; i < args.Length; i++)
 {
     if (args[i].StartsWith("--", StringComparison.Ordinal))
     {
-        if (i + 1 >= args.Length || args[i] is not ("--resample" or "--templates" or "--screen-height" or "--panel-templates" or "--match" or "--fonts" or "--gate" or "--runs" or "--panel-synth" or "--capture"))
+        if (i + 1 >= args.Length || args[i] is not ("--resample" or "--templates" or "--screen-height" or "--panel-templates" or "--match" or "--fonts" or "--gate" or "--runs" or "--panel-synth" or "--capture" or "--line-model"))
         {
             Console.Error.WriteLine(Usage);
             return 2;
@@ -219,8 +220,6 @@ if (positional.Count >= 2 && positional[0] == "panel-margins")
 if (positional.Count > 0 && positional[0] == "panel-clashes")
     return PanelEval.Clashes(panelFolder, positional.Count > 1 ? double.Parse(positional[1], CultureInfo.InvariantCulture) : PanelHarvester.MaxCrossScore);
 
-if (positional.Count >= 2 && positional[0] == "panel-lines")
-    return PanelLinesEval.Run(positional.Skip(1).ToList(), options.TryGetValue("--line-model", out var lmFolder) ? lmFolder : Path.Combine("models", "textline"));
 
 if (positional.Count >= 2 && positional[0] == "panel-dump")
 {

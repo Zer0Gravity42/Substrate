@@ -61,6 +61,10 @@ public sealed partial class MainViewModel : ObservableObject
             .ToList();
         _maxMassText = MassText(s.MaxMassKg);
         ExportLogCommand = new RelayCommand(ExportLog);
+        OpenAutoFolderCommand = new RelayCommand(OpenAutoFolder);
+        MakeAutoZipCommand = new RelayCommand(MakeAutoZip);
+        SaveUploadCodeCommand = new RelayCommand(SaveUploadCodeFromDraft);
+        SendUploadNowCommand = new RelayCommand(() => SendUploadNow?.Invoke());
         TestTargetSoundCommand = new RelayCommand(() => TestSound(new Alert(AlertKind.TargetFound, "Test: target found", null)));
         TestQualitySoundCommand = new RelayCommand(() => TestSound(new Alert(AlertKind.QualityHit, "Test: quality hit", "Iron, 874")));
         TestCanMineSoundCommand = new RelayCommand(() => TestSound(new Alert(AlertKind.CanMine, "Test: can mine", null)));
@@ -121,6 +125,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Asks where to export; null cancels. Set by the window (a save dialog).</summary>
     public Func<string?>? ChooseExportPath { get; set; }
+
+    /// <summary>Shows a folder, or a file selected in its folder, in Explorer. Set by the window.</summary>
+    public Action<string>? RevealRequested { get; set; }
 
     /// <summary>Why the session log is unavailable, or null.</summary>
     public string? LogUnavailable
@@ -280,7 +287,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (value is not null)
                 RememberScan(value);
             RefreshLog();
-            Raise(nameof(Latest), nameof(StatusText), nameof(HealthText), nameof(HealthLevel), nameof(WarningText),
+            Raise(nameof(Latest), nameof(StatusText), nameof(HealthText), nameof(HealthDetail), nameof(HealthLevel), nameof(WarningText),
                 nameof(PingLines), nameof(PanelLines), nameof(PriceAgeText), nameof(YieldAgeText), nameof(MarketAgeText),
                 nameof(HasScan), nameof(ScanSignatureText), nameof(ScanAgeText), nameof(ScanMatches), nameof(ScanMatchNote), nameof(ScanOreName), nameof(ScanOreCountText), nameof(ScanOreMoreText), nameof(ChartTitle),
                 nameof(ClusterSteps), nameof(HasRockInfo), nameof(ShowFarScan), nameof(DepositMassText), nameof(DepositResistanceText),
@@ -314,7 +321,21 @@ public sealed partial class MainViewModel : ObservableObject
 
     private static bool TooFew(HealthSnapshot h) => h.PingsRead < ReaderHealth.MinPings && h.PanelsFound < ReaderHealth.MinPanels;
 
+    /// <summary>The status bar's line: how the reading goes, with the panels and signatures read this session.</summary>
     public string HealthText
+    {
+        get
+        {
+            if (_latest?.Health is not { } h)
+                return "No readings yet";
+            var level = HealthDetail.Split(':')[0];
+            var noun = h.PingsRead == 1 ? "signature" : "signatures";
+            return string.Create(Inv, $"{level} · {h.PanelsFound} panels · {h.PingsRead} {noun}");
+        }
+    }
+
+    /// <summary>Every count behind the status line, for its tooltip.</summary>
+    public string HealthDetail
     {
         get
         {
@@ -774,6 +795,64 @@ public sealed partial class MainViewModel : ObservableObject
         Raise(nameof(TrainingStatusText));
     }
 
+    /// <summary>Saves training frames by itself when the reader has trouble with one (Settings, Training captures).</summary>
+    public bool AutoTrainingCapture
+    {
+        get => _get().AutoTrainingCapture;
+        set { Change(s => s.AutoTrainingCapture = value); Raise(); }
+    }
+
+    private int _autoCaptures;
+
+    /// <summary>The automatic captures this session, one line updated in place (no notice each time); empty until the first.</summary>
+    public string AutoCaptureText { get; private set; } = "";
+
+    /// <summary>An automatic capture finished (UI thread): counted when saved; a failure is said once in the line.</summary>
+    public void RecordAutoCapture(TrainingCaptureResult result, string why, bool full)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (result.Ok) _autoCaptures++;
+        var noun = _autoCaptures == 1 ? "hard frame" : "hard frames";
+        AutoCaptureText = result.Ok
+            ? $"Auto capture: {_autoCaptures.ToString(Inv)} {noun} saved this session, last at {Clock().ToString("HH:mm", Inv)} ({why})"
+              + (full ? "; the session's limit is reached" : "")
+            : $"Auto capture: {result.Text}";
+        Raise(nameof(AutoCaptureText));
+    }
+
+    public ICommand OpenAutoFolderCommand { get; }
+
+    public ICommand MakeAutoZipCommand { get; }
+
+    /// <summary>What the last zip of automatic captures did, one line; empty until the first.</summary>
+    public string AutoZipText { get; private set; } = "";
+
+    private void OpenAutoFolder()
+    {
+        var auto = AutoCaptureExport.AutoFolder(_get().TrainingFolder);
+        try
+        {
+            Directory.CreateDirectory(auto);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Notify($"Could not open {auto}: {ex.Message}");
+            return;
+        }
+        RevealRequested?.Invoke(auto);
+    }
+
+    private void MakeAutoZip()
+    {
+        var zip = AutoCaptureExport.Zip(_get().TrainingFolder, Clock().LocalDateTime);
+        AutoZipText = zip.Ok
+            ? $"Zipped {zip.Frames.ToString(Inv)} {(zip.Frames == 1 ? "frame" : "frames")} to {Path.GetFileName(zip.Path)}. Look through them first: they are full screenshots and can show chat names."
+            : $"Zip not made: {zip.Reason}";
+        Raise(nameof(AutoZipText));
+        if (zip.Path is { } path)
+            RevealRequested?.Invoke(path);
+    }
+
     private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     /// <summary>Blank = off; otherwise a whole number of kg above 0.</summary>
@@ -1050,7 +1129,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     private static string Num(double v) => v.ToString("0.##", Inv);
 
-    private static string Signed(double v) => v > 0 ? "+" + Num(v) : Num(v);
+    /// <summary>A figure with its sign: "+25", "−30" (a true minus, not a hyphen), "0".</summary>
+    internal static string Signed(double v) => v > 0 ? "+" + Num(v) : v < 0 ? "−" + Num(-v) : Num(v);
 
     // ---------------------------------------------------------------- saving
 

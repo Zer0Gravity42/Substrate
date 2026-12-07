@@ -97,13 +97,16 @@ public class MainViewModelTests
         var vm = Vm();
         vm.Latest = Make.State(EngineStatus.Active, health: Make.Health(HealthLevel.Red, pings: 20, unclear: 15, panels: 6, valid: 1));
         Assert.StartsWith("Reading poorly", vm.HealthText);
-        Assert.Contains("6 panels, 1 valid", vm.HealthText);
-        Assert.Contains("20 pings, 15 unclear", vm.HealthText);
+        Assert.Contains("6 panels, 1 valid", vm.HealthDetail);
+        Assert.Equal("Reading poorly · 6 panels · 20 signatures", vm.HealthText);
+        Assert.Contains("20 pings, 15 unclear", vm.HealthDetail);
         Assert.Equal(HealthLevel.Red, vm.HealthLevel);
 
         vm.Latest = Make.State(EngineStatus.Active, health: Make.Health(HealthLevel.Green, pings: 3, panels: 12, valid: 12));
         Assert.Equal(HealthLevel.Green, vm.HealthLevel);
-        Assert.StartsWith("Reading well: 12 panels, 12 valid", vm.HealthText);
+        Assert.Equal("Reading well · 12 panels · 3 signatures", vm.HealthText);
+        Assert.DoesNotContain("ms per read", vm.HealthText);
+        Assert.Contains("ms per read", vm.HealthDetail);
     }
 
     [Fact]
@@ -111,8 +114,8 @@ public class MainViewModelTests
     {
         var vm = Vm();
         vm.Latest = Make.State(EngineStatus.Active, health: Make.Health(HealthLevel.Green, pings: 1, unclear: 1));
-        Assert.StartsWith("Too few reads to judge yet", vm.HealthText);
-        Assert.Contains("1 pings, 1 unclear", vm.HealthText);
+        Assert.Equal("Too few reads to judge yet · 0 panels · 1 signature", vm.HealthText);
+        Assert.Contains("1 pings, 1 unclear", vm.HealthDetail);
         Assert.Null(vm.HealthLevel);
     }
 
@@ -414,7 +417,7 @@ public class MainViewModelTests
 
         vm.SelectedStation = "ARC-L1";
         Assert.Equal("ARC-L1", _settings.RefineryStation);
-        Assert.Equal("-2", vm.ModifierRows.Single(r => r.Ore == "Gold").UexText);
+        Assert.Equal("−2", vm.ModifierRows.Single(r => r.Ore == "Gold").UexText);
     }
 
     [Fact]

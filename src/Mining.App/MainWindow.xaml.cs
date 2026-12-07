@@ -34,6 +34,7 @@ public partial class MainWindow : Window
         DataContext = viewModel;
         Icon = Mining.App.Icons.AppIcon.Render(256);
         viewModel.ChooseExportPath = ChooseExportPath;
+        viewModel.RevealRequested = Reveal;
         // Enter commits a text field (they save on losing focus).
         AddHandler(KeyDownEvent, new KeyEventHandler(OnKeyDown), handledEventsToo: true);
     }
@@ -70,6 +71,20 @@ public partial class MainWindow : Window
     {
         if (e.Key == Key.Enter && e.OriginalSource is TextBox box)
             box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+    }
+
+    /// <summary>Shows a folder in Explorer, or a file selected in its folder.</summary>
+    private static void Reveal(string path)
+    {
+        try
+        {
+            var args = System.IO.File.Exists(path) ? $"/select,\"{path}\"" : $"\"{path}\"";
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", args) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            // Explorer could not start: the line next to the button still says where the files are.
+        }
     }
 
     private string? ChooseExportPath()

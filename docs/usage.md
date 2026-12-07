@@ -199,6 +199,21 @@ reading with its bounds, kind, number and reason; the ping results; a summary of
 - **Privacy.** Captures are full frames and may show other players' names in chat. They stay in the
   training folder: never copy them into this repository or its fixtures.
 
+## Sending frames (optional, off by default)
+
+The app sends nothing unless you switch on **Send them to the developer** in Settings (Training tab, Help improve the reader), agree to
+the text shown there, and enter an invite code. The code is kept protected for your Windows user (Windows data protection).
+
+- **What is sent:** a cut-out around the scan panel, or around scan pings the reader could not read. Each cut-out comes
+  with a small text file: what the reader read, the app version, the screen size, the FOV and the ship maker.
+- **What can show:** a cut-out can still show other players' names or chat if they are inside it.
+- **Where:** a storage bucket the developer runs on Cloudflare. Cloudflare is a US company, so the data may be processed
+  outside your country. Only the developer can read it.
+- **Your code** links the uploads to you. Cloudflare carries the traffic and sees your IP address; the upload service's
+  code does not store it.
+- **How long:** deleted after 14 days. Ask the developer to delete something sooner.
+- **How to stop:** switch it off in Settings. Frames still waiting on your PC stay there until sent or deleted.
+
 ## Display independence
 
 The reader captures the game window's client area wherever it is, normalises each frame to a

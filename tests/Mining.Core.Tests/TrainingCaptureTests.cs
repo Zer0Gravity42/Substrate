@@ -33,11 +33,11 @@ internal sealed class TrainingTempDir : IDisposable
 public class TrainingCaptureNamingTests
 {
     [Fact]
-    public void Defaults_are_argo_fov_85_and_the_training_folder()
+    public void Defaults_are_argo_fov_86_and_the_training_folder()
     {
         Assert.Equal(["argo", "gatac", "misc", "drake"], TrainingCapture.Manufacturers);
         Assert.Equal("argo", TrainingCapture.DefaultManufacturer);
-        Assert.Equal(85, TrainingCapture.DefaultFov);
+        Assert.Equal(86, TrainingCapture.DefaultFov);
         Assert.Equal(@"C:\MiningTraining\raw", TrainingCapture.DefaultFolder);
         Assert.Equal("argo-fov116", TrainingCapture.Prefix("argo", 116));
         Assert.Equal("drake-fov86-0012.png", TrainingCapture.FileName("drake-fov86", 12, ".png"));

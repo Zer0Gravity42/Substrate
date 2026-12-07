@@ -81,6 +81,16 @@ public class ReadConfirmerTests
             new PanelValidation(true, null), null, [null]);
 
     [Fact]
+    public void Looks_that_find_the_labels_but_no_figures_are_not_misses_for_the_pending_pair()
+    {
+        var c = new ReadConfirmer();
+        Assert.True(c.Panel(ValidPanel())!.Pending);
+        for (var i = 0; i < ReadConfirmer.PanelMissGraceReads * 3; i++)
+            Assert.Null(c.Panel(null, labelsSeen: true));
+        Assert.False(c.Panel(ValidPanel())!.Pending);
+    }
+
+    [Fact]
     public void A_panel_missed_for_one_read_keeps_its_pending_pair_but_an_invalid_read_resets_it()
     {
         var c = new ReadConfirmer();
@@ -95,8 +105,18 @@ public class ReadConfirmerTests
 
         c = new ReadConfirmer();
         c.Panel(ValidPanel());
-        for (var i = 0; i < ReadConfirmer.MissGraceReads + 1; i++)
+        for (var i = 0; i < ReadConfirmer.PanelMissGraceReads + 1; i++)
             c.Panel(null);
         Assert.True(c.Panel(ValidPanel())!.Pending);
+    }
+
+    [Fact]
+    public void A_steadied_panel_shows_at_once_and_is_held_for_eight_misses()
+    {
+        Assert.Equal(8, ReadConfirmer.PanelMissGraceReads);
+        var c = new ReadConfirmer();
+        Assert.False(c.Panel(ValidPanel(), steadied: true)!.Pending);
+        for (var i = 0; i < ReadConfirmer.PanelMissGraceReads; i++) c.Panel(null);
+        Assert.False(c.Panel(ValidPanel())!.Pending);
     }
 }

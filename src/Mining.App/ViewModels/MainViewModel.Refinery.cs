@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows.Input;
+using Mining.Core.Pricing;
 using Mining.Core.Refining;
 
 namespace Mining.App.ViewModels;
@@ -10,7 +11,7 @@ namespace Mining.App.ViewModels;
 /// method, cost), empty for typed ones.
 /// </summary>
 public sealed record RefineryOrderRow(string Id, string Station, string Contents, string ScuText, string LeftText, string DoneAtText, bool IsDone, ICommand Collect,
-    bool IsAuto = false, string Detail = "");
+    bool IsAuto = false, string Detail = "", double Progress = 0, string StatusText = "", string ActionText = "", string ValueText = "");
 
 /// <summary>The Refinery page's order book: the player notes each work order they start, and the rail shows a badge when one is done.</summary>
 public sealed partial class MainViewModel
@@ -119,6 +120,7 @@ public sealed partial class MainViewModel
         NewOrderContents = "";
         NewOrderScu = "";
         NewOrderTime = "";
+        _newOrderOpen = null; // fold the form away now that there is an order
         RefreshOrders();
     }
 
@@ -148,17 +150,99 @@ public sealed partial class MainViewModel
     private void RefreshOrders()
     {
         var now = Clock();
-        OrderRows = _orders.Orders.Select(o => new RefineryOrderRow(
-            o.Id, o.Station, o.Contents,
-            o.Scu > 0 ? o.Scu.ToString("0.##", CultureInfo.InvariantCulture) + " SCU" : "",
-            o.IsDone(now) ? "DONE" : RefineryTime.Format(o.Left(now)),
-            o.IsDone(now) ? "ready to collect" : "done " + DoneWhen(o.DoneAt, now),
-            o.IsDone(now),
-            new RelayCommand(() => CollectOrder(o.Id)),
-            o.Auto,
-            AutoDetail(o))).ToList();
+        // Ready orders first (they want an action), then the rest by when they finish.
+        OrderRows = _orders.Orders.OrderBy(o => o.IsDone(now) ? 0 : 1).ThenBy(o => o.DoneAt).Select(o =>
+        {
+            var done = o.IsDone(now);
+            var total = o.Duration.TotalSeconds;
+            var progress = done ? 1 : total <= 0 ? 0 : Math.Clamp((now - o.Started).TotalSeconds / total, 0, 1);
+            return new RefineryOrderRow(
+                o.Id, o.Station, o.Contents,
+                o.Scu > 0 ? o.Scu.ToString("0.##", CultureInfo.InvariantCulture) + " SCU" : "",
+                done ? "DONE" : RefineryTime.Format(o.Left(now)),
+                done ? "finished " + DoneWhen(o.DoneAt, now) : "done " + DoneWhen(o.DoneAt, now),
+                done,
+                new RelayCommand(() => CollectOrder(o.Id)),
+                o.Auto,
+                AutoDetail(o),
+                progress,
+                done ? "READY" : "REFINING",
+                done ? "Collect" : "Cancel",
+                OrderValue(o) is { } v ? "≈ " + SellValue.Format(v) + " aUEC" : "");
+        }).ToList();
         _anyOrderDone = _orders.All.Any(o => o.Auto && o.IsDone(now));
-        Raise(nameof(OrderRows), nameof(HasOrders), nameof(RefineryDoneCount));
+        Raise(nameof(OrderRows), nameof(HasOrders), nameof(RefineryDoneCount), nameof(ReadyCountText), nameof(RefiningCountText),
+            nameof(NextDoneText), nameof(OnOrderValueText), nameof(NewOrderOpen));
+    }
+
+    // ---------------------------------------------------------------- summary strip
+
+    public string ReadyCountText => _orders.DoneCount(Clock()).ToString(CultureInfo.InvariantCulture);
+
+    public string RefiningCountText
+    {
+        get
+        {
+            var now = Clock();
+            return _orders.All.Count(o => !o.IsDone(now)).ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
+    /// <summary>When the next running order finishes ("next done 21:00"), or empty when none runs.</summary>
+    public string NextDoneText
+    {
+        get
+        {
+            var now = Clock();
+            return _orders.All.Where(o => !o.IsDone(now)).OrderBy(o => o.DoneAt).FirstOrDefault() is { } next
+                ? "next done " + DoneWhen(next.DoneAt, now)
+                : "";
+        }
+    }
+
+    /// <summary>The estimated value of every order that has one, or empty.</summary>
+    public string OnOrderValueText
+    {
+        get
+        {
+            var values = _orders.All.Select(OrderValue).Where(v => v is not null).Select(v => v!.Value).ToList();
+            return values.Count == 0 ? "" : "≈ " + SellValue.Format(values.Sum()) + " aUEC";
+        }
+    }
+
+    private bool? _newOrderOpen;
+
+    /// <summary>The new-order form: open when there are no orders, folded away once there are, unless the player opened it.</summary>
+    public bool NewOrderOpen
+    {
+        get => _newOrderOpen ?? !HasOrders;
+        set { _newOrderOpen = value; Raise(); }
+    }
+
+    /// <summary>
+    /// What an order's refined output is worth at in-game prices: a terminal order by each material's output; a typed order
+    /// of one ore by its SCU times the refinery yield. Null when there are no prices or it cannot be told (several ores typed).
+    /// </summary>
+    private decimal? OrderValue(RefineryOrder o)
+    {
+        if (_prices is not { } book) return null;
+        if (o.Parts.Count > 0)
+        {
+            decimal sum = 0;
+            var any = false;
+            foreach (var p in o.Parts.Where(p => p.Yield > 0))
+            {
+                var name = _catalog.Find(p.Material)?.Name ?? p.Material;
+                if (book.RefinedPricePerScu(name) is not { } price) continue;
+                sum += SellValue.Estimate(p.Yield / 100.0, price);
+                any = true;
+            }
+            return any ? sum : null;
+        }
+        var names = o.Contents.Split([',', ';', '+', '/', '&'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (names.Length != 1 || o.Scu <= 0 || _catalog.Find(names[0]) is not { } ore) return null;
+        if (book.RefinedPricePerScu(ore.Name) is not { } each) return null;
+        return SellValue.Estimate(o.Scu, each, RefineryYield.PercentFor(ore.Name, _get(), _yields));
     }
 
     private static string AutoDetail(RefineryOrder o)

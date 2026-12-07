@@ -64,11 +64,18 @@ public sealed class ShapePanelReader : IPanelReader
     private readonly IPanelTextSource? _lineReader;
     private readonly IReadOnlyDictionary<(char Layout, char Word), LabelColumnShape> _words;
     private readonly IReadOnlyList<LabelColumnShape> _columns;
+    private readonly Func<IReadOnlySet<char>?>? _preferredSeats;
+    private readonly LineModelPanelText? _lineText;
+    private readonly IReadOnlyDictionary<string, string> _vocabulary;
 
     public ShapePanelReader(TemplateSet chars, IReadOnlyList<LabelColumnShape> columns, IReadOnlyDictionary<string, NumeralShapes> numerals,
         ReaderHealth? health = null, OreCatalog? catalog = null, PanelLayouts? layouts = null, IPanelTextSource? lineReader = null,
-        IReadOnlyDictionary<(char Layout, char Word), LabelColumnShape>? words = null)
+        IReadOnlyDictionary<(char Layout, char Word), LabelColumnShape>? words = null, Func<IReadOnlySet<char>?>? preferredSeats = null,
+        LineModelPanelText? lineText = null)
     {
+        _preferredSeats = preferredSeats;
+        _lineText = lineText;
+        _vocabulary = PanelNames.Vocabulary(catalog ?? OreCatalog.Default);
         _words = words ?? new Dictionary<(char, char), LabelColumnShape>();
         _columns = columns;
         ArgumentNullException.ThrowIfNull(numerals);
@@ -87,14 +94,42 @@ public sealed class ShapePanelReader : IPanelReader
 
     public PanelStageTrace LastStages { get; private set; } = new();
 
+    private LabelColumn? _last;
+    private int _pass;
+
+    /// <summary>Forget the last column (the next look searches afresh): for frames that do not follow one another.</summary>
+    public void Forget()
+    {
+        _last = null;
+        _pass = 0;
+    }
+
     public PanelReading? Read(Frame f)
     {
         ArgumentNullException.ThrowIfNull(f);
+        var reading = ReadLook(f);
+        _last = reading is null ? null : LastStages.Columns.FirstOrDefault();
+        return reading;
+    }
+
+    private PanelReading? ReadLook(Frame f)
+    {
         var trace = new PanelStageTrace();
         LastStages = trace;
 
-        // Stage 9: the label column names the seat.
-        trace.Columns = _finder.Search(f);
+        // Stage 9: the label column names the seat. A glance at the last column first; else the look's window (about the
+        // last column, the whole frame every twelfth pass, else the HUD band), and the band when the window held none.
+        _pass++;
+        bool Clears(IReadOnlyList<LabelColumn> cs) => cs.Count > 0 && cs[0].Score >= _layouts.ByLetter[cs[0].Letter].Bar - _layouts.Trial;
+        var preferred = _preferredSeats?.Invoke();
+        if (_last is { } last && _finder.Glance(f, last) is { } glanced) trace.Columns = [glanced];
+        else
+        {
+            var window = LabelColumnFinder.WindowFor(f.Width, f.Height, _last, _pass);
+            trace.Columns = _finder.Search(f, preferred, window);
+            if (!Clears(trace.Columns) && window != LabelColumnFinder.HudBand(f.Width, f.Height) && window != (0, 0, f.Width, f.Height))
+                trace.Columns = _finder.Search(f, preferred);
+        }
         if (trace.Columns.Count == 0)
         {
             trace.Reject = "no label-column shapes";
@@ -126,7 +161,35 @@ public sealed class ShapePanelReader : IPanelReader
             if (pin.Pinned) column = column with { X = pin.X, Y = pin.Y, Scale = pin.Scale };
         }
         trace.Column = column;
-        return ReadAt(f, column, layout, trace);
+        return LineSeats.Contains(layout.Letter) ? ReadByLine(f, column, layout, trace) : ReadAt(f, column, layout, trace);
+    }
+
+    /// <summary>Seats whose figures and rows the line model reads (the reference method for the Gatac Hyun).</summary>
+    public const string LineSeats = "A";
+
+    private PanelReading? ReadByLine(Frame f, LabelColumn column, PanelShapeLayout layout, PanelStageTrace trace)
+    {
+        if (_lineText is null)
+        {
+            trace.Reject = $"seat {layout.Letter} is read by the line model, and none is loaded (models\\textline)";
+            return null;
+        }
+        var r = LineRows.Read(f, column, layout, _lineText, _vocabulary);
+        if (r is not null) trace.Fields.AddRange(r.Lines);
+        if (r is null)
+        {
+            trace.Reject = "no text lines at the column's places";
+            return null;
+        }
+        // The reference's count: the ore (here its first rock row) and the three figures; under three it is no panel, and
+        // on trial all three figures must read.
+        var told = r.FiguresRead + (r.Rows.Count > 0 ? 1 : 0);
+        if (told < 3 || (trace.Trial && r.FiguresRead < 3))
+        {
+            trace.Reject = $"{r.FiguresRead} of 3 figures and {(r.Rows.Count > 0 ? "an" : "no")} ore read{(trace.Trial ? " on trial" : "")}";
+            return null;
+        }
+        return new PanelReading(r.Bounds, r.Mass, r.Resistance, r.Instability, r.Badge, r.BadgeBounds, r.Scu, r.Rows, 1.0) { Anchored = true, Seat = layout.Letter, LabelScale = column.Scale, Pinned = trace.Pinned };
     }
 
     private PanelReading? ReadAt(Frame f, LabelColumn column, PanelShapeLayout layout, PanelStageTrace trace)
@@ -275,12 +338,16 @@ public sealed class ShapePanelReader : IPanelReader
 
         var bounds = Box(-6, -32, 245, 305);
         var min = rowsRead.OfType<ShapeRow>().Where(x => x.Worst > -2).Select(x => (double)x.Worst).DefaultIfEmpty(0).Min();
+        // Mass, resistance and instability as this look saw them, for settling over looks; null when one was not seen.
+        IReadOnlyList<PanelFigureLook>? Looks() => rowsRead.Take(3).All(x => x is not null)
+            ? rowsRead.Take(3).Select(x => new PanelFigureLook(x!.Text, x.Likeness.Select(a => a.ToArray()).ToList(), x.Placed)).ToList()
+            : null;
         PanelReading? Unclear(string why)
         {
             trace.Reject = why;
             // On trial, a column whose figures do not read is no panel at all.
             if (trace.Trial) return null;
-            return new PanelReading(bounds, null, resistance, instability, badge, badgeBounds, null, [], min) { Anchored = true };
+            return new PanelReading(bounds, null, resistance, instability, badge, badgeBounds, null, [], min) { Anchored = true, Seat = layout.Letter, LabelScale = s, Pinned = trace.Pinned, Figures = Looks() };
         }
 
         if (trace.Trial && (mass is null || resistance is null || instability is null))
@@ -331,8 +398,10 @@ public sealed class ShapePanelReader : IPanelReader
             }
             parts.Add((lineBox, share, quality, nameBox, letters));
         }
-        var spoken = _lineReader is { Available: true } && parts.Count > 0
-            ? _lineReader.Read(f, parts.Select(x => new PanelOcrItem(x.Name)).ToList())
+        // Names by the line model when it is loaded (the reference method), else by the other line reader (Windows OCR).
+        IPanelTextSource? namer = _lineText is not null ? _lineText : _lineReader is { Available: true } ? _lineReader : null;
+        var spoken = namer is not null && parts.Count > 0
+            ? namer.Read(f, parts.Select(x => new PanelOcrItem(x.Name)).ToList())
             : [];
         for (var i = 0; i < parts.Count; i++)
         {
@@ -340,7 +409,10 @@ public sealed class ShapePanelReader : IPanelReader
             var n = i + 1;
             var ocr = i < spoken.Count ? spoken[i] : null;
             var said = string.IsNullOrWhiteSpace(ocr) ? letters : ocr;
-            var name = PanelNames.Match(said, _text.NameVocabulary, out var nameWhy, letters, _text.IsTrainedLetter);
+            // The read snapped to the nearest printed name; else the edit-distance match with the template letters' help.
+            var name = _lineText is not null && !string.IsNullOrWhiteSpace(ocr) ? OreNames.Snap(ocr, _text.NameVocabulary) : null;
+            string? nameWhy = null;
+            name ??= PanelNames.Match(said, _text.NameVocabulary, out nameWhy, letters, _text.IsTrainedLetter);
             if (name is null && PanelNames.MatchWindow(said, _text.NameVocabulary, out var windowWhy) is { } clipped)
                 name = clipped;
             string? why = !share.Read ? $"share '{share.Text}' {(share.Placed ? $"not sure (lead {share.Lead:0.000})" : "not placed")}"
@@ -354,7 +426,7 @@ public sealed class ShapePanelReader : IPanelReader
             rows.Add(new CompositionRow(share.Value(FigureFormat.PercentTwoPlaces)!.Value, name!, (int)quality.Value(FigureFormat.Whole)!.Value, lineBox));
         }
         if (rows.Count == 0) return Unclear("no composition rows");
-        return new PanelReading(bounds, massKg, resistance, instability, badge, badgeBounds, totalScu, rows, min) { Anchored = true };
+        return new PanelReading(bounds, massKg, resistance, instability, badge, badgeBounds, totalScu, rows, min) { Anchored = true, Seat = layout.Letter, LabelScale = s, Pinned = trace.Pinned, Figures = Looks() };
     }
 
     /// <summary>A font record by its name in panel-layouts.json.</summary>
@@ -363,6 +435,7 @@ public sealed class ShapePanelReader : IPanelReader
         "prospector" => _layouts.ByLetter['Q'].Font,
         "turret" => _layouts.ByLetter['W'].Font,
         "golem" => _layouts.ByLetter['G'].Font,
+        "gatac" => _layouts.ByLetter['A'].Font,
         _ => null,
     };
 

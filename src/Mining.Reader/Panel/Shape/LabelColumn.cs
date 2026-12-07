@@ -89,14 +89,75 @@ public sealed class LabelColumnFinder
         return (x0, y0, x1 - x0, y1 - y0);
     }
 
+    /// <summary>The whole frame is searched on every this-many-th pass (the reference's turn for everywhere).</summary>
+    public const int WholeFrameEvery = 12;
+
+    /// <summary>A glance looks this many units about the last column's anchor, at its last size.</summary>
+    public const double GlanceMargin = 80;
+
+    /// <summary>
+    /// Where a full look searches (the reference method): the whole frame on every <see cref="WholeFrameEvery"/>-th
+    /// pass, else 700 x 520 units about the last column's anchor when there is one, else the HUD band. Clipped.
+    /// </summary>
+    public static (int X, int Y, int W, int H) WindowFor(int width, int height, LabelColumn? last, int pass)
+    {
+        // The whole frame only while a panel was seen lately (a look with none stays on the band).
+        if (last is null) return HudBand(width, height);
+        if (pass % WholeFrameEvery == WholeFrameEvery - 1) return (0, 0, width, height);
+        var (w, h) = ((int)Math.Round(700 * last.Scale), (int)Math.Round(520 * last.Scale));
+        var x = Math.Clamp((int)Math.Round(last.X - w / 2.0), 0, Math.Max(0, width - w));
+        var y = Math.Clamp((int)Math.Round(last.Y - h / 2.0), 0, Math.Max(0, height - h));
+        return (x, y, Math.Min(w, width - x), Math.Min(h, height - y));
+    }
+
+    /// <summary>
+    /// The last column again, at its last size and within <see cref="GlanceMargin"/> units of its anchor: a few
+    /// milliseconds where a full look takes hundreds. Null when it is not there at its trial bar.
+    /// </summary>
+    public LabelColumn? Glance(Frame f, LabelColumn last)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        ArgumentNullException.ThrowIfNull(last);
+        if (_shapes.FirstOrDefault(s => s.Letter == last.Letter) is not { } shape) return null;
+        var layout = _layouts.ByLetter[last.Letter];
+        var m = (int)Math.Round(GlanceMargin * last.Scale);
+        var x0 = Math.Max(0, (int)Math.Round(last.X) - m);
+        var y0 = Math.Max(0, (int)Math.Round(last.Y) - m);
+        var x1 = Math.Min(f.Width, (int)Math.Round(last.X + shape.Grey.Width * last.Scale) + m);
+        var y1 = Math.Min(f.Height, (int)Math.Round(last.Y + shape.Grey.Height * last.Scale) + m);
+        if (x1 - x0 < 8 || y1 - y0 < 8) return null;
+        var plane = GreyPlane.FromFrame(f, layout.Ink, x0, y0, x1 - x0, y1 - y0);
+        if (Find(plane, shape, [last.Scale]) is not { } c || c.Score < layout.Bar - _layouts.Trial) return null;
+        return c with { X = c.X + x0, Y = c.Y + y0, Ink = layout.Ink };
+    }
+
     /// <summary>The best column of each shape over the band, best first.</summary>
-    public IReadOnlyList<LabelColumn> Search(Frame f, (int X, int Y, int W, int H)? where = null)
+    public IReadOnlyList<LabelColumn> Search(Frame f, (int X, int Y, int W, int H)? where = null) => Search(f, null, where);
+
+    /// <summary>
+    /// The preferred seats' columns first (the ship the player is in), the reference method's order: when one of them
+    /// clears its full bar, those are the answer; when none does, every other seat is searched as well (the ship may be
+    /// wrong, e.g. the player boarded another one), best first. Null or empty prefers none.
+    /// </summary>
+    public IReadOnlyList<LabelColumn> Search(Frame f, IReadOnlySet<char>? preferred, (int X, int Y, int W, int H)? where = null)
     {
         ArgumentNullException.ThrowIfNull(f);
         var band = where ?? HudBand(f.Width, f.Height);
         var inks = new Dictionary<PanelInk, GreyPlane>();
+        if (preferred is { Count: > 0 })
+        {
+            var first = SearchShapes(f, band, inks, _shapes.Where(s => preferred.Contains(s.Letter)));
+            if (first.Count > 0 && first[0].Score >= _layouts.ByLetter[first[0].Letter].Bar) return first;
+            return first.Concat(SearchShapes(f, band, inks, _shapes.Where(s => !preferred.Contains(s.Letter))))
+                .OrderByDescending(c => c.Score).ToList();
+        }
+        return SearchShapes(f, band, inks, _shapes);
+    }
+
+    private List<LabelColumn> SearchShapes(Frame f, (int X, int Y, int W, int H) band, Dictionary<PanelInk, GreyPlane> inks, IEnumerable<LabelColumnShape> shapes)
+    {
         var found = new List<LabelColumn>();
-        foreach (var shape in _shapes)
+        foreach (var shape in shapes)
         {
             var layout = _layouts.ByLetter[shape.Letter];
             if (!inks.TryGetValue(layout.Ink, out var plane))

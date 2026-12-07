@@ -100,6 +100,67 @@ public class LoadoutTests
     }
 
     [Fact]
+    public void Solo_on_a_three_head_ship_says_one_head_is_not_enough_and_how_many_would_be()
+    {
+        var vm = Vm();
+        vm.LoadoutShip = "MOLE";
+        vm.BreakSolo = true;
+        vm.RockMassText = "20000"; // drains 4,000; one MH2 gets 2,900 through at 0 %
+        vm.RockResistanceText = "0";
+        Assert.Equal("CANNOT BREAK", vm.VerdictText);
+        Assert.Contains("one head gets", vm.VerdictLines[0], StringComparison.Ordinal);
+        Assert.Contains(vm.VerdictLines, l => l.Contains("One head is not enough", StringComparison.Ordinal) && l.Contains("Whole crew", StringComparison.Ordinal));
+        Assert.DoesNotContain(vm.VerdictLines, l => l.StartsWith("It would take", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_resistance_that_shuts_every_head_out_says_so_plainly()
+    {
+        var vm = Vm();
+        vm.LoadoutShip = "MOLE";
+        vm.BreakCrew = true;
+        vm.RockMassText = "95129";
+        vm.RockResistanceText = "86"; // the heads' +25 % makes it 107.5 %: nothing gets through
+        Assert.Contains("no power gets through", vm.VerdictLines[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("by 100 %", vm.HeadsFootnote, StringComparison.Ordinal);
+        Assert.Contains("108 % with your heads", vm.HeadsFootnote, StringComparison.Ordinal);
+        Assert.DoesNotContain("Available power: 0", vm.BreakSummary, StringComparison.Ordinal);
+        Assert.DoesNotContain(vm.VerdictLines, l => l.Contains("gadget", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void The_cross_check_line_is_plain_words()
+    {
+        var vm = Vm();
+        vm.RockMassText = "10000";
+        vm.RockResistanceText = "30";
+        vm.HeadSlots[0].Head = "Helix I";
+        Assert.Contains(vm.VerdictLines, l => l == "A second model agrees.");
+        Assert.DoesNotContain(vm.VerdictLines, l => l.Contains("Cross-check", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_reach_strip_says_how_heavy_a_rock_the_loadout_breaks_at_each_resistance()
+    {
+        var vm = Vm();
+        vm.LoadoutShip = "MOLE";
+        vm.BreakSolo = true;
+        Assert.Equal(["0 %", "20 %", "40 %", "60 %", "80 %"], vm.ReachCells.Select(c => c.ResistanceText));
+        Assert.Equal("14,500 kg", vm.ReachCells[0].MassText); // one MH2: 2,900 power over 0.2 per kg
+        Assert.StartsWith("Breaks up to ", vm.ReachHeadline);
+        Assert.Contains("at 40 % resistance", vm.ReachHeadline);
+        Assert.True(vm.ReachCells[2].IsCurrent);
+
+        var solo = vm.ReachCells.Select(c => c.MassText).ToList();
+        vm.BreakCrew = true;
+        Assert.NotEqual(solo, vm.ReachCells.Select(c => c.MassText).ToList());
+
+        vm.RockResistanceText = "20";
+        Assert.Contains("at 20 % resistance", vm.ReachHeadline);
+        Assert.True(vm.ReachCells[1].IsCurrent);
+    }
+
+    [Fact]
     public void The_scanner_fills_the_rock_until_the_player_types()
     {
         var vm = Vm();
@@ -228,5 +289,16 @@ public class LoadoutTests
 
         vm.BreakSolo = true;
         Assert.All(vm.HeadSummaries, r => Assert.StartsWith("Requires", r.RequiresText, StringComparison.Ordinal));
+    }
+}
+
+public class SignedTests
+{
+    [Fact]
+    public void A_negative_figure_takes_a_true_minus_sign()
+    {
+        Assert.Equal("+25", MainViewModel.Signed(25));
+        Assert.Equal("−30", MainViewModel.Signed(-30));
+        Assert.Equal("0", MainViewModel.Signed(0));
     }
 }

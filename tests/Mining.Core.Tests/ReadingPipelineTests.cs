@@ -235,6 +235,62 @@ public sealed class ReadingPipelineTests : IDisposable
     }
 
     [Fact]
+    public void ARocksPanelStaysWhileItsLabelsAreSeen_AndForEightEmptyLooksAfter_ThenGoesBackToSignatures()
+    {
+        _settings.QualityThreshold = 590;
+        _panel.Reading = RockB();
+        var pipeline = Pipeline();
+        Assert.NotNull(Twice(pipeline).Panel!.Summary);
+
+        // The labels are found, no figure is read (the seat's layout, nothing placed): not a miss, however long it lasts
+        _panel.Reading = RockB() with
+        {
+            Seat = 'Q',
+            Figures = [new PanelFigureLook("", [], false), new PanelFigureLook("", [], false), new PanelFigureLook("", [], false)],
+        };
+        for (var i = 0; i < 20; i++)
+            Assert.NotNull(pipeline.Tick().Panel?.Summary);
+
+        // Nothing found at all: eight looks hold the view, the ninth lets it go
+        _panel.Reading = null;
+        for (var i = 0; i < RockViewHold.Misses; i++)
+            Assert.NotNull(pipeline.Tick().Panel?.Summary);
+        Assert.Null(pipeline.Tick().Panel);
+    }
+
+    [Fact]
+    public void ALookTheSteadierCorrected_IsMarkedHard_WithTheRawLook_AndCleanLooksAreNot()
+    {
+        var clean = RockB() with { Seat = 'A' };
+        var misread = clean with { MassKg = 21632 };
+        var pipeline = Pipeline();
+
+        _panel.Reading = clean;
+        Assert.Null(pipeline.Tick().Doubt);
+        Assert.Null(pipeline.Tick().Doubt);
+
+        _panel.Reading = misread;
+        var state = pipeline.Tick();
+        Assert.Equal(ReadDoubt.Corrected, state.Doubt?.Reason);
+        Assert.Equal(21632, state.Doubt!.Look.MassKg);
+        Assert.Equal(21832, state.Panel!.Reading.MassKg);
+    }
+
+    [Fact]
+    public void ASignatureReadOnALookThatFoundNoPanel_TakesTheViewBackAtOnce()
+    {
+        _settings.QualityThreshold = 590;
+        _panel.Reading = RockB();
+        var pipeline = Pipeline();
+        Assert.NotNull(Twice(pipeline).Panel!.Summary);
+
+        _panel.Reading = null;
+        _pings.Readings = [Number(3200)];
+
+        Assert.Null(pipeline.Tick().Panel);
+    }
+
+    [Fact]
     public void OneReadOfAValidPanel_IsPending_NoSummary_NoAlert_NoLog()
     {
         _settings.QualityThreshold = 590;

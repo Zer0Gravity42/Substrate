@@ -34,6 +34,7 @@ internal static partial class PanelStages
         var panelFolder = Opt("--panel-templates") ?? Path.Combine(modelsDefault, "panel");
         var columnsFolder = Opt("--columns") ?? Path.Combine(modelsDefault, "panel-columns");
         var expectFolder = Opt("--expect");
+        var preferText = Opt("--prefer");
         var old = Flag("--old");
         var brief = Flag("--brief");
         var useOcr = Flag("--ocr");
@@ -52,7 +53,13 @@ internal static partial class PanelStages
         Mining.Reader.Ocr.OcrTextReader? ocr = useOcr ? new Mining.Reader.Ocr.OcrTextReader() : null;
         if (ocr is { Available: false }) Console.WriteLine($"line reader unavailable: {ocr.Warning}");
         var words = noPin ? null : LabelColumnShape.LoadWords(columnsFolder);
-        var reader = new ShapePanelReader(set, shapes, numerals, lineReader: ocr is null ? null : new OcrPanelText(ocr), words: words);
+        var lineFolder = Opt("--line-model") ?? Path.Combine(Path.GetDirectoryName(columnsFolder) ?? ".", "textline");
+        using var lineModel = Mining.Reader.Text.LineTextModel.TryLoad(lineFolder, out _);
+        var prefer = preferText is { } p ? (IReadOnlySet<char>)p.ToHashSet() : null;
+        var reader = new ShapePanelReader(set, shapes, numerals, lineReader: ocr is null ? null : new OcrPanelText(ocr), words: words,
+            preferredSeats: prefer is null ? null : () => prefer,
+            lineText: lineModel is null ? null : new LineModelPanelText(lineModel));
+        Console.WriteLine($"line model: {(lineModel is null ? "none" : lineFolder)}");
         Console.WriteLine($"numeral shapes: {string.Join(", ", numerals.Values.Select(n => $"{n.Font} ({n.Counts.Sum()} glyphs)"))}; line reader for names: {(ocr is { Available: true } ? "Windows OCR" : "none (template letters)")}");
         var oldReader = old ? new TemplatePanelReader(set) : null;
         var map = expectFolder is not null && File.Exists(Path.Combine(expectFolder, "map.txt"))
@@ -71,6 +78,7 @@ internal static partial class PanelStages
             var expect = FindExpect(file, stem, expectFolder, map) is { } ef ? Expected.Parse(File.ReadAllText(ef)) : null;
 
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            reader.Forget(); // each frame is its own look, not the next of the last
             var reading = reader.Read(frame);
             clock.Stop();
             times.Add(clock.Elapsed.TotalMilliseconds);
@@ -174,7 +182,7 @@ internal static partial class PanelStages
             {
                 var (p, n, q) = Rows[i];
                 var x = got[i];
-                if (Math.Abs(x.Percent - p) > 0.001 || x.Quality != q || PanelNames.Compact(x.OreText) != PanelNames.Compact(n))
+                if (Math.Abs(x.Percent - p) > 0.001 || x.Quality != q || !SameName(x.OreText, n))
                     d.Add($"row {i + 1} '{x.Percent:0.00}% {x.OreText} {x.Quality}' (want '{p:0.00}% {n} {q}')");
             }
             return d;
@@ -194,10 +202,19 @@ internal static partial class PanelStages
             {
                 var (p, name, q) = Rows[i];
                 var x = r.Rows[i];
-                if (Math.Abs(x.Percent - p) > 0.001 || x.Quality != q || PanelNames.Compact(x.OreText) != PanelNames.Compact(name)) n++;
+                if (Math.Abs(x.Percent - p) > 0.001 || x.Quality != q || !SameName(x.OreText, name)) n++;
             }
             if (Rows.Count > 0 && r.Rows.Count > Rows.Count) n += r.Rows.Count - Rows.Count;
             return n;
+        }
+
+        /// <summary>The same name as printed, or the same ore (a label may hold a name cut at the panel's edge, "HEPHAESTANITE (R").</summary>
+        private static bool SameName(string got, string want)
+        {
+            if (PanelNames.Compact(got) == PanelNames.Compact(want)) return true;
+            var a = Mining.Core.Ores.OreCatalog.Default.ResolvePanelName(got);
+            var b = Mining.Core.Ores.OreCatalog.Default.ResolvePanelName(want);
+            return a.Ore is not null && a.Ore == b.Ore && a.IsInert == b.IsInert;
         }
 
         [GeneratedRegex(@"MASS:\s*(\d+)")] private static partial Regex MassLine();

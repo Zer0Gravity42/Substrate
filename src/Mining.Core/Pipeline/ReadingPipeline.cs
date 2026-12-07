@@ -49,6 +49,9 @@ public sealed class ReadingPipeline
     private readonly ReaderHealth _health;
     private readonly Func<DateTime> _clock;
     private readonly ReadConfirmer _confirm = new();
+    private readonly PanelSteadier _steady = new();
+    private readonly RockHold _hold;
+    private readonly RockViewHold _view = new();
 
     private readonly PresenceMemory<int> _loggedPingNumbers = new(AlertEngine.ForgetAfter);
     private string? _loggedPanelKey;
@@ -57,9 +60,11 @@ public sealed class ReadingPipeline
 
     public ReadingPipeline(IFrameSource frames, IPingReader pings, IPanelReader panel, IForegroundProbe focus, OreCatalog catalog,
         Func<Settings> settings, Func<PriceBook?> prices, Func<StationModifiers?> yields, AlertEngine alerts, SessionLog log, ReaderHealth health, Func<DateTime> clock,
-        Func<MarketBook?>? market = null)
+        Func<MarketBook?>? market = null, OreQualities? qualities = null)
     {
         _market = market ?? (() => null);
+        // Qualities are checked against each ore's own values only where a table is given (the app gives its own).
+        _hold = new RockHold(catalog, qualities);
         _frames = frames ?? throw new ArgumentNullException(nameof(frames));
         _pings = pings ?? throw new ArgumentNullException(nameof(pings));
         _panel = panel ?? throw new ArgumentNullException(nameof(panel));
@@ -105,7 +110,13 @@ public sealed class ReadingPipeline
             return Idle(EngineStatus.ResolutionTooLow, ResolutionGate.TooLowText(frame.Height, settings.MinReadableHeight));
 
         var readings = _pings.Read(frame) ?? [];
-        var panelReading = _panel.Read(frame);
+        // A panel from a reader that names its seat is settled over several looks first (the reference method).
+        var looked = _panel.Read(frame);
+        var steadied = looked is { Seat: not '\0' };
+        var settled = steadied ? _steady.Add(looked) : looked;
+        var panelReading = steadied ? _hold.Check(settled) : looked;
+        // The look was hard for the reader (corrected, held back, or labels with no figures): a frame worth keeping for training.
+        var doubt = ReadDoubt.Of(looked, settled, panelReading);
 
         var read = InterpretPings(readings, frame, settings);
         var readPanel = panelReading is null ? null : BuildPanel(panelReading, settings);
@@ -113,7 +124,9 @@ public sealed class ReadingPipeline
 
         // A number or a valid panel is shown, alerted and logged only when the next read agrees.
         var pings = _confirm.Pings(read, settings.TargetOres);
-        var panel = _confirm.Panel(readPanel);
+        // The rock's panel stays on view while its labels are seen, and for a few empty looks after (the reference method).
+        var labelsSeen = looked is not null;
+        var panel = _view.Apply(_confirm.Panel(readPanel, steadied, labelsSeen), labelsSeen, read.Count > 0);
 
         var alerts = new List<Alert>();
         alerts.AddRange(_alerts.OnPings(pings.Select(p => (p.Result, p.Tag)).ToList()));
@@ -124,12 +137,14 @@ public sealed class ReadingPipeline
         _health.RecordLatency(_clock() - started);
 
         return new OverlayState(EngineStatus.Active, null, pings, panel, _health.Snapshot(),
-            alerts.Count == 0 ? NoAlerts : alerts, _logFaulted);
+            alerts.Count == 0 ? NoAlerts : alerts, _logFaulted, doubt);
     }
 
     private OverlayState Idle(EngineStatus status, string? detail)
     {
         _confirm.Reset(); // nothing was read: the next read starts a new pair
+        _steady.Reset();
+        _view.Reset();
         return new(status, detail, NoPings, null, _health.Snapshot(), NoAlerts, _logFaulted);
     }
 

@@ -1,9 +1,13 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Mining.App.ViewModels;
+using Mining.App.Views;
 using Mining.Core.Config;
 using Mining.Core.Ores;
 
@@ -160,6 +164,200 @@ public class UiRenderTests
             Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "loadout-with-fleet.png");
             window.Shell.Select("scan");
             Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "scan-with-fleet.png");
+            window.Close();
+        });
+    }
+
+    private static readonly string[] TabOrder = ["General", "Overlay", "Alerts", "Reader", "Training"];
+
+    private static IEnumerable<T> Logical<T>(DependencyObject root) where T : DependencyObject
+    {
+        if (root is T self) yield return self;
+        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
+            foreach (var found in Logical<T>(child))
+                yield return found;
+    }
+
+    /// <summary>The path of every binding set directly on an element at or under <paramref name="root"/> (templates are not walked).</summary>
+    private static IEnumerable<string> BindingPaths(DependencyObject root)
+    {
+        foreach (var element in Logical<DependencyObject>(root))
+        {
+            var local = element.GetLocalValueEnumerator();
+            while (local.MoveNext())
+                if (BindingOperations.GetBinding(element, local.Current.Property)?.Path?.Path is { Length: > 0 } path)
+                    yield return path;
+        }
+    }
+
+    [Fact]
+    public void Settings_opens_on_General_with_five_tabs_in_order()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var page = new SettingsPage { DataContext = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default) };
+            var tabs = Assert.IsType<TabControl>(page.FindName("SettingsTabs"));
+            Assert.Equal(TabOrder, tabs.Items.Cast<TabItem>().Select(t => (string)t.Header));
+            Assert.Equal(0, tabs.SelectedIndex);
+            Assert.Empty(Logical<Expander>(page));
+        });
+    }
+
+    [Fact]
+    public void Every_setting_sits_on_its_tab()
+    {
+        var want = new Dictionary<string, string[]>
+        {
+            ["General"] = ["ThemeSwatches", "EditModeHotkeyText", "ThatWasWrongHotkeyText", "MuteHotkeyText", "TrainingCaptureHotkeyText", "VersionText", "OpenDataFolderCommand"],
+            ["Overlay"] = ["Opacity", "ShowTopLine", "ShowQualityRing", "ShowCannotMinePill", "ShowBreakPill", "BreakSolo", "BreakCrew", "CountActiveModules", "ShowSellValue", "PriceModes", "PriceModeIndex", "PriceAgeText", "MarketAgeText", "ShowRarityColour", "FollowPanelDrift", "ResetOverlayPositionsCommand", "ResetOverlayText"],
+            ["Alerts"] = ["QualityThreshold", "QualityOverrideRows", "AddQualityOverrideCommand", "OverridableOres", "SoundsLabel", "SoundsOn", "SpeakQuality", "SoundVolumePercent", "TestTargetSoundCommand", "TestQualitySoundCommand", "TestCanMineSoundCommand", "TestCannotMineSoundCommand", "MaxMassText"],
+            ["Reader"] = ["GameFolderText", "HealthText", "HealthDetail", "WarningText", "ShowRawRead", "MinReadableHeightText"],
+            ["Training"] = ["AutoTrainingCapture", "AutoCaptureText", "OpenAutoFolderCommand", "MakeAutoZipCommand", "AutoZipText", "SendFrames", "SendFramesByItself", "SendFramesAskFirst", "SaveUploadCodeCommand", "UploadCodeDraft", "UploadCodeLine", "UploadStatusText", "SendUploadNowCommand", "TrainingManufacturers", "TrainingManufacturer", "TrainingFovText", "TrainingManufacturerNote", "TrainingFolder", "TrainingNameText"],
+        };
+        Ui.Value.Invoke(() =>
+        {
+            var vm = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default);
+            var page = new SettingsPage { DataContext = vm };
+            var tabs = (TabControl)page.FindName("SettingsTabs");
+            foreach (var tab in tabs.Items.Cast<TabItem>())
+                Assert.Subset(BindingPaths(tab).ToHashSet(), want[(string)tab.Header].ToHashSet());
+
+            // Content on a tab that is not selected still sees the view model (the consent hook needs it).
+            var send = Logical<CheckBox>(tabs.Items.Cast<TabItem>().Last())
+                .Single(c => BindingOperations.GetBinding(c, ToggleButton.IsCheckedProperty)?.Path.Path == "SendFrames");
+            Assert.Same(vm, send.DataContext);
+        });
+    }
+
+    [Fact]
+    public void Each_tab_scrolls_on_its_own()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var page = new SettingsPage();
+            var tabs = (TabControl)page.FindName("SettingsTabs");
+            Assert.All(tabs.Items.Cast<TabItem>(), t => Assert.IsType<ScrollViewer>(t.Content));
+        });
+    }
+
+    [Fact]
+    public void Each_settings_tab_draws_and_a_palette_change_recolours_the_row()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var vm = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default);
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("settings");
+            var tabs = (TabControl)((FrameworkElement)window.Shell.View).FindName("SettingsTabs");
+            for (var i = 0; i < tabs.Items.Count; i++)
+            {
+                tabs.SelectedIndex = i;
+                var name = ((string)((TabItem)tabs.Items[i]).Header).ToLowerInvariant();
+                Draw(window, 1280, 900, $"window-settings-{name}.png");
+                Assert.True(new FileInfo(Path.Combine(OutDir(), $"window-settings-{name}.png")).Length > 20000, name);
+            }
+            Mining.App.Themes.ThemeManager.Apply(Application.Current.Resources, "deepspace");
+            Draw(window, 1280, 900, "window-settings-training-deepspace.png");
+            Mining.App.Themes.ThemeManager.Apply(Application.Current.Resources, null);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public void The_ships_stage_fits_the_window_grows_with_it_and_keeps_the_ship_centred()
+    {
+        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the game-data gear table is not in this build
+        Ui.Value.Invoke(() =>
+        {
+            var settings = new Settings();
+            var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+            vm.NewShipType = vm.LoadoutShips.First();
+            vm.NewShipName = "Layout";
+            vm.AddShip();
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("ships");
+            var page = (FrameworkElement)window.Shell.View;
+            var stage = (FrameworkElement)page.FindName("Stage");
+            var view = (Viewbox)page.FindName("StageView");
+            var scroll = (ScrollViewer)page.FindName("PageScroll");
+
+            double StageBottom(int height)
+            {
+                Draw(window, 1280, height, $"ships-layout-{height}.png");
+                return stage.TranslatePoint(new Point(0, stage.ActualHeight), page).Y;
+            }
+
+            // A short window: the stage ends inside the visible page instead of running off the bottom.
+            var bottom700 = StageBottom(700);
+            Assert.True(bottom700 <= page.ActualHeight + 1, $"stage runs past the bottom at 700: bottom {bottom700:0}, page {page.ActualHeight:0}, stage {stage.ActualHeight:0}");
+            var shortHeight = stage.ActualHeight;
+
+            // A taller window gives the stage more room.
+            StageBottom(1000);
+            Assert.True(stage.ActualHeight > shortHeight + 50, "stage did not grow with the window");
+
+            // The ship sits in the middle of its stage, both ways.
+            var inner = (FrameworkElement)view.Child;
+            var centre = inner.TranslatePoint(new Point(inner.ActualWidth / 2, inner.ActualHeight / 2), stage);
+            Assert.InRange(centre.X, stage.ActualWidth / 2 - 2, stage.ActualWidth / 2 + 2);
+            Assert.InRange(centre.Y, stage.ActualHeight / 2 - 2, stage.ActualHeight / 2 + 2);
+
+            // Only a very short window makes the page scroll.
+            StageBottom(900);
+            Assert.Equal(0, scroll.ScrollableHeight, 1);
+            StageBottom(380);
+            Assert.True(scroll.ScrollableHeight > 0, "a very short window should scroll");
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public void On_the_ships_page_only_the_parts_list_scrolls_the_head_card_and_tabs_stay()
+    {
+        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the game-data gear table is not in this build
+        Ui.Value.Invoke(() =>
+        {
+            var settings = new Settings();
+            var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+            vm.NewShipType = vm.LoadoutShips.First();
+            vm.NewShipName = "Scroll";
+            vm.AddShip();
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("ships");
+            var page = (FrameworkElement)window.Shell.View;
+            var pageScroll = (ScrollViewer)page.FindName("PageScroll");
+            vm.EditSegments[1].Select.Execute(null); // a module slot: the longest list
+            Draw(window, 1280, 700, "ships-parts-scroll.png");
+
+            var inner = Logical<ScrollViewer>(page).Where(s => s != pageScroll).ToList();
+            var parts = Assert.Single(inner);
+            Assert.True(parts.ScrollableHeight > 0, "the parts list should be longer than its room");
+            Assert.Equal(0, pageScroll.ScrollableHeight, 1);
+
+            // The head card's text and the tab row are outside the scrolling list.
+            var scrolling = Logical<TextBlock>(parts).Select(t => t.Text).ToList();
+            Assert.DoesNotContain("CRAFTED LASER POWER", scrolling);
+            Assert.DoesNotContain(vm.EditSegments[0].Label, scrolling);
+
+            parts.ScrollToEnd();
+            Draw(window, 1280, 700, "ships-parts-scrolled.png");
+            var craftedTop = Logical<TextBlock>(page).First(t => t.Text == "CRAFTED LASER POWER").TranslatePoint(new Point(0, 0), page).Y;
+            Assert.InRange(craftedTop, 0, page.ActualHeight);
             window.Close();
         });
     }

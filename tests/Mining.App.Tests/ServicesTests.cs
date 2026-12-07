@@ -239,6 +239,7 @@ public class SettingsHubTests
             ShowTopLine = false,
             ShowQualityRing = false,
             ShowCannotMinePill = false,
+            AutoTrainingCapture = true,
             ReadRefineryTerminal = true,
             EditModeHotkey = "Ctrl+Shift+F5",
             MuteHotkey = "Alt+F9",

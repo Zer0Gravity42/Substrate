@@ -31,6 +31,40 @@ public static class FramePng
         encoder.Save(stream);
     }
 
+    /// <summary>Decodes a PNG written by <see cref="Save"/> back into a BGRA frame.</summary>
+    public static Frame Read(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        BitmapSource source = decoder.Frames[0];
+        if (source.Format != PixelFormats.Bgra32)
+            source = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        var stride = source.PixelWidth * 4;
+        var bytes = new byte[stride * source.PixelHeight];
+        source.CopyPixels(bytes, stride, 0);
+        return new Frame(source.PixelWidth, source.PixelHeight, bytes);
+    }
+
+    /// <summary>
+    /// Cuts <paramref name="rect"/> out of the PNG at <paramref name="source"/> into a new PNG at <paramref name="destination"/>.
+    /// False when the crop is empty or the files cannot be read or written. This is the upload's <see cref="Mining.Core.Training.CropWriter"/>.
+    /// </summary>
+    public static bool CropFile(string source, PixelRect rect, string destination)
+    {
+        try
+        {
+            var crop = Crop(Read(source), rect);
+            if (crop is null) return false;
+            Save(crop, destination);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>The part of <paramref name="frame"/> inside <paramref name="rect"/> (clipped to the frame), or null when nothing is left.</summary>
     public static Frame? Crop(Frame frame, PixelRect rect)
     {

@@ -17,8 +17,8 @@ public static partial class TrainingCapture
 
     public const string DefaultManufacturer = "argo";
 
-    /// <summary>The user's FOV. The game's own default is 86 per the community wiki (unconfirmed).</summary>
-    public const int DefaultFov = 85;
+    /// <summary>The user's FOV; 86 is the game's own default (community wiki, not confirmed in game).</summary>
+    public const int DefaultFov = 86;
 
     public const int MinFov = 50;
     public const int MaxFov = 140;

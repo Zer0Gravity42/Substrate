@@ -20,10 +20,10 @@ Original flat icons and logo for **Substrate**, the Star Citizen mining helper. 
 | `icons/cannot-break.svg` | Verdict: cannot break this rock with this loadout | Big verdict badge in the overlay (orange) | Barred circle over a rock; rock split around the bar so the bar reads |
 | `icons/laser-beam.svg` | Mining laser / laser power | Laser section header, laser power figure | Emitter block, beam, impact with three sparks |
 | `icons/power-bolt.svg` | Power (laser throttle / power draw) | Required power vs available power | Lightning bolt with a flat step |
-| `icons/laser-head.svg` | Laser head (the mining head on the ship) | Loadout editor: head slot | Side-view turret with lens cut and stepped muzzle |
+| `icons/laser-head.svg` | Laser head (the mining head on the ship) | Loadout editor: head slot | Front view of the mining head: ring, hub with a lens hole, three arms with a lamp on each |
 | `icons/module-chip.svg` | Laser module (active or passive) | Loadout editor: module slots | Chip with three pins per side and a pin-1 cut |
 | `icons/gadget.svg` | Mining gadget placed on the rock | Gadget picker; gadget effect on the verdict | Little lander: body with window, probe spike, two legs |
-| `icons/loadout-ship.svg` | Ship loadout (which ship and fittings) | Loadout tab, ship picker | Top view of a small mining ship: nose arm, canopy cut, two engine pods |
+| `icons/loadout-ship.svg` | Ship loadout (which ship and fittings) | Loadout tab, ship picker | Top view of the MOLE, nose up, from the ship photo: hull, a long arm slab and a small front slab each side, big stern pods with outer slabs, all joined to the hull |
 | `icons/alert-bell.svg` | Alerts on/off | Alerts section in settings, overlay alert toggle | Plain bell with a clapper below |
 | `icons/alert-quality.svg` | Alert when a scan beats the quality threshold | Quality-alert toggle; alert toast | Bell shifted bottom-left with a small cut gem at top-right |
 | `icons/sound-on.svg` | Sound on | Sound toggle in settings and overlay | Speaker with two wave arcs |

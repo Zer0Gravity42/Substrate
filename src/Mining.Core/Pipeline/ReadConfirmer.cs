@@ -28,6 +28,9 @@ public sealed class ReadConfirmer
     /// </summary>
     public const int MissGraceReads = 3;
 
+    /// <summary>How many reads in a row may miss the panel before its memory is forgotten (the reference holds a rock view for 8 misses).</summary>
+    public const int PanelMissGraceReads = 8;
+
     private static readonly IReadOnlySet<string> NoTargets = new HashSet<string>();
 
     private List<(int Number, PixelRect Bounds, int Misses)> _lastNumbers = [];
@@ -80,13 +83,16 @@ public sealed class ReadConfirmer
 
     /// <summary>
     /// The panel to show for this read, remembering a valid panel's content for the next. No panel at all (a
-    /// missed read) keeps that memory for <see cref="MissGraceReads"/> reads; an invalid panel clears it.
+    /// missed read) keeps that memory for <see cref="PanelMissGraceReads"/> reads; an invalid panel clears it. A panel
+    /// <paramref name="steadied"/> over several looks already (<see cref="PanelSteadier"/>) needs no second agreeing read.
+    /// A look that found the panel's labels but read none of its figures (<paramref name="labelsSeen"/>) is not a miss.
     /// </summary>
-    public PanelView? Panel(PanelView? panel)
+    public PanelView? Panel(PanelView? panel, bool steadied = false, bool labelsSeen = false)
     {
         if (panel is null)
         {
-            if (++_panelMisses > MissGraceReads)
+            if (labelsSeen) return null;
+            if (++_panelMisses > PanelMissGraceReads)
                 _lastPanel = null;
             return panel;
         }
@@ -100,7 +106,7 @@ public sealed class ReadConfirmer
         var key = PanelKeys.Content(panel.Reading);
         var agreed = key == _lastPanel;
         _lastPanel = key;
-        if (agreed)
+        if (agreed || steadied)
             return panel;
         return new PanelView(panel.Reading, PanelView.PendingValidation, null, new string?[panel.RowValues.Count], null, Pending: true);
     }

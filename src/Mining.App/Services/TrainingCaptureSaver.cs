@@ -13,7 +13,8 @@ namespace Mining.App.Services;
 /// <paramref name="PingReadings"/> is the ping reader's own output for <paramref name="Last"/>'s frame, or null when unknown.
 /// </summary>
 public sealed record TrainingCaptureRequest(CapturedReading? Last, OverlayState? Latest, IReadOnlyList<PingReading>? PingReadings,
-    string Folder, string Manufacturer, int Fov, double UiScale, string? Monitor);
+    string Folder, string Manufacturer, int Fov, double UiScale, string? Monitor,
+    string? ManufacturerSource = null, string? Auto = null);
 
 /// <summary>
 /// What a training-capture press did: the PNG saved (<see cref="Path"/>), or why nothing was saved. A saved PNG whose
@@ -127,6 +128,23 @@ public sealed class TrainingCaptureSaver
         hudScaleFactor = state.Health?.ScaleFactor,
         monitor = r.Monitor,
         manufacturer = r.Manufacturer,
+        // How the manufacturer was decided (seat, game log, loadout, setting); null for a key press.
+        manufacturerSource = r.ManufacturerSource,
+        // Saved without a key press: the trouble the reader had (corrected, held, no figures, unclear ping); null for a key press.
+        auto = r.Auto,
+        // The reader's own look this tick, before the steadier and the rock checks; panel below is what they made of it.
+        look = state.Doubt?.Look is { } look ? new
+        {
+            seat = look.Seat == '\0' ? null : look.Seat.ToString(),
+            labelScale = look.LabelScale,
+            bounds = Rect(look.Bounds),
+            massKg = look.MassKg,
+            resistancePct = look.ResistancePct,
+            instability = look.Instability,
+            totalScu = look.TotalScu,
+            figures = look.Figures?.Select(f => new { text = f.Text, placed = f.Placed }).ToList(),
+            rows = (look.Rows ?? []).Select(row => new { percent = row.Percent, oreText = row.OreText, quality = row.Quality }).ToList(),
+        } : null,
         fov = r.Fov,
         appVersion = _appVersion,
         // False when the ping reader's own output for this frame is unknown; then pingReadings is null (an empty list means none on screen).

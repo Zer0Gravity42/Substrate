@@ -63,6 +63,11 @@ public static class SettingsCopy
             TrainingCaptureHotkey = s.TrainingCaptureHotkey,
             TrainingManufacturer = s.TrainingManufacturer,
             TrainingFov = s.TrainingFov,
+            AutoTrainingCapture = s.AutoTrainingCapture,
+            SendFrames = s.SendFrames,
+            SendFramesConsentVersion = s.SendFramesConsentVersion,
+            SendFramesMode = s.SendFramesMode,
+            SendFramesCodeProtected = s.SendFramesCodeProtected,
             TrainingFolder = s.TrainingFolder,
         };
     }
@@ -151,6 +156,9 @@ public sealed class SettingsHub
 
     /// <summary>The Loadout page's ship, read without copying the settings (asked on every panel read).</summary>
     public string? LoadoutShip => Volatile.Read(ref _published).LoadoutShip;
+
+    /// <summary>Whether automatic training capture is on, read without copying the settings (asked on every read).</summary>
+    public bool AutoTrainingCapture => Volatile.Read(ref _published).AutoTrainingCapture;
 
     /// <summary>Sanitises, publishes the new state to readers, then persists (which may throw; the change still applies in memory).</summary>
     public void Save(Settings s)

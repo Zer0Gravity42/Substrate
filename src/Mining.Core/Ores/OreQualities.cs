@@ -1,0 +1,109 @@
+using System.Reflection;
+using System.Text.Json;
+
+namespace Mining.Core.Ores;
+
+/// <summary>
+/// The qualities each ore comes in: since 4.8 an ore spawns with one of a few set values (seven, and a rare perfect 1000),
+/// so a quality that is none of its ore's values is a misread, or a patch that changed them. The table is third-party
+/// data kept out of the repository (<c>Data/ore-quality.local.json</c>, built from the public wiki's "Ore quality" page by
+/// <c>build_ore_quality.ps1</c>); without it every quality fits and nothing is checked.
+/// </summary>
+public sealed class OreQualities
+{
+    private const string ResourceName = "Mining.Core.Data.ore-quality.json";
+    private const string LocalResourceName = "Mining.Core.Data.ore-quality.local.json";
+    private static readonly Lazy<OreQualities> DefaultTable = new(LoadDefault);
+
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+    };
+
+    private readonly Dictionary<string, int[]> _ores;
+
+    private OreQualities(Dictionary<string, int[]> ores, string? source)
+    {
+        _ores = ores;
+        Source = source;
+    }
+
+    public static OreQualities Default => DefaultTable.Value;
+
+    /// <summary>A table that knows no ore: every quality fits.</summary>
+    public static OreQualities Empty { get; } = new([], null);
+
+    /// <summary>Where the values come from, or null for an empty table.</summary>
+    public string? Source { get; }
+
+    /// <summary>Whether the table holds values for <paramref name="ore"/>.</summary>
+    public bool Knows(string ore) => Find(ore) is not null;
+
+    /// <summary>The ore's qualities, ascending; empty for an ore the table does not know.</summary>
+    public IReadOnlyList<int> ValuesOf(string ore) => Find(ore) ?? [];
+
+    /// <summary>
+    /// Whether <paramref name="quality"/> is one the ore comes in. True for an ore the table does not know (nothing to
+    /// check it against).
+    /// </summary>
+    public bool Fits(string ore, int quality) => Find(ore) is not { } values || Array.IndexOf(values, quality) >= 0;
+
+    private int[]? Find(string ore) => _ores.TryGetValue(Key(ore), out var values) ? values : null;
+
+    /// <summary>"Aluminium" and "Aluminum", "Pressurized Ice" and "pressurized  ice" are one key: letters and digits, upper case.</summary>
+    private static string Key(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return "";
+        var key = new string(name.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
+        return key == "ALUMINIUM" ? "ALUMINUM" : key;
+    }
+
+    /// <summary>Reads a table: <c>{ "source": "...", "ores": { "Gold": [359, 553, ...] } }</c>. A later table's ore replaces an earlier one's.</summary>
+    public static OreQualities Load(params Stream[] tables)
+    {
+        var ores = new Dictionary<string, int[]>();
+        string? source = null;
+        foreach (var stream in tables)
+        {
+            var dto = JsonSerializer.Deserialize<Dto>(stream, Json) ?? throw new FormatException("ore quality table is empty");
+            source ??= dto.Source;
+            foreach (var (name, values) in dto.Ores ?? [])
+            {
+                var clean = (values ?? []).Where(v => v is >= 1 and <= 1000).Distinct().Order().ToArray();
+                if (clean.Length > 0 && Key(name).Length > 0) ores[Key(name)] = clean;
+            }
+        }
+        return new OreQualities(ores, source);
+    }
+
+    private static OreQualities LoadDefault()
+    {
+        try
+        {
+            var assembly = typeof(OreQualities).Assembly;
+            var streams = new List<Stream>();
+            foreach (var name in new[] { ResourceName, LocalResourceName })
+                if (assembly.GetManifestResourceStream(name) is { } s) streams.Add(s);
+            try
+            {
+                return streams.Count == 0 ? Empty : Load([.. streams]);
+            }
+            finally
+            {
+                foreach (var s in streams) s.Dispose();
+            }
+        }
+        catch (Exception e) when (e is JsonException or FormatException or IOException)
+        {
+            return Empty; // a damaged table must never stop the reader: nothing is checked
+        }
+    }
+
+    private sealed class Dto
+    {
+        public string? Source { get; set; }
+        public Dictionary<string, int[]?>? Ores { get; set; }
+    }
+}

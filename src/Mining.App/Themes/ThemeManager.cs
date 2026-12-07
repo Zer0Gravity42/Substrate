@@ -22,17 +22,59 @@ public static class ThemeManager
         new(id, name, new Dictionary<string, string>
         {
             ["Bg"] = bg, ["Rail"] = rail, ["Card"] = card, ["Raised"] = raised, ["Field"] = field, ["Line"] = line,
-            ["Text"] = text, ["Muted"] = muted, ["Accent"] = accent, ["OnAccent"] = onAccent, ["Seam"] = "#FBC02D", ["Focus"] = focus,
-            ["Good"] = good, ["Warn"] = warn, ["Bad"] = bad, ["Unsure"] = unsure, ["Gold"] = "#FBC02D", ["OnGold"] = "#1A1405",
+            ["Text"] = text, ["Muted"] = muted, ["Accent"] = accent, ["OnAccent"] = onAccent, ["Seam"] = accent, ["Focus"] = focus,
+            ["Edge"] = Edge(card, field, muted),
+            ["Good"] = good, ["Warn"] = warn, ["Bad"] = bad, ["Unsure"] = unsure, ["Gold"] = accent, ["OnGold"] = onAccent,
             ["Legendary"] = legendary, ["Epic"] = epic, ["Rare"] = rare, ["Uncommon"] = uncommon, ["Common"] = common,
             ["Ground"] = ground, ["Logo"] = logo,
         });
+
+    /// <summary>
+    /// The outline of a control (text box, check box, drop-down): the field colour moved toward the muted text until it
+    /// stands off both the card and the field at 3:1, so an empty box or an unchecked check box is still seen.
+    /// </summary>
+    internal static string Edge(string card, string field, string muted)
+    {
+        var (f, m) = (Rgb(field), Rgb(muted));
+        for (var t = 0.30; t < 1.0; t += 0.02)
+        {
+            var c = (Mix(f.R, m.R, t), Mix(f.G, m.G, t), Mix(f.B, m.B, t));
+            var hex = $"#{c.Item1:X2}{c.Item2:X2}{c.Item3:X2}";
+            if (Contrast(hex, card) >= 3.05 && Contrast(hex, field) >= 3.05) return hex;
+        }
+        return muted;
+
+        static int Mix(int a, int b, double t) => (int)Math.Round(a + (b - a) * t);
+    }
+
+    private static (int R, int G, int B) Rgb(string hex)
+    {
+        var v = int.Parse(hex.TrimStart('#'), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
+        return ((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF);
+    }
+
+    private static double Luminance(string hex)
+    {
+        static double Lin(int c)
+        {
+            var s = c / 255.0;
+            return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+        }
+        var (r, g, b) = Rgb(hex);
+        return 0.2126 * Lin(r) + 0.7152 * Lin(g) + 0.0722 * Lin(b);
+    }
+
+    private static double Contrast(string a, string b)
+    {
+        var (x, y) = (Luminance(a), Luminance(b));
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
 
     /// <summary>Every theme, the default first.</summary>
     public static IReadOnlyList<ThemeInfo> All { get; } =
     [
         T("graphite", "Graphite Gold", "#121212", "#0C0C0C", "#1A1A1B", "#242426", "#1F1F21", "#333336", "#ECECEC", "#9D9DA4",
-            "#F2F2F2", "#121212", "#FFFFFF", "#66BB6A", "#F2A65A", "#EF6F6C", "#90CAF9",
+            "#FBC02D", "#1A1405", "#FFFFFF", "#66BB6A", "#F2A65A", "#EF6F6C", "#90CAF9",
             "#FF8A1F", "#B47CFF", "#4DA0FF", "#7BC74D", "#E8E8E8", "#94949A", "#ECECEC"),
         T("lilac", "Lilac", "#15161B", "#101115", "#1D1F26", "#262935", "#23252E", "#343745", "#DCE0EA", "#9096A7",
             "#A9A3F7", "#18153A", "#A9A3F7", "#5FC08C", "#E2B65A", "#EC7480", "#8EC5E8",

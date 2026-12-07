@@ -40,8 +40,9 @@
 Substrate reads the screen, the same picture you see. It never reads or changes game memory,
 never injects anything into the game and never sends it input.
 
-Its only network use is fetching public prices and refinery data from
-[UEX](https://uexcorp.space). Nothing about you is sent.
+It fetches public prices and refinery data from [UEX](https://uexcorp.space); nothing about you is sent there.
+The only other network use is optional and off until you switch it on: sending cut-outs of frames the reader
+struggled with to the developer (see "Sending frames" in [docs/usage.md](docs/usage.md)).
 
 ## Status
 

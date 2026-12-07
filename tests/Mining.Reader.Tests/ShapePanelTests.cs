@@ -55,7 +55,10 @@ public class ShapePanelTests
         Assert.Equal(10.9 + 2 * 24.3, w.Figure(2).Bottom, 6);
         Assert.Equal(0.72, q.Bar);
         Assert.Equal(0.85, w.Bar);
-        Assert.Equal(9, l.ByLetter.Count);
+        Assert.Equal(10, l.ByLetter.Count);
+        var a = l.ByLetter['A'];
+        Assert.Equal(0.72, a.Bar);
+        Assert.Equal((116.2, 9.6), a.Figure(0));
     }
 
     [Fact]
@@ -281,5 +284,120 @@ public class LivePanelTrackerTests
             Assert.True(shift.Value.Score > 0.9, $"score {shift.Value.Score}");
             Assert.True(times[7] < 8, $"median {times[7]:0.0} ms over a {at.Width}x{at.Height} piece");
         }
+    }
+}
+
+/// <summary>The Hyun's label column (models\panel-columns\A.col, cut from the owner's Hyun frames) and a Hyun frame; skips when either is missing.</summary>
+public sealed class HyunColumnFactAttribute : FactAttribute
+{
+    public static string Raw => @"C:\MiningTraining\raw";
+    public static string Hyun => Path.Combine(Raw, "gatac-fov85-0086.png");
+
+    public HyunColumnFactAttribute()
+    {
+        if (LivePanelFactAttribute.Models is not { } m || !File.Exists(Path.Combine(m, "panel-columns", "A.col"))) Skip = "no Hyun label column in models/panel-columns";
+        else if (!File.Exists(Hyun)) Skip = "no Hyun frame in " + Raw;
+    }
+}
+
+public class HyunColumnTests
+{
+    private static LabelColumnFinder Finder() =>
+        new(LabelColumnShape.LoadFolder(Path.Combine(LivePanelFactAttribute.Models!, "panel-columns")));
+
+    [HyunColumnFact]
+    public void Hyun_frame_column_is_A()
+    {
+        var best = Finder().Search(FrameLoader.FromPng(HyunColumnFactAttribute.Hyun))[0];
+        Assert.Equal('A', best.Letter);
+        Assert.True(best.Score >= 0.72, $"score {best.Score}");
+    }
+
+    [HyunColumnFact]
+    public void Argo_frame_with_the_hyun_preferred_still_finds_the_pilot_seat()
+    {
+        if (!File.Exists(LivePanelFactAttribute.Pilot)) return;
+        var best = Finder().Search(FrameLoader.FromPng(LivePanelFactAttribute.Pilot), new HashSet<char> { 'A' })[0];
+        Assert.Equal('Q', best.Letter);
+    }
+
+    [HyunColumnFact]
+    public void Hyun_frame_with_the_argo_preferred_still_finds_the_hyun()
+    {
+        var best = Finder().Search(FrameLoader.FromPng(HyunColumnFactAttribute.Hyun), new HashSet<char> { 'Q', 'W' })[0];
+        Assert.Equal('A', best.Letter);
+    }
+
+    [HyunColumnFact]
+    public void Noise_gives_no_column_at_its_bar()
+    {
+        var rng = new Random(11);
+        var f = new Frame(3840, 2160, new byte[3840 * 2160 * 4]);
+        rng.NextBytes(f.Bgra);
+        var layouts = PanelLayouts.Default;
+        Assert.DoesNotContain(Finder().Search(f), c => c.Score >= layouts.ByLetter[c.Letter].Bar - layouts.Trial);
+    }
+}
+
+public class LookWindowTests
+{
+    private static readonly LabelColumn Last = new('Q', 2669, 1020, 1.47, 0.9, PanelInk.RedOverBlue);
+
+    [Fact]
+    public void The_window_is_around_the_last_labels()
+    {
+        var (x, y, w, h) = LabelColumnFinder.WindowFor(3840, 2160, Last, pass: 1);
+        Assert.InRange(Last.X, x, x + w);
+        Assert.InRange(Last.Y, y, y + h);
+        Assert.Equal((int)Math.Round(700 * 1.47), w);
+        Assert.Equal((int)Math.Round(520 * 1.47), h);
+    }
+
+    [Fact]
+    public void Every_twelfth_pass_looks_at_the_whole_frame_and_none_without_a_last_column_looks_at_the_band()
+    {
+        Assert.Equal((0, 0, 3840, 2160), LabelColumnFinder.WindowFor(3840, 2160, Last, pass: 11));
+        Assert.Equal(LabelColumnFinder.HudBand(3840, 2160), LabelColumnFinder.WindowFor(3840, 2160, null, pass: 1));
+        Assert.Equal(LabelColumnFinder.HudBand(3840, 2160), LabelColumnFinder.WindowFor(3840, 2160, null, pass: 11));
+    }
+
+    [LivePanelFact]
+    public void A_glance_finds_the_column_moved_by_40_pixels()
+    {
+        var finder = new LabelColumnFinder(LabelColumnShape.LoadFolder(Path.Combine(LivePanelFactAttribute.Models!, "panel-columns")));
+        var f = FrameLoader.FromPng(LivePanelFactAttribute.Pilot);
+        var first = finder.Search(f)[0];
+        var moved = new Frame(f.Width, f.Height, new byte[f.Bgra.Length]);
+        for (var y = 0; y < f.Height; y++)
+            Array.Copy(f.Bgra, y * f.Width * 4, moved.Bgra, (y * f.Width + 40) * 4, (f.Width - 40) * 4);
+        var glance = finder.Glance(moved, first);
+        Assert.NotNull(glance);
+        Assert.Equal('Q', glance!.Letter);
+        Assert.Equal(first.X + 40, glance.X, 2.0);
+        Assert.Equal(first.Scale, glance.Scale, 3);
+    }
+
+    /// <summary>A warm glance costs a few milliseconds (timing run only: MINING_TIMING=1, -c Release, nothing else running).</summary>
+    [GlanceTimingFact]
+    public void A_warm_glance_takes_under_ten_milliseconds()
+    {
+        if (!File.Exists(LivePanelFactAttribute.Pilot) || LivePanelFactAttribute.Models is not { } models) return;
+        var finder = new LabelColumnFinder(LabelColumnShape.LoadFolder(Path.Combine(models, "panel-columns")));
+        var f = FrameLoader.FromPng(LivePanelFactAttribute.Pilot);
+        var first = finder.Search(f)[0];
+        finder.Glance(f, first);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 10; i++) finder.Glance(f, first);
+        Assert.True(watch.Elapsed.TotalMilliseconds / 10 < 10, $"glance took {watch.Elapsed.TotalMilliseconds / 10:0.0} ms");
+    }
+}
+
+/// <summary>A timing run of the glance alone: MINING_TIMING=1 and the live frames and shapes.</summary>
+public sealed class GlanceTimingFactAttribute : FactAttribute
+{
+    public GlanceTimingFactAttribute()
+    {
+        if (Environment.GetEnvironmentVariable("MINING_TIMING") != "1") Skip = "timing run: set MINING_TIMING=1 (use -c Release)";
+        else if (new LivePanelFactAttribute().Skip is { } why) Skip = why;
     }
 }

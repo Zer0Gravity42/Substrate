@@ -1,112 +1,234 @@
 <UserControl x:Class="Mining.App.Views.LoadoutPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <!-- The fleet's ships as chips; the active one filled with the accent (as on Ships). -->
+        <ControlTemplate x:Key="ShipChip" TargetType="Button">
+            <Border x:Name="Chip" CornerRadius="4" Padding="14,7" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource Field}">
+                <TextBlock x:Name="Name" Text="{Binding DisplayName}" FontWeight="SemiBold" Foreground="{DynamicResource Text}" />
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Gold}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Focus}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Gold}" />
+                    <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Gold}" />
+                    <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource OnGold}" />
+                </DataTrigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <!-- A verdict's colour, by VerdictLevel: for the headline text and the card's left edge. -->
+        <Style x:Key="VerdictCard" TargetType="Border" BasedOn="{StaticResource CardBorder}">
+            <Setter Property="BorderThickness" Value="3,1,1,1" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding VerdictLevel}" Value="Good"><Setter Property="BorderBrush" Value="{DynamicResource Good}" /></DataTrigger>
+                <DataTrigger Binding="{Binding VerdictLevel}" Value="Bad"><Setter Property="BorderBrush" Value="{DynamicResource Bad}" /></DataTrigger>
+                <DataTrigger Binding="{Binding VerdictLevel}" Value="Unsure"><Setter Property="BorderBrush" Value="{DynamicResource Unsure}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="1.3*" />
-            </Grid.ColumnDefinitions>
+        <StackPanel>
 
-            <StackPanel Grid.Column="0">
-                <!-- The rock: from the scanner, or typed. -->
-                <Border Style="{StaticResource CardBorder}">
-                    <StackPanel>
-                        <TextBlock Text="ROCK" Style="{StaticResource Label}" />
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="Mass (kg)" Style="{StaticResource Hint}" Margin="0,0,0,3" />
-                                <TextBox Text="{Binding RockMassText, UpdateSourceTrigger=PropertyChanged}" Height="28" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Resistance (%)" Style="{StaticResource Hint}" Margin="0,0,0,3" />
-                                <TextBox Text="{Binding RockResistanceText, UpdateSourceTrigger=PropertyChanged}" Height="28" />
-                            </StackPanel>
-                        </Grid>
-                        <CheckBox Content="Take the rock from the scanner" IsChecked="{Binding FollowScan}" Margin="0,12,0,0" />
-                        <CheckBox Content="The scanner's resistance includes my laser (shown green or red)" IsChecked="{Binding ScanIncludesHead}" />
-                    </StackPanel>
-                </Border>
-
-                <!-- The answer. -->
-                <Border Style="{StaticResource CardBorder}">
-                    <StackPanel>
-                        <TextBlock Text="CAN I BREAK IT" Style="{StaticResource Label}" />
-                        <TextBlock Text="{Binding VerdictText}" FontSize="30" FontWeight="SemiBold">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource Muted}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding VerdictLevel}" Value="Good">
-                                            <Setter Property="Foreground" Value="{DynamicResource Good}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding VerdictLevel}" Value="Bad">
-                                            <Setter Property="Foreground" Value="{DynamicResource Bad}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding VerdictLevel}" Value="Unsure">
-                                            <Setter Property="Foreground" Value="{DynamicResource Unsure}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <TextBlock Text="{Binding VerdictHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-                        <ItemsControl ItemsSource="{Binding VerdictLines}" Margin="0,6,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-
-            <StackPanel Grid.Column="2">
-                <Border Style="{StaticResource CardBorder}">
-                    <StackPanel>
-                        <TextBlock Text="SHIP AND HEADS" Style="{StaticResource Label}" />
-                        <TextBlock Text="{Binding GearNote}" TextWrapping="Wrap" Margin="0,0,0,8">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding HasGear}" Value="False">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <ComboBox ItemsSource="{Binding FleetShips}" DisplayMemberPath="DisplayName" SelectedValuePath="Id" SelectedValue="{Binding ActiveShipId}" Margin="0,0,0,12" />
-                        <ItemsControl ItemsSource="{Binding HeadSummaries}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="0,0,0,8">
-                                        <TextBlock Text="{Binding Seat}" Style="{StaticResource Hint}" />
-                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+            <!-- ============================================================ what this loadout breaks -->
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Text="WHAT THIS LOADOUT BREAKS" Style="{StaticResource Label}" />
+                    <TextBlock Text="{Binding GearNote}" Margin="0,0,0,8">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasGear}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <RadioButton Content="One head (solo)" GroupName="LoadoutMode" IsChecked="{Binding BreakSolo}" Margin="0,0,16,0" />
+                            <RadioButton Content="Whole crew" GroupName="LoadoutMode" IsChecked="{Binding BreakCrew}" Margin="0,0,16,0" />
+                            <CheckBox Content="Fire active modules" IsChecked="{Binding CountActiveModules}"
+                                      ToolTip="Count Surge and the like as fired" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding ReachHeadline}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Gold}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding ReachCells}" Margin="0,12,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="4" BorderThickness="1" Padding="10,6" Margin="0,0,8,0" Background="{DynamicResource Field}">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource Gold}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding ResistanceText, StringFormat=AT {0}}" Style="{StaticResource Caption}" />
+                                        <TextBlock Text="{Binding MassText}" FontSize="15" FontWeight="SemiBold" />
                                     </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="Edit ships" Command="{Binding EditShipCommand}" HorizontalAlignment="Left" Padding="14,6" Margin="0,4,0,0"
-                                ToolTip="Add ships, name them, and change their heads and modules" />
-                    </StackPanel>
-                </Border>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="The heaviest rock that breaks at each resistance, by both break models." Style="{StaticResource Hint}" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
 
-                <Border Style="{StaticResource CardBorder}">
-                    <StackPanel>
-                        <TextBlock Text="GADGET ON THE ROCK" Style="{StaticResource Label}" />
-                        <ComboBox ItemsSource="{Binding GadgetOptions}" SelectedItem="{Binding LoadoutGadget}" HorizontalAlignment="Left" MinWidth="220" />
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </Grid>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ============================================================ left: the rock and the answer -->
+                <StackPanel Grid.Column="0">
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="ROCK" Style="{StaticResource Label}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="MASS (KG)" Style="{StaticResource Caption}" />
+                                    <TextBox Text="{Binding RockMassText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Rock mass in kilograms" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="RESISTANCE (%)" Style="{StaticResource Caption}" />
+                                    <TextBox Text="{Binding RockResistanceText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Rock resistance in percent" />
+                                </StackPanel>
+                            </Grid>
+                            <CheckBox Content="Take the rock from the scanner" IsChecked="{Binding FollowScan}" Margin="0,12,0,0"
+                                      ToolTip="Typing in a box turns this off" />
+                            <CheckBox Content="The scanner's resistance already includes my laser" IsChecked="{Binding ScanIncludesHead}"
+                                      ToolTip="Tick this when the resistance on the scan panel is shown green or red: the first head's factor is taken back out" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource VerdictCard}">
+                        <StackPanel>
+                            <TextBlock Text="CAN I BREAK IT" Style="{StaticResource Label}" />
+                            <TextBlock Text="{Binding VerdictText}" FontSize="28" FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding VerdictLevel}" Value="Good"><Setter Property="Foreground" Value="{DynamicResource Good}" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding VerdictLevel}" Value="Bad"><Setter Property="Foreground" Value="{DynamicResource Bad}" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding VerdictLevel}" Value="Unsure"><Setter Property="Foreground" Value="{DynamicResource Unsure}" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding VerdictLevel}" Value="None"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="{Binding VerdictHint}" FontSize="14" Foreground="{DynamicResource Muted}" />
+                            <ItemsControl ItemsSource="{Binding VerdictLines}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Margin="0,2" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding HeadsFootnote}" Style="{StaticResource Hint}" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- ============================================================ right: ship, heads, gadget -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="SHIP" Style="{StaticResource Label}" />
+                            <ItemsControl ItemsSource="{Binding FleetShips}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Margin="0,0,8,8" Cursor="Hand" Template="{StaticResource ShipChip}" AutomationProperties.Name="{Binding DisplayName}"
+                                                Command="{Binding DataContext.SelectShipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Id}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="The ship picked here is the active one for Scan and the overlay too." Style="{StaticResource Hint}" Margin="0,0,0,10" />
+
+                            <TextBlock Text="HEADS" Style="{StaticResource Caption}" Margin="0,0,0,6" />
+                            <ItemsControl ItemsSource="{Binding HeadSummaries}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource Field}" CornerRadius="4" Padding="10,7" Margin="0,0,0,6">
+                                            <DockPanel>
+                                                <TextBlock Text="{Binding RequiresText}" DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Seat}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Gold}" />
+                                                    <TextBlock Text="{Binding Text}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Content="Change heads and modules" Command="{Binding EditShipCommand}" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                    ToolTip="Opens the Ships page for this ship" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="GADGET ON THE ROCK" Style="{StaticResource Label}" />
+                            <ItemsControl ItemsSource="{Binding GadgetRows}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,8,8">
+                                            <!-- Applied: filled with the accent; click again to take it off. -->
+                                            <Button Content="{Binding Name}" Style="{StaticResource PrimaryButton}"
+                                                    Command="{Binding DataContext.ApplyGadgetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding Name}">
+                                                <Button.Visibility>
+                                                    <Binding Path="IsApplied"><Binding.Converter><BooleanToVisibilityConverter /></Binding.Converter></Binding>
+                                                </Button.Visibility>
+                                            </Button>
+                                            <Button Content="{Binding Name}"
+                                                    Command="{Binding DataContext.ApplyGadgetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding Name}">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsApplied}" Value="True">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding GadgetHint}" Style="{StaticResource Hint}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
     </ScrollViewer>
 </UserControl>

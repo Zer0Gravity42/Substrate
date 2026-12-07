@@ -164,11 +164,30 @@ public sealed class Settings
     /// <summary>The HUD manufacturer in training-capture names: argo, gatac, misc or drake. Anything else loads as argo.</summary>
     public string TrainingManufacturer { get; set; } = Training.TrainingCapture.DefaultManufacturer;
 
-    /// <summary>The game's FOV in training-capture names, 50..140; anything else loads as the default (85, the game's default FOV: the overlay is built and measured for that only).</summary>
+    /// <summary>The game's FOV in training-capture names, 50..140; anything else loads as the default (86, the game's own default FOV).</summary>
     public int TrainingFov { get; set; } = Training.TrainingCapture.DefaultFov;
 
     /// <summary>Where training captures go (a full path outside any repository); blank loads as the default.</summary>
     public string TrainingFolder { get; set; } = Training.TrainingCapture.DefaultFolder;
+
+    /// <summary>
+    /// Saves training frames without a key press, only when the reader had trouble with one (see
+    /// <see cref="Training.AutoCaptureGate"/>), into an "auto" folder inside <see cref="TrainingFolder"/>. Off by default:
+    /// 4K frames are about 10 MB each.
+    /// </summary>
+    public bool AutoTrainingCapture { get; set; }
+
+    /// <summary>The tester's switch for sending hard frames to the developer. Off until they agree to the text (see <see cref="Training.UploadPolicy"/>).</summary>
+    public bool SendFrames { get; set; }
+
+    /// <summary>The consent text version the tester agreed to; 0 for none. Sending needs the current version.</summary>
+    public int SendFramesConsentVersion { get; set; }
+
+    /// <summary>Whether sent frames wait for the tester's approval, or go by themselves.</summary>
+    public Training.UploadMode SendFramesMode { get; set; } = Training.UploadMode.SendByItself;
+
+    /// <summary>The invite code, protected for this Windows user (DPAPI) and base64-encoded; null when none is saved.</summary>
+    public string? SendFramesCodeProtected { get; set; }
 
     /// <summary>
     /// The quality threshold for an ore: its override (exact key first, then compared case-insensitively,

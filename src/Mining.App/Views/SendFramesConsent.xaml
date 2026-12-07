@@ -1,0 +1,39 @@
+<Window x:Class="Mining.App.Views.SendFramesConsent"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Send frames to the developer?" Width="520" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
+        FontFamily="{DynamicResource AppFont}" FontSize="13">
+    <StackPanel Margin="20">
+        <TextBlock Text="Send frames to the developer?" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
+            <Run FontWeight="SemiBold">What is sent.</Run>
+            <Run>A cut-out around the scan panel, or around scan pings the reader could not read. Each comes with a small text file: what the reader read, the app version, the screen size, the FOV and the ship maker.</Run>
+        </TextBlock>
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
+            <Run FontWeight="SemiBold">What can show.</Run>
+            <Run>The cut-out can still show other players' names or chat if they are inside it.</Run>
+        </TextBlock>
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
+            <Run FontWeight="SemiBold">Where it goes.</Run>
+            <Run>A storage bucket the developer runs on Cloudflare, a US company, so it may be processed outside your country. Only the developer can see it.</Run>
+        </TextBlock>
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
+            <Run FontWeight="SemiBold">How long.</Run>
+            <Run>Deleted after 14 days.</Run>
+        </TextBlock>
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
+            <Run FontWeight="SemiBold">Your code.</Run>
+            <Run>Your invite code links the uploads to you. Cloudflare carries the traffic and sees your IP address; the developer's server code does not store it.</Run>
+        </TextBlock>
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,16">
+            <Run FontWeight="SemiBold">How to stop.</Run>
+            <Run>Switch it off in Settings. Frames still waiting stay on this PC. To ask for something to be deleted, contact the developer.</Run>
+        </TextBlock>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Don't send" IsCancel="True" Click="Decline_Click" Margin="0,0,8,0" />
+            <Button Content="Send frames" IsDefault="True" Click="Agree_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

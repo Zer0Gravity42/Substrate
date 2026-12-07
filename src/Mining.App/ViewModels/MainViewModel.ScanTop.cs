@@ -7,6 +7,9 @@ namespace Mining.App.ViewModels;
 /// <summary>A laser head seat as one line: where it is, the head with its modules, and how much of the break it would have to do alone.</summary>
 public sealed record HeadSummaryRow(string Seat, string Text, string RequiresText);
 
+/// <summary>One step of the Loadout page's reach strip: a resistance, the heaviest rock that breaks at it, and whether it is the rock's.</summary>
+public sealed record ReachCell(string ResistanceText, string MassText, bool IsCurrent);
+
 /// <summary>A gadget button: its name and whether it is the one applied to the rock.</summary>
 public sealed record GadgetRow(string Name, bool IsApplied);
 
@@ -110,7 +113,9 @@ public sealed partial class MainViewModel
 
     public string BreakHeadline => BreakWording.Headline(_plan, RockRig.SeatLabels(_get(), _gear));
 
-    public string BreakSummary => _break is { } b ? $"Required power: {b.Drain.ToString("N0", Inv)}  |  Available power: {b.Through.ToString("N0", Inv)}" : "";
+    public string BreakSummary => _break is { } b
+        ? $"Required power: {b.Drain.ToString("N0", Inv)}  |  " + (b.Through > 0 ? $"Available power: {b.Through.ToString("N0", Inv)}" : "No power gets through")
+        : "";
 
     /// <summary>The verdict's detail lines without the first, which the summary already says.</summary>
     public IReadOnlyList<string> VerdictDetails => VerdictLines.Skip(1).ToList();
@@ -146,7 +151,15 @@ public sealed partial class MainViewModel
             if (_break is not { } b) return "";
             var power = b.Heads.Sum(h => h.Power);
             var lost = power > 0 ? (1 - b.Through / power) * 100 : 0;
-            return $"Effective power {b.Through.ToString("N0", Inv)}  ·  Required power {b.Drain.ToString("N0", Inv)}  ·  Resistance {RockResistanceText} % reduces power by {lost.ToString("0", Inv)} %";
+            // What the heads make of the rock's resistance: the strongest factor (an Arbor's +25 % turns 86 % into 107 %).
+            var factor = b.Heads.Count > 0 ? b.Heads.Max(h => h.ResistanceFactor) : 1;
+            var rock = TryNumber(RockResistanceText) ?? 0;
+            var felt = rock * factor;
+            var resistance = Math.Abs(factor - 1) > 0.005
+                ? $"Resistance {rock.ToString("0.##", Inv)} % ({felt.ToString("0", Inv)} % with your heads)"
+                : $"Resistance {rock.ToString("0.##", Inv)} %";
+            var effect = b.Through <= 0 ? "stops all their power" : $"takes {lost.ToString("0", Inv)} % of their power";
+            return $"Effective power {b.Through.ToString("N0", Inv)}  ·  Required power {b.Drain.ToString("N0", Inv)}  ·  {resistance} {effect}";
         }
     }
 

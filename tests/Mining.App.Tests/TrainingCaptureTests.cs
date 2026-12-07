@@ -121,7 +121,7 @@ public class TrainingSettingsTests
     {
         var s = new Settings();
         Assert.Equal("argo", s.TrainingManufacturer);
-        Assert.Equal(85, s.TrainingFov);
+        Assert.Equal(86, s.TrainingFov);
         Assert.Equal(@"C:\MiningTraining\raw", s.TrainingFolder);
     }
 
@@ -154,7 +154,7 @@ public class TrainingSettingsTests
         var s = new Settings { TrainingManufacturer = "rsi", TrainingFov = 200, TrainingFolder = "  " };
         SettingsValidation.Sanitize(s);
         Assert.Equal("argo", s.TrainingManufacturer);
-        Assert.Equal(85, s.TrainingFov);
+        Assert.Equal(86, s.TrainingFov);
         Assert.Equal(@"C:\MiningTraining\raw", s.TrainingFolder);
 
         s = new Settings { TrainingManufacturer = " GATAC " };
@@ -189,8 +189,8 @@ public class TrainingSettingsTests
         var saved = new List<Settings>();
         var vm = new MainViewModel(() => settings, saved.Add, OreCatalog.Default);
         vm.TrainingFovText = text;
-        Assert.Equal(85, settings.TrainingFov);
-        Assert.Equal("85", vm.TrainingFovText);
+        Assert.Equal(86, settings.TrainingFov);
+        Assert.Equal("86", vm.TrainingFovText);
         Assert.Empty(saved);
         Assert.Contains(vm.Notices, n => n.Contains("FOV") && n.Contains("not changed"));
     }
@@ -203,7 +203,7 @@ public class TrainingSettingsTests
         Assert.Equal(["argo", "gatac", "misc", "drake"], vm.TrainingManufacturers);
         vm.TrainingManufacturer = "misc";
         Assert.Equal("misc", settings.TrainingManufacturer);
-        Assert.Contains("misc-fov85-", vm.TrainingNameText);
+        Assert.Contains("misc-fov86-", vm.TrainingNameText);
         vm.TrainingManufacturer = "rsi";
         Assert.Equal("misc", settings.TrainingManufacturer);
 
@@ -449,6 +449,106 @@ public class TrainingCaptureSaverTests
         reader.Read(frame);
         Assert.Same(readings, reader.ReadingsFor(frame));
         Assert.Null(reader.ReadingsFor(Make.Frame()));
+    }
+
+    [Fact]
+    public void An_automatic_capture_says_why_it_was_hard_and_keeps_the_raw_look()
+    {
+        using var dir = new TempDir();
+        var box = new PixelRect(10, 12, 30, 8);
+        var look = new PanelReading(box, 21632, 10, 12.5, Badge.Easy, box, 20.5, [new CompositionRow(100, "GOLD (ORE)", 500, box)], 0.9) { Seat = 'A' };
+        var state = Make.State(EngineStatus.Active) with { Doubt = new ReadDoubt(ReadDoubt.Corrected, look) };
+        var request = new TrainingCaptureRequest(new CapturedReading(Make.Frame(64, 48), state), state, null,
+            Path.Combine(dir.Path, "auto"), "gatac", 86, 1.0, null, "seat", ReadDoubt.Corrected);
+
+        var result = Saver().Capture(request);
+
+        Assert.True(result.Ok, result.Text);
+        Assert.Equal(Path.Combine(dir.Path, "auto", "gatac-fov86-0001.png"), result.Path);
+        using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir.Path, "auto", "gatac-fov86-0001.json")));
+        var root = doc.RootElement;
+        Assert.Equal("seat", root.GetProperty("manufacturerSource").GetString());
+        Assert.Equal("corrected", root.GetProperty("auto").GetString());
+        Assert.Equal("A", root.GetProperty("look").GetProperty("seat").GetString());
+        Assert.Equal(21632, root.GetProperty("look").GetProperty("massKg").GetDouble());
+    }
+
+    [Fact]
+    public void A_key_press_capture_leaves_the_automatic_fields_empty()
+    {
+        using var dir = new TempDir();
+        var last = new CapturedReading(Make.Frame(), Make.State(EngineStatus.Active));
+        var result = Saver().Capture(Request(dir.Path, last));
+        using var doc = JsonDocument.Parse(File.ReadAllText(Path.ChangeExtension(result.Path!, ".json")));
+        Assert.Equal(JsonValueKind.Null, doc.RootElement.GetProperty("auto").ValueKind);
+        Assert.Equal(JsonValueKind.Null, doc.RootElement.GetProperty("look").ValueKind);
+    }
+
+    [Fact]
+    public void The_automatic_capture_line_counts_saves_and_is_off_by_default()
+    {
+        var settings = new Settings();
+        var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+        Assert.False(vm.AutoTrainingCapture);
+        vm.AutoTrainingCapture = true;
+        Assert.True(settings.AutoTrainingCapture);
+
+        vm.RecordAutoCapture(TrainingCaptureResult.Saved(@"C:\x\auto\gatac-fov86-0001.png"), "corrected", full: false);
+        vm.RecordAutoCapture(TrainingCaptureResult.Saved(@"C:\x\auto\gatac-fov86-0002.png"), "unclear ping", full: false);
+        Assert.StartsWith("Auto capture: 2 hard frames saved this session", vm.AutoCaptureText);
+        Assert.Contains("(unclear ping)", vm.AutoCaptureText);
+        Assert.Empty(vm.Notices);
+    }
+
+    [Fact]
+    public void Open_auto_folder_reveals_the_auto_folder_and_makes_it_when_missing()
+    {
+        using var dir = new TempDir();
+        var settings = new Settings { TrainingFolder = dir.Path };
+        var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+        var revealed = new List<string>();
+        vm.RevealRequested = revealed.Add;
+
+        vm.OpenAutoFolderCommand.Execute(null);
+
+        var auto = Path.Combine(dir.Path, "auto");
+        Assert.Equal([auto], revealed);
+        Assert.True(Directory.Exists(auto));
+    }
+
+    [Fact]
+    public void Make_zip_reveals_the_zip_and_says_how_many_frames_it_holds()
+    {
+        using var dir = new TempDir();
+        Directory.CreateDirectory(Path.Combine(dir.Path, "auto"));
+        File.WriteAllText(Path.Combine(dir.Path, "auto", "argo-fov86-0001.png"), "x");
+        File.WriteAllText(Path.Combine(dir.Path, "auto", "argo-fov86-0001.json"), "{}");
+        var settings = new Settings { TrainingFolder = dir.Path };
+        var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+        var revealed = new List<string>();
+        vm.RevealRequested = revealed.Add;
+
+        vm.MakeAutoZipCommand.Execute(null);
+
+        var zip = Assert.Single(revealed);
+        Assert.StartsWith(Path.Combine(dir.Path, "auto-frames-"), zip);
+        Assert.True(File.Exists(zip));
+        Assert.Contains("1 frame", vm.AutoZipText);
+    }
+
+    [Fact]
+    public void Make_zip_with_no_frames_says_so_and_reveals_nothing()
+    {
+        using var dir = new TempDir();
+        var settings = new Settings { TrainingFolder = dir.Path };
+        var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+        var revealed = new List<string>();
+        vm.RevealRequested = revealed.Add;
+
+        vm.MakeAutoZipCommand.Execute(null);
+
+        Assert.Empty(revealed);
+        Assert.Contains("no frames", vm.AutoZipText);
     }
 
     private sealed class FixedPings(IReadOnlyList<PingReading> readings) : IPingReader

@@ -34,7 +34,7 @@ public sealed record ReaderSetupOptions(string? FontsFolder = null, Func<ITextRe
 /// <item>Text recognition unavailable (no en-US language pack, engine error): exactly the v1 reader too, with the
 /// recogniser's own warning.</item>
 /// </list>
-/// Panels are always read by the v1 harvested panel reader. Building the font set (about 0.5 s) and the recogniser
+/// Panels are read by one reader for every seat (see the panel part of Load). Building the font set (about 0.5 s) and the recogniser
 /// takes time: call <see cref="Load"/> off the UI thread (see <see cref="ReaderStartup"/>). Dispose after the read loop
 /// has stopped: it disposes text recognition.
 /// </para>
@@ -197,6 +197,13 @@ public sealed class ReaderSetup : IDisposable
 
         var panelFolder = options.PanelTemplatesFolder ?? paths.PanelTemplates;
         var panelSet = LoadSet(panelFolder, "panel", warnings);
+        var models = Path.GetDirectoryName(Path.GetFullPath(panelFolder)) ?? ".";
+        // The line model (models\textline beside the panel templates): it reads the Gatac Hyun's panel (seat A) and names
+        // the rock rows on every seat, the reference method. Without it the Hyun's panel is not read.
+        var lineFolder = Path.Combine(models, LineModelFolderName);
+        var lineModel = Mining.Reader.Text.LineTextModel.TryLoad(lineFolder, out var lineWarning);
+        if (lineModel is null)
+            status.Add($"Line model: {lineWarning ?? "not loaded"} ({lineFolder}): the Hyun's panel will not read");
         IPanelReader panel;
         if (panelSet.Templates.Count == 0)
         {
@@ -208,21 +215,30 @@ public sealed class ReaderSetup : IDisposable
         {
             var reader = new TemplatePanelReader(panelSet, health, catalog, "Argo");
             panel = new ScaleAwarePanelReader(reader, uiHeight);
-            // The shape panel reader (label column per seat, size pin, fixed field places, numerals by shape,
-            // names by the line reader) when its shapes lie beside the panel templates: models\panel-columns and
-            // models\panel-numerals, cut from the owner's frames. Without them the header-located reader above stays.
-            var models = Path.GetDirectoryName(Path.GetFullPath(panelFolder)) ?? ".";
+            // One panel reader for every seat (the reference method): the label column names the seat, its layout places
+            // the fields, numerals are read by shape and settled over looks, and the Hyun's seat (A) is read by the line
+            // model. Its shapes lie beside the panel templates (models\panel-columns, models\panel-numerals), cut from the
+            // owner's frames. Without them the header-located template reader above stays.
             var columns = Mining.Reader.Panel.Shape.LabelColumnShape.LoadFolder(Path.Combine(models, "panel-columns"));
             var numerals = Mining.Reader.Panel.Shape.NumeralShapes.LoadFolder(Path.Combine(models, "panel-numerals"));
             if (columns.Count > 0 && numerals.Count > 0)
             {
+                var lineSeats = Mining.Reader.Panel.Shape.ShapePanelReader.LineSeats.ToHashSet();
+                var otherSeats = Mining.Reader.Panel.Shape.PanelLayouts.Default.ByLetter.Keys.Where(k => !lineSeats.Contains(k)).ToHashSet();
+                // The seats of the ship in use are looked for first (the Loadout page's ship until the game log names it).
+                Func<IReadOnlySet<char>?>? preferred = options.GatacHud is { } gatac ? () => gatac() ? lineSeats : otherSeats : null;
                 var shape = new Mining.Reader.Panel.Shape.ShapePanelReader(panelSet, columns, numerals, health, catalog,
                     lineReader: ocr is { Available: true } ? new OcrPanelText(ocr) : null,
-                    words: Mining.Reader.Panel.Shape.LabelColumnShape.LoadWords(Path.Combine(models, "panel-columns")));
+                    words: Mining.Reader.Panel.Shape.LabelColumnShape.LoadWords(Path.Combine(models, "panel-columns")),
+                    preferredSeats: preferred,
+                    lineText: lineModel is null ? null : new Mining.Reader.Panel.LineModelPanelText(lineModel));
                 panel = new ScaleAwarePanelReader(shape, uiHeight);
                 status.Add($"Panel reader: label-column shapes for seats {shape.Seats}, numerals {string.Join(", ", numerals.Keys)}; names by "
-                    + (ocr is { Available: true } ? "text recognition" : "template letters (no text recognition: turret names will not read)"));
+                    + (lineModel is not null ? "the line model" : ocr is { Available: true } ? "text recognition" : "template letters (no line model or text recognition: turret names will not read)"));
+                if (!shape.Seats.Contains('A'))
+                    status.Add($"Panel reader: no Hyun label column ({Path.Combine(models, "panel-columns", "A.col")}): the Hyun's panel will not read");
             }
+            else status.Add($"Panel reader: no label-column shapes in {Path.Combine(models, "panel-columns")}: the header-located template reader reads the panel");
             text.Append("\nPanel (Argo): ").Append(panelSet.Templates.Count).Append(" templates, trained ").Append(Trained(panelSet));
             text.Append(reader.MissingCharacters.Count == 0 ? "" : $" (missing {string.Join(" ", reader.MissingCharacters)})");
             if (reader.IncompleteWarning is { } panelWarning)
@@ -230,45 +246,14 @@ public sealed class ReaderSetup : IDisposable
             if (reader.LetterWarning is { } letters)
                 warnings.Add(letters);
         }
-        // The Gatac Hyun's panel (another font): its own templates in a "panel-gatac" folder beside the Argo ones, read when
-        // the Loadout page's ship is a Gatac. Windows text recognition cannot read that font, so it may abstain there.
-        var gatacFolder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(panelFolder)) ?? ".", GatacPanelFolderName);
-        // Read by the neural line reader when its model is there (models\textline beside the panel templates): on 21
-        // labelled Hyun panels it read 20 whole, where the Gatac templates read none. The templates stay the fallback.
-        var lineFolder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(panelFolder)) ?? ".", LineModelFolderName);
-        string? lineWarning = null;
-        var lineModel = options.GatacHud is not null ? Mining.Reader.Text.LineTextModel.TryLoad(lineFolder, out lineWarning) : null;
-        if (options.GatacHud is { } lineHud && lineModel is not null)
-        {
-            panel = new Mining.Reader.Panel.ShipPanelReader(lineHud, panel,
-                new ScaleAwarePanelReader(new Mining.Reader.Panel.LinePanelReader(lineModel, catalog), uiHeight));
-            status.Add($"Gatac panel: read by the line reader ({lineFolder}) when the Loadout ship is a Gatac");
-        }
-        else if (options.GatacHud is { } gatacHud && Directory.Exists(gatacFolder))
-        {
-            if (lineWarning is not null) status.Add($"Gatac panel: {lineWarning}; read by its templates instead");
-            var gatacSet = LoadSet(gatacFolder, "Gatac panel", warnings);
-            if (gatacSet.Templates.Count > 0)
-            {
-                var gatacReader = ocr is { Available: true }
-                    ? new TemplatePanelReader(gatacSet, new TemplateSet(), ocr, health, catalog, "Gatac") { OcrMayAbstain = true, OcrConfirmedFloor = 0.70 }
-                    : new TemplatePanelReader(gatacSet, health, catalog, "Gatac");
-                panel = new Mining.Reader.Panel.ShipPanelReader(gatacHud, panel, new ScaleAwarePanelReader(gatacReader, uiHeight));
-                status.Add($"Gatac panel: {gatacSet.Templates.Count} templates from {gatacFolder}, read when the Loadout ship is a Gatac"
-                    + (gatacReader.UntrainedLetters.Count == 0 ? "" : $" (ore names with {string.Join(" ", gatacReader.UntrainedLetters)} cannot be read yet)"));
-            }
-        }
         status.Add($"Panel templates read from {panelFolder}");
         status.Add($"Templates: {digits.Templates.Count} harvested"
             + (twoReader ? $" + {font.Templates.Count} font" : "")
-            + $" digit, {icons.Templates.Count} icon, {panelSet.Templates.Count} panel (panels: harvested panel reader)");
+            + $" digit, {icons.Templates.Count} icon, {panelSet.Templates.Count} panel");
 
         return new ReaderSetup(new ScaleAwarePingReader(ping, uiHeight), panel, warnings, text.ToString(), ocr, twoReader, mode,
             untrained, pingDigits, status) { PingTemplates = templates };
     }
-
-    /// <summary>The Gatac panel templates' folder name, beside the Argo panel templates' folder.</summary>
-    public const string GatacPanelFolderName = "panel-gatac";
 
     /// <summary>The line reader's model folder name (textline.onnx and its character list), beside the panel templates.</summary>
     public const string LineModelFolderName = "textline";

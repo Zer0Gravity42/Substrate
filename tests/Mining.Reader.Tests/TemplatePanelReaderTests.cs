@@ -838,24 +838,6 @@ public class TemplatePanelReaderTests
     public void OcrLostGlyphs_only_for_a_proper_subsequence_of_the_templates_number(string templates, string ocr, string suffix, bool lost) =>
         Assert.Equal(lost, TemplatePanelReader.OcrLostGlyphs(templates, ocr, suffix));
 
-    [Fact]
-    public void The_ship_switch_reads_with_the_Gatac_reader_only_when_the_HUD_is_a_Gatac()
-    {
-        var argo = new PanelReading(new PixelRect(1, 1, 1, 1), 1, 0, 0, Badge.Easy, default, 1, [], 1);
-        var gatac = argo with { MassKg = 2 };
-        var gatacHud = false;
-        var reader = new ShipPanelReader(() => gatacHud, new Fixed(argo), new Fixed(gatac));
-        var frame = new Mining.Core.Pipeline.Frame(1, 1, new byte[4]);
-        Assert.Same(argo, reader.Read(frame));
-        gatacHud = true;
-        Assert.Same(gatac, reader.Read(frame));
-    }
-
-    private sealed class Fixed(PanelReading r) : Mining.Core.Pipeline.IPanelReader
-    {
-        public PanelReading? Read(Mining.Core.Pipeline.Frame f) => r;
-    }
-
     /// <summary>The mapping is OCR's side only: template text holding S, B or ø (no number shape allows it) is not turned into digits.</summary>
     [Theory]
     [InlineData("S", "5")]

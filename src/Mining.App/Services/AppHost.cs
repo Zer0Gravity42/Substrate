@@ -58,6 +58,9 @@ public sealed class AppHost : IDisposable
     private readonly DispatcherTimer _logTimer;
     private Mining.Core.Ores.OwnedBlueprintBook? _owned;
     private readonly Mining.Core.Logging.GameLogLocation _location = new();
+    private readonly Mining.Core.Logging.GameLogShipWatcher _shipWatcher = new();
+    /// <summary>The class of the ship the log last named as the player's own (null until it does); read on the read thread, set on the UI thread.</summary>
+    private volatile string? _logShipClass;
     private string? _liveFolder;
     private bool _logScanBusy;
     private int _logPolls;
@@ -69,6 +72,8 @@ public sealed class AppHost : IDisposable
     private IReadOnlyList<HotkeyFailure> _hotkeyFailures = [];
     private readonly HotkeyRouter _hotkeyRouter = new();
     private readonly GdiFrameSource? _gdi;
+    private readonly Mining.Core.Training.AutoCaptureGate _autoCapture = new(); // read thread only
+    private readonly UploadService _upload; // its own task; never the read thread
     private readonly RefineryLookGate _refineryGate = new(); // read thread only
     private RefineryTerminalReader? _refineryReader; // read thread only
     private readonly int? _uiHeight;
@@ -88,6 +93,10 @@ public sealed class AppHost : IDisposable
         var store = new SettingsStore(IsReplay && options.SettingsFile is { } file ? file : paths.Settings);
         _settings = new SettingsHub(store.Load(), store.Save);
         ViewModel = new MainViewModel(() => _settings.Live, _settings.Save, catalog);
+        _upload = new UploadService(_http, _settings.Snapshot);
+        _upload.StatusChanged += () => Post(() => ViewModel.UploadStatusText = _upload.Status);
+        ViewModel.SendUploadNow = _upload.SendNow;
+        _upload.Start();
         var orders = new Mining.Core.Refining.RefineryBook(IsReplay ? null : paths.RefineryOrders);
         orders.Load();
         ViewModel.RefineryOrders = orders;
@@ -138,7 +147,7 @@ public sealed class AppHost : IDisposable
             // The font digit set (about 0.5 s) and Windows text recognition load on a pool thread: the window shows at
             // once with the status "starting", and the first read waits for them on the read thread.
             var setupOptions = new ReaderSetupOptions(options.FontsFolder ?? paths.Fonts, PanelTemplatesFolder: ReaderSetup.DefaultPanelTemplatesFolder(paths),
-                GatacHud: () => Mining.Core.Training.TrainingCapture.ManufacturerOfShip(_settings.LoadoutShip) == "gatac");
+                GatacHud: () => Mining.Core.Logging.GameLogShip.HyunHud(_logShipClass, Mining.Core.Training.TrainingCapture.ManufacturerOfShip(_settings.LoadoutShip) == "gatac"));
             var readers = _readers = new ReaderStartup(() => ReaderSetup.Load(paths, health, catalog, uiHeight, setupOptions));
             ViewModel.ReaderStatusText = ReaderStartup.StartingText;
             readers.Loaded.ContinueWith(t => Post(() => OnReadersLoaded(t)), TaskScheduler.Default);
@@ -180,7 +189,7 @@ public sealed class AppHost : IDisposable
             {
                 var pipeline = new ReadingPipeline(_frames, pingReader, readers.PanelReader, probe, catalog, TickSettings,
                     () => _prices.Cached, () => _yields.Cached, new AlertEngine(TickSettings, catalog), _log, health, () => DateTime.Now,
-                    () => _prices.MarketCached);
+                    () => _prices.MarketCached, OreQualities.Default);
                 // Replay loops the folder: alert sounds play on the first pass only.
                 Func<OverlayState> read = source is ReplayFrameSource replaySource
                     ? () => ReplayAlerts.FirstPassOnly(pipeline.Tick(), replaySource.LastPass)
@@ -194,6 +203,8 @@ public sealed class AppHost : IDisposable
                     // On the read thread, after the read: the HUD colour from this frame's game tags (never throws).
                     if (recorder.Last is { } pair && ReferenceEquals(pair.State, state))
                         hud.Observe(pair.Frame, GameTags(state));
+                    if (!replay && recorder.Last is { } caught && ReferenceEquals(caught.State, state))
+                        AutoCapture(caught, state);
                     if (!replay && recorder.Last is { } seen && ReferenceEquals(seen.State, state))
                         LookForRefinery(seen.Frame, state);
                     return state;
@@ -415,6 +426,36 @@ public sealed class AppHost : IDisposable
         }, TaskScheduler.Default);
     }
 
+    /// <summary>
+    /// On the read thread, after a tick that captured <paramref name="caught"/>: when the player turned automatic capture on
+    /// and the reader had trouble with this frame, the gate decides whether it is worth saving (spaced out, each rock once
+    /// per trouble, capped per session). The PNG is written off the read thread. The ship comes from the seat whose labels
+    /// were found, else Game.log, else the Loadout page, else the setting. Never throws.
+    /// </summary>
+    private void AutoCapture(CapturedReading caught, OverlayState state)
+    {
+        try
+        {
+            if (!_settings.AutoTrainingCapture || _autoCapture.Full) return;
+            if (_autoCapture.Decide(DateTimeOffset.Now, state) is not { } decision) return;
+            var s = _settings.Snapshot();
+            var ship = Mining.Core.Training.ShipForCapture.Decide(state.Doubt?.Look.Seat ?? '\0', _logShipClass, s.LoadoutShip, s.TrainingManufacturer);
+            var request = new TrainingCaptureRequest(caught, state, _recordedPings?.ReadingsFor(caught.Frame),
+                Path.Combine(s.TrainingFolder, "auto"), ship.Manufacturer, s.TrainingFov, OverlayMath.UiScaleFor(caught.Frame.Height),
+                _gdi?.GameWindow?.MonitorDeviceName, ship.Source, decision.Why);
+            var full = _autoCapture.Full;
+            Task.Run(() => _training.Capture(request)).ContinueWith(t =>
+            {
+                var result = t.IsFaulted ? TrainingCaptureResult.NotSaved(t.Exception!.GetBaseException().Message) : t.Result;
+                Post(() => ViewModel.RecordAutoCapture(result, decision.Why, full));
+            }, TaskScheduler.Default);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A failed capture must never stop the reader.
+        }
+    }
+
     private void OnState(OverlayState state)
     {
         ViewModel.Latest = state;
@@ -543,12 +584,14 @@ public sealed class AppHost : IDisposable
         // Not installed (or on a drive not looked at yet): try again about once a minute rather than every poll.
         if (_liveFolder is null && _logPolls++ % 12 == 0) _liveFolder = Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder();
         if (_liveFolder is not { } live) return;
+        if (ViewModel.LiveFolder != live) ViewModel.LiveFolder = live; // the Settings page's game line
         _logScanBusy = true;
-        Task.Run(() => (Count: owned.Scan(live, currentOnly: true), Added: owned.LastAdded, Where: _location.Poll(live))).ContinueWith(t => Post(() =>
+        Task.Run(() => (Count: owned.Scan(live, currentOnly: true), Added: owned.LastAdded, Where: _location.Poll(live), Ship: _shipWatcher.Poll(live))).ContinueWith(t => Post(() =>
         {
             _logScanBusy = false;
             if (t.IsCompletedSuccessfully && t.Result.Count > 0) ViewModel.BlueprintsReceived(t.Result.Added);
             if (t.IsCompletedSuccessfully && t.Result.Where is { } where) ViewModel.LocationFromLog(where);
+            if (t.IsCompletedSuccessfully && t.Result.Ship is { Leaving: false } ship) _logShipClass = ship.Class;
             TakeRefineryCompletions();
         }), TaskScheduler.Default);
     }
@@ -628,6 +671,7 @@ public sealed class AppHost : IDisposable
 
     public void Dispose()
     {
+        _upload.Dispose();
         _tickTimer.Stop();
         _priceTimer.Stop();
         _logTimer.Stop();

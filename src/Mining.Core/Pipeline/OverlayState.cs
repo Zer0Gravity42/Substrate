@@ -58,6 +58,7 @@ public sealed record PanelView(PanelReading Reading, PanelValidation Validation,
 /// <summary>
 /// What the overlay should show after one tick. Pings are ordered nearest the frame centre first.
 /// LogFaulted is true from a failed session-log write until a later write succeeds.
+/// Doubt says why this tick's panel look was hard for the reader (see <see cref="ReadDoubt"/>), or null.
 /// </summary>
 public sealed record OverlayState(EngineStatus Status, string? StatusDetail, IReadOnlyList<PingView> Pings, PanelView? Panel,
-    HealthSnapshot Health, IReadOnlyList<Alert> NewAlerts, bool LogFaulted = false);
+    HealthSnapshot Health, IReadOnlyList<Alert> NewAlerts, bool LogFaulted = false, ReadDoubt? Doubt = null);

@@ -1,0 +1,17 @@
+name = "substrate-upload"
+main = "src/worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+PAUSED = "0"                      # "1" stops every upload; flip with: npx wrangler deploy --var PAUSED:1
+MAX_FILE_BYTES = "20000000"       # 20 MB per PNG
+GLOBAL_DAILY_BYTES = "10000000000" # 10 GB a day across all testers
+
+[[r2_buckets]]
+binding = "FRAMES"
+bucket_name = "substrate-frames"
+
+[[kv_namespaces]]
+binding = "CODES"
+id = "30b6bc2e13354779b2933de7a66129ee"

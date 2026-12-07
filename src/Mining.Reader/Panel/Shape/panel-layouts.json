@@ -15,7 +15,8 @@
   "fonts": {
     "prospector": { "digitH": 11, "above": 2, "advance": 9, "stopAdvance": 13, "pctAdvance": 11, "firstCentre": 4 },
     "turret": { "digitH": 11, "above": 2, "advance": 8.8, "stopAdvance": 13.5, "pctAdvance": 11.3, "firstCentre": 3.9 },
-    "golem": { "digitH": 10.8, "above": 2, "advance": 8.45, "stopAdvance": 12.8, "pctAdvance": 10.9, "firstCentre": 3.9 }
+    "golem": { "digitH": 10.8, "above": 2, "advance": 8.45, "stopAdvance": 12.8, "pctAdvance": 10.9, "firstCentre": 3.9 },
+    "gatac": { "digitH": 10.200, "above": 2, "advance": 8.550, "stopAdvance": 12.500, "pctAdvance": 9.3, "firstCentre": 2.9 }
   },
   "layouts": [
     { "letter": "L", "name": "short", "ink": "Darkest", "sizes": [0.70, 0.78, 0.86, 0.94, 1.0, 1.07, 1.16, 1.26, 1.38, 1.50, 1.64], "bar": 0.70,
@@ -44,6 +45,9 @@
       "labelsCx": 25, "labelsCy": 32 },
     { "letter": "H", "name": "golem long", "ink": "Amber", "sizes": [1.15, 1.22, 1.29, 1.37, 1.45, 1.54, 1.63, 1.73, 1.83], "bar": 0.85,
       "valueDx": 114.1, "pitch": 25.15, "firstBottom": 11.7, "shear": 0, "font": "golem",
-      "labelsCx": 53, "labelsCy": 32 }
+      "labelsCx": 53, "labelsCy": 32 },
+    { "letter": "A", "name": "gatac cockpit", "ink": "Darkest", "sizes": [1.0, 1.12, 1.25, 1.35, 1.42, 1.5, 1.6, 1.75, 1.9, 2.05], "bar": 0.72,
+      "valueDx": 116.2, "pitch": 25.0, "firstBottom": 9.600, "shear": 0, "font": "gatac",
+      "labelsCx": 45, "labelsCy": 33, "comp": [47.2, 123.1], "scu": [203.4, 123.1], "volume": [187.0, 128.1] }
   ]
 }

@@ -94,8 +94,14 @@
         </ControlTemplate>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel>
+    <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto">
+        <!-- As tall as the window, never shorter than MinHeight: the stage row takes what the cards above leave. -->
+        <Grid MinHeight="500" Height="{Binding ViewportHeight, ElementName=PageScroll}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0">
 
             <!-- Your ships: pick one, or add another (several of one type are fine). -->
             <Border Style="{StaticResource CardBorder}">
@@ -169,16 +175,21 @@
                     <Button Grid.Column="2" Content="Remove ship" Command="{Binding RemoveActiveShipCommand}" VerticalAlignment="Bottom" Padding="14,6" />
                 </Grid>
             </Border>
+            </StackPanel>
 
-            <Grid>
+            <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.5*" />
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="1*" MinWidth="380" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
                 <!-- The ship from above, nose to the left, with a marker on each head seat. -->
-                <Border Grid.Column="0" Style="{StaticResource CardBorder}" Margin="0">
+                <Border x:Name="Stage" Grid.Column="0" Style="{StaticResource CardBorder}" Margin="0">
                     <Border.Background>
                         <DrawingBrush TileMode="Tile" Viewport="0,0,24,24" ViewportUnits="Absolute" Viewbox="0,0,24,24" ViewboxUnits="Absolute">
                             <DrawingBrush.Drawing>
@@ -191,10 +202,10 @@
                             </DrawingBrush.Drawing>
                         </DrawingBrush>
                     </Border.Background>
-                    <Viewbox Stretch="Uniform" MaxHeight="520">
+                    <Viewbox x:Name="StageView" Stretch="Uniform">
                         <Grid Width="1000" Height="560">
-                            <TextBlock Text="BOW" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,60" />
-                            <TextBlock Text="STERN" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,60" />
+                            <TextBlock Text="BOW" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0" />
+                            <TextBlock Text="STERN" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0" />
                             <ItemsControl ItemsSource="{Binding OutlineShapes}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -232,8 +243,13 @@
                 </Border>
 
                 <!-- The selected head: its stats, and the parts to choose from. -->
-                <StackPanel Grid.Column="2">
-                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                <!-- Only the parts list scrolls; the head card, the tab row and the gadget stay put. -->
+                <Grid Grid.Column="2" Grid.RowSpan="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" MinHeight="110" />
+                </Grid.RowDefinitions>
+                    <Border Grid.Row="0" Style="{StaticResource CardBorder}" Margin="0,0,0,10">
                         <StackPanel>
                             <TextBlock Text="{Binding EditSeatTitle}" Style="{StaticResource Label}" Margin="0,0,0,4" />
                             <TextBlock Text="{Binding EditHeadName}" FontSize="20" FontWeight="SemiBold" />
@@ -288,9 +304,9 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
-                        <StackPanel>
-                            <ItemsControl ItemsSource="{Binding EditSegments}">
+                    <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0">
+                        <DockPanel>
+                            <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding EditSegments}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <WrapPanel />
@@ -302,26 +318,27 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
-                                <ItemsControl ItemsSource="{Binding EditParts}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                            <ItemsControl ItemsSource="{Binding EditParts}" Margin="0,0,6,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Button Template="{StaticResource PartRow}" Command="{Binding Pick}" Margin="0,0,0,6" Cursor="Hand" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                            </ItemsControl>
                             </ScrollViewer>
-                        </StackPanel>
+                        </DockPanel>
                     </Border>
+                </Grid>
 
-                    <Border Style="{StaticResource CardBorder}">
-                        <StackPanel>
-                            <TextBlock Text="GADGET ON THE ROCK" Style="{StaticResource Label}" />
-                            <ComboBox ItemsSource="{Binding GadgetOptions}" SelectedItem="{Binding LoadoutGadget}" HorizontalAlignment="Left" MinWidth="220" />
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                <!-- The gadget sits under the ship picture. -->
+                <Border Grid.Column="0" Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Text="GADGET ON THE ROCK" Style="{StaticResource Label}" />
+                        <ComboBox ItemsSource="{Binding GadgetOptions}" SelectedItem="{Binding LoadoutGadget}" HorizontalAlignment="Left" MinWidth="220" />
+                    </StackPanel>
+                </Border>
             </Grid>
-        </StackPanel>
+        </Grid>
     </ScrollViewer>
 </UserControl>
