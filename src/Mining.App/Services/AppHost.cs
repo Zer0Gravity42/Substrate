@@ -112,7 +112,7 @@ public sealed class AppHost : IDisposable
             _stats.Changed += () => Post(ViewModel.RefreshYourStats);
             ViewModel.Stats = _stats;
             // Sharing (off unless the player agreed): its own task, the same Worker address as frame sending.
-            var version = TrainingCaptureSaver.AppVersion(typeof(AppHost).Assembly);
+            var version = TrainingCaptureSaver.AppVersion(typeof(AppHost).Assembly) ?? "";
             var windows = Environment.OSVersion.Version.ToString();
             var monitors = DisplayInfo.Monitors();
             var scale = DisplayInfo.Scale();
