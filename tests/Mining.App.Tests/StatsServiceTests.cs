@@ -1,0 +1,129 @@
+using System.Text.Json;
+using Mining.App.Services;
+using Mining.Core.Config;
+using Mining.Core.Ores;
+using Mining.Core.Stats;
+using Mining.Core.Training;
+
+namespace Mining.App.Tests;
+
+public class StatsServiceTests : IDisposable
+{
+    private const string Id = "0123456789abcdef0123456789abcdef";
+    private readonly TempDir _dir = new();
+    private readonly Settings _settings = new() { ShareStats = true, ShareStatsConsentVersion = StatsPolicy.ConsentVersion, StatsInstallId = Id };
+    private DateTime _now = new(2026, 12, 7, 12, 0, 0, DateTimeKind.Utc);
+
+    public void Dispose() => _dir.Dispose();
+
+    private sealed class FakeTransport : IStatsTransport
+    {
+        public Queue<UploadOutcome> Answers { get; } = new();
+        public List<string> Sent { get; } = [];
+
+        public Task<UploadResult> PostAsync(string json, CancellationToken cancel)
+        {
+            Sent.Add(json);
+            var outcome = Answers.Count > 0 ? Answers.Dequeue() : UploadOutcome.Accepted;
+            return Task.FromResult(new UploadResult(outcome, outcome.ToString()));
+        }
+    }
+
+    private string Outbox => Path.Combine(_dir.Path, "stats-outbox");
+
+    private (StatsService Service, MiningStats Stats, FakeTransport Transport) Make()
+    {
+        var stats = MiningStats.Load(Path.Combine(_dir.Path, "stats.json"), OreCatalog.Default);
+        stats.SetSharing(_settings.ShareStats);
+        var transport = new FakeTransport();
+        var service = new StatsService(() => _settings, stats, Outbox, transport,
+            s => StatsEnvironment.From(s, "1.0.0", "10.0.26300", 1, 1.0), () => _now);
+        return (service, stats, transport);
+    }
+
+    [Fact]
+    public async Task A_summary_goes_at_most_once_a_day_and_only_when_something_is_new()
+    {
+        var (service, stats, transport) = Make();
+        await service.PassAsync(default);
+        Assert.Empty(transport.Sent); // nothing gathered yet
+        Assert.Equal("Nothing new to send", service.Status);
+
+        stats.RefineryOrderAdded();
+        await service.PassAsync(default);
+        var first = Assert.Single(transport.Sent);
+        Assert.Equal(Id, JsonDocument.Parse(first).RootElement.GetProperty("installId").GetString());
+        Assert.StartsWith("Sent a summary at ", service.Status, StringComparison.Ordinal);
+
+        stats.RefineryOrderAdded();
+        _now = _now.AddHours(23);
+        await service.PassAsync(default);
+        Assert.Single(transport.Sent);
+
+        _now = _now.AddHours(1);
+        await service.PassAsync(default);
+        Assert.Equal(2, transport.Sent.Count);
+        Assert.Empty(new StatsOutbox(Outbox).Pending());
+    }
+
+    [Fact]
+    public async Task A_summary_that_did_not_go_waits_and_goes_after_the_backoff()
+    {
+        var (service, stats, transport) = Make();
+        transport.Answers.Enqueue(UploadOutcome.Retry);
+        stats.RefineryOrderAdded();
+
+        await service.PassAsync(default);
+        Assert.Single(new StatsOutbox(Outbox).Pending());
+        Assert.Equal("No answer from the server. Trying again later.", service.Status);
+
+        await service.PassAsync(default); // still backing off
+        Assert.Single(transport.Sent);
+
+        _now = _now.AddMinutes(10);
+        await service.PassAsync(default);
+        Assert.Equal(2, transport.Sent.Count);
+        Assert.Equal(transport.Sent[0], transport.Sent[1]); // the same summary, not a new one
+        Assert.Empty(new StatsOutbox(Outbox).Pending());
+    }
+
+    [Fact]
+    public async Task With_sharing_off_nothing_is_sent_and_waiting_summaries_are_deleted()
+    {
+        var (service, stats, transport) = Make();
+        transport.Answers.Enqueue(UploadOutcome.Retry);
+        stats.RefineryOrderAdded();
+        await service.PassAsync(default);
+        Assert.Single(new StatsOutbox(Outbox).Pending());
+
+        _settings.ShareStats = false;
+        _now = _now.AddHours(2);
+        await service.PassAsync(default);
+
+        Assert.Single(transport.Sent);
+        Assert.False(Directory.Exists(Outbox));
+        Assert.Equal("Off", service.Status);
+    }
+
+    [Fact]
+    public async Task Sharing_on_without_the_current_consent_sends_nothing()
+    {
+        _settings.ShareStatsConsentVersion = 0;
+        var (service, stats, transport) = Make();
+        stats.SetSharing(true);
+        stats.RefineryOrderAdded();
+        await service.PassAsync(default);
+        Assert.Empty(transport.Sent);
+    }
+
+    [Fact]
+    public async Task A_pause_keeps_the_summary_and_says_so()
+    {
+        var (service, stats, transport) = Make();
+        transport.Answers.Enqueue(UploadOutcome.Paused);
+        stats.RefineryOrderAdded();
+        await service.PassAsync(default);
+        Assert.Single(new StatsOutbox(Outbox).Pending());
+        Assert.Equal("The developer paused stats sharing. Your summary waits on this PC.", service.Status);
+    }
+}

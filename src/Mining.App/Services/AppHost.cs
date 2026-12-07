@@ -80,6 +80,7 @@ public sealed class AppHost : IDisposable
     /// <summary>The player's mining counts (live only; null in replay). Counted on the read thread, saved now and then and at exit.</summary>
     private readonly Mining.Core.Stats.MiningStats? _stats;
     private readonly DispatcherTimer? _statsTimer;
+    private readonly StatsService? _statsService; // its own task; never the read thread
     /// <summary>The game build from the head of Game.log, and the star system the log last named (null until it does).</summary>
     private volatile string? _gameBuild;
     private volatile string? _logSystem;
@@ -109,6 +110,24 @@ public sealed class AppHost : IDisposable
             _stats.StartSession(DateTime.UtcNow);
             _stats.Changed += () => Post(ViewModel.RefreshYourStats);
             ViewModel.Stats = _stats;
+            // Sharing (off unless the player agreed): its own task, the same Worker address as frame sending.
+            var version = TrainingCaptureSaver.AppVersion(typeof(AppHost).Assembly);
+            var windows = Environment.OSVersion.Version.ToString();
+            var monitors = DisplayInfo.Monitors();
+            var scale = DisplayInfo.Scale();
+            ViewModel.StatsAppVersion = version;
+            ViewModel.StatsMonitors = monitors;
+            ViewModel.StatsDisplayScale = scale;
+            var share = _statsService = new StatsService(_settings.Snapshot, _stats, paths.StatsOutbox,
+                new Mining.Core.Stats.StatsUploader(_http, UploadService.Worker),
+                s => Mining.Core.Stats.StatsEnvironment.From(s, version, windows, monitors, scale));
+            share.StatusChanged += () => Post(() => ViewModel.ShareStatusText = share.Status);
+            ViewModel.ShareStatsSwitchedOff += share.SharingOff;
+            ViewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(MainViewModel.ShareStats) && ViewModel.ShareStats) share.Wake();
+            };
+            share.Start();
             _statsTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromMinutes(1) };
             _statsTimer.Tick += (_, _) =>
             {
@@ -735,6 +754,7 @@ public sealed class AppHost : IDisposable
     public void Dispose()
     {
         _upload.Dispose();
+        _statsService?.Dispose();
         _tickTimer.Stop();
         _priceTimer.Stop();
         _logTimer.Stop();
