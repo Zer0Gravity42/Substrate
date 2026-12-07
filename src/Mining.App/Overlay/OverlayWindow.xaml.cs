@@ -83,6 +83,12 @@ public partial class OverlayWindow : Window
     private Func<Settings>? _settings;
     private OverlayState? _lastState;
     private OverlayFrameInfo? _lastInfo;
+    // Live edit mode: what was on screen when it began (the last read's frame and panel place, and how far the follower had the
+    // group shown off its drawn place), so the sample is laid on a still panel instead of one swaying with the HUD.
+    private FrozenView? _frozen;
+    private Frame? _frozenShown;
+
+    private sealed record FrozenView(Frame? Frame, PixelRect? Panel, (double X, double Y) Shown);
     private PixelRect? _lastMonitor;
     private string? _lastDevice;
     private string? _editSignature;
@@ -603,7 +609,10 @@ public partial class OverlayWindow : Window
         _drag = null;
         _editSignature = null;
         _anchors.Reset(); // nothing read before the toggle is held over it
-        _follower?.Stop(); // edit mode draws the group where it is pinned; the next read restarts the following
+        _frozen = active && !_debug ? FreezeView() : null; // before the follower stops: its shift is part of where the group stood
+        _follower?.Stop(); // edit mode draws the group on the still frame; the next read after it restarts the following
+        if (!active)
+            HideFrozen();
         if (active)
         {
             _failsafe.Start();
@@ -724,11 +733,63 @@ public partial class OverlayWindow : Window
         _editDpi = double.IsFinite(dpi) && dpi > 0 ? dpi : 1.0;
         _editUi = double.IsFinite(ui) && ui > 0 ? ui : 1.0;
         var sample = SampleOverlayState.Create(width, height, _editUi, _seen);
-        // The sample's far tag and panel group sit where the real ones are pinned (else where the HUD was last read).
-        var pin = _pins.Current(settings, key, width, height);
+        // The sample's far tag and panel group sit where the real ones are pinned (else where the HUD was last read); live, the
+        // panel group on the still frame's panel.
+        var pin = EditPin(settings, key, width, height);
+        ShowFrozen(width, height, offset, _editDpi);
         var tagPin = _tagPins.Current(settings, key, width, height);
         Render(OverlayPlanner.Plan(sample, settings, width, height, _lastInfo?.Hud, pin: pin, tagPin: tagPin), settings, key, offset,
             _editDpi, _editUi, edit: true);
+    }
+
+    /// <summary>What is on screen as edit mode begins: the last read's frame, its panel place (anchored reads only), the follower's shift.</summary>
+    private FrozenView FreezeView()
+    {
+        var panel = _lastState?.Panel?.Reading is { Anchored: true } reading && reading.Bounds is { Width: > 0, Height: > 0 } b ? b : (PixelRect?)null;
+        return new FrozenView(_lastInfo?.Frame, panel, _follower?.Shown ?? (0, 0));
+    }
+
+    /// <summary>
+    /// The pin edit mode lays its sample on. Live with drift following on: on the still frame's panel when that read found it, else
+    /// where the group was shown when edit mode began. Otherwise the pin as set.
+    /// </summary>
+    private PanelPin? EditPin(Settings settings, string key, int width, int height)
+    {
+        var pin = _pins.Current(settings, key, width, height);
+        if (pin is null || _frozen is not { } frozen || !settings.FollowPanelDrift)
+            return pin;
+        if (frozen.Frame is { } frame && frame.Width == width && frame.Height == height && frozen.Panel is { } panel)
+            return PanelPinner.MovedTo(pin, panel);
+        return _pins.Current(settings, key, width, height, drift: true) is { } drifted ? PanelPinner.Moved(drifted, frozen.Shown.X, frozen.Shown.Y) : pin;
+    }
+
+    /// <summary>Shows the still frame under the edit drawing, where the game's client area is (live edit mode, same frame size only).</summary>
+    private void ShowFrozen(int width, int height, (int X, int Y) offset, double dpi)
+    {
+        if (_frozen?.Frame is not { } frame || frame.Width != width || frame.Height != height || frame.Bgra.Length < frame.Width * frame.Height * 4)
+        {
+            HideFrozen();
+            return;
+        }
+        if (!ReferenceEquals(frame, _frozenShown))
+        {
+            var bitmap = BitmapSource.Create(frame.Width, frame.Height, 96, 96, PixelFormats.Bgra32, null, frame.Bgra, frame.Width * 4);
+            bitmap.Freeze();
+            FrozenFrame.Source = bitmap;
+            _frozenShown = frame;
+        }
+        FrozenFrame.Width = frame.Width / dpi;
+        FrozenFrame.Height = frame.Height / dpi;
+        Canvas.SetLeft(FrozenFrame, offset.X / dpi);
+        Canvas.SetTop(FrozenFrame, offset.Y / dpi);
+        FrozenLayer.Visibility = Visibility.Visible;
+    }
+
+    private void HideFrozen()
+    {
+        FrozenLayer.Visibility = Visibility.Collapsed;
+        FrozenFrame.Source = null;
+        _frozenShown = null;
     }
 
     private void RedrawEdit()

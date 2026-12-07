@@ -186,17 +186,9 @@ public sealed partial class MainViewModel
     /// <summary>Click a gadget to put it on the rock, click it again to take it off (one per deposit).</summary>
     public ICommand ApplyGadgetCommand => _applyGadgetCommand ??= new RelayCommand<string>(name => LoadoutGadget = name == LoadoutGadget ? NoneChoice : name);
 
-    /// <summary>Whether a gadget could turn this deposit into a break, tried one by one against the rock and the heads on the ship.</summary>
-    public string GadgetHint
-    {
-        get
-        {
-            if (_break is not { } now) return "";
-            if (now.CanBreak) return "The heads can break it as they are.";
-            var helps = _gear.Gadgets.Where(g => Compute(g)?.Result is { CanBreak: true }).Select(g => g.Name).ToList();
-            return helps.Count == 0
-                ? "No gadget can help break this deposit: more laser power is required."
-                : "A gadget that would let you break it: " + string.Join(", ", helps) + ".";
-        }
-    }
+    /// <summary>
+    /// The one gadget to put on this deposit and why (<see cref="GadgetAdvisor"/>): needed to break it, advised to hold it with room
+    /// to spare, or optional for a calmer rock or more ore. Worked out without the applied gadget, against the heads on the ship.
+    /// </summary>
+    public string GadgetHint => AdviseGadget() is { } a ? GadgetWording.Line(a.Advice, a.Resistance, _lastPanel?.Reading.Instability) : "";
 }

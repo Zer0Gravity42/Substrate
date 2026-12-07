@@ -15,6 +15,8 @@ public class RefineryTerminalTextTests
     [InlineData("7m22s", 442)]
     [InlineData(" 12m 3s ", 723)]
     [InlineData("4h 13m", 15180)]
+    [InlineData("31-1 28m", 3 * 3600 + 28 * 60)] // the terminal's h read as two strokes and a dash (first real captures)
+    [InlineData("3I-I 28m", 3 * 3600 + 28 * 60)]
     public void Times_read_as_seconds(string text, int seconds) => Assert.Equal(seconds, TerminalText.ParseTime(text));
 
     [Theory]
@@ -160,6 +162,49 @@ public class RefineryTerminalTextTests
         Assert.Equal(new RefineryRowReading("Iron", 874, -1, 235, 228, 7), panel.Rows[0]);
         Assert.Equal(new RefineryRowReading("Gold", 602, -1, 12, 12, -1), panel.Rows[1]);
         Assert.True(RefineryTracker.Usable(panel));
+    }
+
+    [Fact]
+    public void A_tall_stray_read_does_not_swallow_the_rows_beside_it()
+    {
+        // A border read as "|" from the header down past two rows: by overlap alone it would take both rows into one.
+        var lines = new List<OcrLine>
+        {
+            new("|", new PixelRect(1012, 700, 6, 300)),
+            new("QUARTZ", new PixelRect(1082, 874, 101, 24)), new("522", new PixelRect(1359, 878, 30, 14)), new("99", new PixelRect(1451, 878, 19, 14)),
+            new("SILICON", new PixelRect(1082, 954, 97, 20)), new("510", new PixelRect(1359, 958, 30, 14)), new("21", new PixelRect(1451, 958, 18, 14)),
+        };
+
+        var panel = TerminalPanelText.Parse(RefineryPanelKind.Processing, lines);
+
+        Assert.Equal(["Quartz", "Silicon"], panel.Rows.Select(r => r.Material));
+    }
+
+    [Fact]
+    public void A_tall_value_beside_its_label_is_one_row()
+    {
+        // From the first real capture (Levski, 4K, 2026-12-07): TIME REMAINING is small lettering and "3h 31m" large, both
+        // starting at the same height, so their centres are 13 px apart. They are one row; as two, the time was never read.
+        var lines = new List<OcrLine>
+        {
+            new("PROCESSING", new PixelRect(1035, 468, 204, 24)), new("WORK ORDER", new PixelRect(1381, 471, 143, 18)),
+            new("1", new PixelRect(1560, 468, 9, 22)),
+            new("YIELD", new PixelRect(1021, 1226, 69, 20)), new("1.03", new PixelRect(1466, 1227, 92, 34)), new("cSCU", new PixelRect(1566, 1226, 40, 13)),
+            new("TIME REMAINING", new PixelRect(1021, 1376, 212, 20)), new("3h 31m", new PixelRect(1464, 1376, 199, 46)),
+        };
+
+        var panel = TerminalPanelText.Parse(RefineryPanelKind.Processing, lines);
+
+        Assert.Equal(3 * 3600 + 31 * 60, panel.Seconds);
+        Assert.Equal(1.03, panel.YieldSoFar, 3);
+        Assert.Equal(1, panel.OrderNumber);
+    }
+
+    [Fact]
+    public void Rows_stay_apart_when_their_lettering_does_not_overlap()
+    {
+        var rows = TerminalPanelText.Rows([new("IRON", new PixelRect(0, 100, 80, 20)), new("GOLD", new PixelRect(0, 130, 80, 20))]);
+        Assert.Equal(["IRON", "GOLD"], rows);
     }
 
     [Fact]

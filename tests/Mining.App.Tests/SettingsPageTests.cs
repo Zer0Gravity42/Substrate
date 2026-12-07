@@ -16,7 +16,7 @@ public class SettingsPageTests
     public void Theme_swatches_list_every_theme_and_a_click_picks_one()
     {
         var vm = Vm();
-        Assert.Equal(["Graphite Gold", "Lilac", "Foundry", "Deep Space", "Steel"], vm.ThemeSwatches.Select(s => s.Name));
+        Assert.Equal(["Graphite Gold", "Lilac", "Foundry", "Deep Space", "Steel", "Verdant", "Ember"], vm.ThemeSwatches.Select(s => s.Name));
         Assert.True(vm.ThemeSwatches[0].IsSelected);
         Assert.Equal("#FBC02D", vm.ThemeSwatches[0].Accent);
 

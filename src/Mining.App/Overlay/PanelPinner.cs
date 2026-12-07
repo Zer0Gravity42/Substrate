@@ -134,6 +134,24 @@ public sealed class PanelPinner
         return (readBounds.X - d.Reference.X - d.Dx, readBounds.Y - d.Reference.Y - d.Dy);
     }
 
+    /// <summary>
+    /// The pin moved to where the game's panel stood in one frame (<paramref name="panel"/>, that read's panel bounds): edit mode
+    /// lays its sample there, on the still frame it shows. Only the place moves; the pin's rows and badge keep their place on the panel.
+    /// </summary>
+    public static PanelPin MovedTo(PanelPin pin, PixelRect panel)
+    {
+        ArgumentNullException.ThrowIfNull(pin);
+        return Real(panel) ? Shifted(pin, panel.X - pin.Bounds.X, panel.Y - pin.Bounds.Y) : pin;
+    }
+
+    /// <summary>The pin moved by a shift in frame pixels, rounded.</summary>
+    public static PanelPin Moved(PanelPin pin, double dx, double dy)
+    {
+        ArgumentNullException.ThrowIfNull(pin);
+        var (x, y) = ((int)Math.Round(dx), (int)Math.Round(dy));
+        return x == 0 && y == 0 ? pin : Shifted(pin, x, y);
+    }
+
     private static PanelPin Shifted(PanelPin pin, int dx, int dy)
     {
         PixelRect S(PixelRect r) => r with { X = r.X + dx, Y = r.Y + dy };

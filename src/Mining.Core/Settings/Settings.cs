@@ -89,6 +89,14 @@ public sealed class Settings
     /// <summary>The gadget on the rock for the Loadout page (blank = none).</summary>
     public string LoadoutGadget { get; set; } = "";
 
+    /// <summary>
+    /// The scanned rock's mass and resistance (as the panel showed them) when the gadget was applied in the app, or null. The same rock
+    /// read later with its resistance lowered by the gadget is shown with it already (<see cref="Loadout.GadgetOnRock"/>).
+    /// </summary>
+    public double? LoadoutGadgetRockMassKg { get; set; }
+
+    public double? LoadoutGadgetRockResistancePct { get; set; }
+
     /// <summary>The app window's theme (an id from the app's theme list); blank or unknown loads as the default, Graphite Gold.</summary>
     public string Theme { get; set; } = "graphite";
 

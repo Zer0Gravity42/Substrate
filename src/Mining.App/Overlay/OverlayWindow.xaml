@@ -13,6 +13,10 @@
                 <Image x:Name="Backdrop" Stretch="Fill" />
             </Grid>
         </Viewbox>
+        <!-- Live edit mode only: the frame of the last read, held still under the outlines so the panel does not sway while placing. -->
+        <Canvas x:Name="FrozenLayer" Visibility="Collapsed" IsHitTestVisible="False">
+            <Image x:Name="FrozenFrame" Stretch="Fill" />
+        </Canvas>
         <!-- Edit mode only: a flat dark layer over the screen (no gradient). -->
         <Border x:Name="Dim" Background="#59000000" Visibility="Collapsed" />
         <Canvas x:Name="Scene" ClipToBounds="True" />

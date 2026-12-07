@@ -117,7 +117,16 @@ public sealed partial class MainViewModel
         {
             var v = value == NoneChoice || string.IsNullOrWhiteSpace(value) ? "" : value;
             if (v == _get().LoadoutGadget) return;
-            Change(s => { s.LoadoutGadget = v; Fleet.StoreActive(s); });
+            // The rock as the panel shows it now, before the gadget goes on: read later with its resistance lowered by the gadget,
+            // the panel already counts it (GadgetOnRock).
+            var rock = v.Length > 0 ? _lastPanel?.Reading : null;
+            Change(s =>
+            {
+                s.LoadoutGadget = v;
+                s.LoadoutGadgetRockMassKg = rock?.MassKg;
+                s.LoadoutGadgetRockResistancePct = rock?.ResistancePct;
+                Fleet.StoreActive(s);
+            });
             Raise(nameof(LoadoutGadget));
             RaiseLoadout();
         }
@@ -219,9 +228,26 @@ public sealed partial class MainViewModel
         var setups = CurrentSetups();
         if (mass is null || res is null || setups.Count == 0) return null;
         var s = _get();
+        if (GadgetOnRock.InFigures(gadget, mass.Value, res.Value, s.LoadoutGadgetRockMassKg, s.LoadoutGadgetRockResistancePct))
+            gadget = null; // the rock in the boxes already carries it
         if (s.ScanIncludesHead && setups[0].ResistanceFactor > 0)
             res /= setups[0].ResistanceFactor;
         return BreakPlanner.Plan(mass.Value, res.Value, setups, gadget, s.BreakMode, s.CountActiveModules);
+    }
+
+    /// <summary>The gadget advice for the rock in the boxes, with the rock's own resistance it was worked out on; null without one.</summary>
+    private (GadgetAdvice Advice, double Resistance)? AdviseGadget()
+    {
+        var mass = TryNumber(_rockMassText);
+        var res = TryNumber(_rockResistanceText);
+        var setups = CurrentSetups();
+        if (mass is null || res is null || setups.Count == 0) return null;
+        var s = _get();
+        if (s.ScanIncludesHead && setups[0].ResistanceFactor > 0)
+            res /= setups[0].ResistanceFactor;
+        return GadgetAdvisor.Advise(mass.Value, res.Value, _lastPanel?.Reading.Instability, setups, _gear.Gadgets, s.BreakMode, s.CountActiveModules) is { } advice
+            ? (advice, res.Value)
+            : null;
     }
 
     private static double? TryNumber(string text) =>

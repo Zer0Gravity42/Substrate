@@ -31,7 +31,7 @@ public sealed class PanelFollower
     private double _windowStart, _lastApplyMs = -1;
     private bool _gliding;
     private (int X, int Y) _readAt, _heldAt; // the last read's bounds and held drift: how far the drawn place moved at a restart
-    private int _misses, _restarts;
+    private int _misses;
 
     /// <summary>Gets one timing line per <see cref="ReportSeconds"/> while following (UI thread).</summary>
     public Action<string>? Report { get; set; }
@@ -151,6 +151,9 @@ public sealed class PanelFollower
             return null; // a failed capture or match: start on the read's place and let the next frame find it
         }
     }
+
+    /// <summary>How far (frame pixels) the group is shown off its drawn place right now.</summary>
+    public (double X, double Y) Shown => (_shownX, _shownY);
 
     /// <summary>Stops following and puts the group back on its drawn place.</summary>
     public void Stop()

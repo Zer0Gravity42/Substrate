@@ -76,6 +76,8 @@ public sealed class AppHost : IDisposable
     private readonly UploadService _upload; // its own task; never the read thread
     private readonly RefineryLookGate _refineryGate = new(); // read thread only
     private RefineryTerminalReader? _refineryReader; // read thread only
+    private RefineryTerminalReader? _refineryBarsOnly; // finds the terminal's bars before the text readers are up, for auto capture
+    private readonly Mining.Core.Training.RefineryCaptureGate _refineryCapture = new(); // read thread only
     private readonly int? _uiHeight;
     /// <summary>The player's mining counts (live only; null in replay). Counted on the read thread, saved now and then and at exit.</summary>
     private readonly Mining.Core.Stats.MiningStats? _stats;
@@ -247,7 +249,7 @@ public sealed class AppHost : IDisposable
                     if (!replay && recorder.Last is { } caught && ReferenceEquals(caught.State, state))
                         AutoCapture(caught, state);
                     if (!replay && recorder.Last is { } seen && ReferenceEquals(seen.State, state))
-                        LookForRefinery(seen.Frame, state);
+                        LookForRefinery(seen, state);
                     if (!replay)
                         CountStats(state, recorder.Last is { } counted && ReferenceEquals(counted.State, state) ? counted.Frame : null);
                     return state;
@@ -721,23 +723,29 @@ public sealed class AppHost : IDisposable
     /// the header-bar look is cheap, the fields are read only when bars were found. The reading goes to the order book on
     /// the UI thread. Never throws.
     /// </summary>
-    private void LookForRefinery(Frame frame, OverlayState state)
+    private void LookForRefinery(CapturedReading seen, OverlayState state)
     {
         try
         {
+            var frame = seen.Frame;
             var now = DateTimeOffset.Now;
             if (state.Panel is not null || state.Pings.Count > 0) _refineryGate.MiningHudSeen(now);
-            if (!_refineryGate.Due(now) || !_settings.Snapshot().ReadRefineryTerminal) return;
-            if (_refineryReader is null)
-            {
-                if (_readers?.Setup is not { } setup) return; // readers still loading
+            var settings = _settings.Snapshot();
+            var reading = settings.ReadRefineryTerminal;
+            // Automatic capture saves a frame whenever a terminal is on screen (the terminal reader is checked against these).
+            var capturing = settings.AutoTrainingCapture && !_refineryCapture.Full;
+            if (!_refineryGate.Due(now) || !(reading || capturing)) return;
+            if (_refineryReader is null && _readers?.Setup is { } setup)
                 _refineryReader = new RefineryTerminalReader(setup.TextReader);
-            }
-            var bars = _refineryReader.FindBars(frame);
+            var reader = _refineryReader ?? (reading ? null : _refineryBarsOnly ??= new RefineryTerminalReader(null));
+            if (reader is null) return; // readers still loading
+            var bars = reader.FindBars(frame);
             _refineryGate.Looked(now, bars.Count > 0);
+            if (bars.Count > 0 && capturing && _refineryCapture.Due(now)) CaptureRefinery(seen, state);
+            if (!reading) return;
             var anyDone = ViewModel.AnyRefineryOrderDone;
             if (bars.Count == 0 && !_refineryGate.WantNotice(now, anyDone)) return;
-            var read = _refineryReader.Read(frame, bars, lookForNotice: anyDone);
+            var read = reader.Read(frame, bars, lookForNotice: anyDone);
             if (read.Panels.Count == 0 && !read.Delivered) return;
             Post(() =>
             {
@@ -748,6 +756,33 @@ public sealed class AppHost : IDisposable
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             // A failed look must never stop the scan reader; the next look tries again.
+        }
+    }
+
+    /// <summary>
+    /// On the read thread: saves the frame of a tick that shows the refinery terminal, with the other automatic captures
+    /// (the training folder's auto folder). The PNG is written off the read thread. Never throws.
+    /// </summary>
+    private void CaptureRefinery(CapturedReading caught, OverlayState state)
+    {
+        try
+        {
+            var s = _settings.Snapshot();
+            var ship = Mining.Core.Training.ShipForCapture.Decide('\0', _logShipClass, s.LoadoutShip, s.TrainingManufacturer);
+            var why = Mining.Core.Training.RefineryCaptureGate.Why;
+            var request = new TrainingCaptureRequest(caught, state, _recordedPings?.ReadingsFor(caught.Frame),
+                Path.Combine(s.TrainingFolder, "auto"), ship.Manufacturer, s.TrainingFov, OverlayMath.UiScaleFor(caught.Frame.Height),
+                _gdi?.GameWindow?.MonitorDeviceName, ship.Source, why);
+            var full = _refineryCapture.Full;
+            Task.Run(() => _training.Capture(request)).ContinueWith(t =>
+            {
+                var result = t.IsFaulted ? TrainingCaptureResult.NotSaved(t.Exception!.GetBaseException().Message) : t.Result;
+                Post(() => ViewModel.RecordAutoCapture(result, why, full));
+            }, TaskScheduler.Default);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A failed capture must never stop the reader.
         }
     }
 

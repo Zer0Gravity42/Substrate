@@ -83,6 +83,24 @@ public class RockRigTests
     }
 
     [Fact]
+    public void A_gadget_is_advised_only_while_none_is_applied()
+    {
+        var gear = new GearCatalog(null,
+            [new LaserHead("Plain", 1, 0, 3000, 300, 0, 60, 180)],
+            [],
+            [new Gadget("Sabir", -50, 15, 50, 0, 0)],
+            [new MiningShip("Test Ship", [new ShipSeat("Head 1", 1, false, "Plain")])]);
+        var s = new Settings { LoadoutShip = "Test Ship" };
+
+        var advice = RockRig.AdviseGadget(Rock(9_500, 50), s, gear)!;
+        Assert.Equal(GadgetNeed.Required, advice.Need);
+        Assert.Equal("Sabir", advice.Gadget!.Name);
+
+        s.LoadoutGadget = "Sabir";
+        Assert.Null(RockRig.AdviseGadget(Rock(9_500, 50), s, gear));
+    }
+
+    [Fact]
     public void A_saved_bonus_reaches_the_head_setup()
     {
         var gear = new GearCatalog(null,

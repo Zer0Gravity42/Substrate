@@ -51,6 +51,21 @@ public class ScanTopTests
     }
 
     [GearFact]
+    public void Applying_a_gadget_remembers_the_rock_as_the_panel_showed_it_and_taking_it_off_forgets()
+    {
+        var settings = new Settings();
+        var vm = Vm(settings);
+        vm.Latest = Make.State(EngineStatus.Active, panel: Panel(95129, 86, 38.34, ("Savrilium", 74.29, 322, 28.48)));
+        var gadget = vm.GadgetRows[0].Name;
+
+        vm.ApplyGadgetCommand.Execute(gadget);
+        Assert.Equal((95129.0, 86.0), (settings.LoadoutGadgetRockMassKg, settings.LoadoutGadgetRockResistancePct));
+
+        vm.ApplyGadgetCommand.Execute(gadget);
+        Assert.Null(settings.LoadoutGadgetRockMassKg);
+    }
+
+    [GearFact]
     public void A_gadget_is_applied_by_a_click_removed_by_another_and_the_hint_says_whether_one_could_help()
     {
         var vm = Vm();

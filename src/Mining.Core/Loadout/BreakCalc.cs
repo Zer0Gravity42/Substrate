@@ -12,6 +12,12 @@ public sealed record HeadSetup(LaserHead Head, IReadOnlyList<MiningModule> Modul
     /// <summary>The head's factor on rock resistance: its own times every module's, each as 1 + percent/100.</summary>
     public double ResistanceFactor => Modules.Aggregate(1 + Head.ResistancePct / 100.0, (f, m) => f * (1 + m.ResistancePct / 100.0));
 
+    /// <summary>
+    /// The size of the optimal charge window as a share of the rock's own (1 = unchanged): the head's change times every passive
+    /// module's. Active modules widen it only while they fire, so they are left out.
+    /// </summary>
+    public double WindowFactor => Modules.Where(m => !m.IsActive).Aggregate(1 + Head.WindowPct / 100.0, (f, m) => f * (1 + m.WindowPct / 100.0));
+
     /// <summary>The same head with its active modules taken out (the crafted bonus stays).</summary>
     public HeadSetup WithoutActive() => this with { Modules = Modules.Where(m => !m.IsActive).ToList() };
 }

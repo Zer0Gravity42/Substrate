@@ -142,7 +142,7 @@ public static class OverlayPlanner
         var rows = new List<(Core.Analysis.ScuRow Row, PixelRect Bounds, int Index)>();
         for (var i = 0; i < summary.Rows.Count; i++)
         {
-            if (at.Row(i) is { } r && clamp(r) is { } b)
+            if (RowAt(panel, summary.Rows[i], i, at) is { } r && clamp(r) is { } b)
                 rows.Add((summary.Rows[i], b, i));
         }
 
@@ -179,9 +179,47 @@ public static class OverlayPlanner
             if (panel.Reading.Badge == Badge.Impossible)
                 items.Add(new BreakPillItem(breakAnchor, BreakWording.CannotMine, "Bad"));
             else if (panel.Summary is not null && RockRig.Plan(panel.Reading, settings, GearCatalog.Default) is { } plan)
-                items.Add(new BreakPillItem(breakAnchor, BreakWording.Pill(plan, RockRig.SeatLabels(settings, GearCatalog.Default)),
-                    BreakLevel(plan), HoldText(plan)));
+                items.Add(PillFor(breakAnchor, plan, RockRig.AdviseGadget(panel.Reading, settings, GearCatalog.Default),
+                    RockRig.SeatLabels(settings, GearCatalog.Default)));
         }
+    }
+
+    /// <summary>
+    /// Where row <paramref name="index"/>'s note goes, where the group is drawn: its slot on the pin's grid (rows an even step apart),
+    /// moved to the height this read found the row at, relative to the read's panel, when the read found the panel by its label
+    /// column and the row stands off its slot by more than a pixel but less than half a step (more is another row). A pixel either
+    /// way is the read's own jitter and keeps the slot, so the notes stay still from read to read.
+    /// </summary>
+    internal static PixelRect? RowAt(PanelView panel, Core.Analysis.ScuRow row, int index, PanelPin at)
+    {
+        if (at.Row(index) is not { } slot)
+            return null;
+        var read = panel.Reading.Bounds;
+        if (!panel.Reading.Anchored || panel.Pending || read.Width <= 0 || read.Height <= 0 || row.Bounds.Width <= 0 || row.Bounds.Height <= 0)
+            return slot;
+        var middle = row.Bounds.Y + row.Bounds.Height / 2.0 - read.Y + at.Bounds.Y;
+        var off = middle - (slot.Y + slot.Height / 2.0);
+        if (Math.Abs(off) <= RowJitter || Math.Abs(off) >= Math.Max(RowJitter + 1, at.RowPitch / 2.0))
+            return slot;
+        return slot with { Y = (int)Math.Round(middle - slot.Height / 2.0) };
+    }
+
+    /// <summary>How far (frame pixels) a read's row may stand off its slot and still be taken as on it.</summary>
+    internal const double RowJitter = 1.5;
+
+    /// <summary>
+    /// The break pill, with the gadget advice when no gadget is applied: a rock the heads cannot hold but a gadget brings into reach
+    /// says which ("NEEDS SABIR", amber, with the hold it gives); one they hold near full power names the gadget that leaves room
+    /// ("SABIR ADVISED") over the hold. Optional gadgets stay on the Scan page.
+    /// </summary>
+    internal static BreakPillItem PillFor(PixelRect anchor, BreakPlan plan, GadgetAdvice? advice, IReadOnlyList<string> labels)
+    {
+        if (advice is { Need: GadgetNeed.Required, HoldWith: { } with } && GadgetWording.Pill(advice) is { } needs)
+            return new BreakPillItem(anchor, needs, "Unsure", $"STABLE AT {Math.Min(100, Math.Ceiling(with)).ToString("0", Inv)} % WITH IT (EST.)");
+        var hold = HoldText(plan);
+        if (advice is { Need: GadgetNeed.Recommended } && GadgetWording.Pill(advice) is { } advised)
+            hold = hold is null ? advised : $"{advised} · {hold}";
+        return new BreakPillItem(anchor, BreakWording.Pill(plan, labels), BreakLevel(plan), hold);
     }
 
     private static string Scu(double scu) => scu.ToString("0.00", Inv);

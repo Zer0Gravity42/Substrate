@@ -38,6 +38,9 @@ public static partial class TerminalText
     [GeneratedRegex(@"(\d+)\s*([dhms])", RegexOptions.IgnoreCase)]
     private static partial Regex TimePart();
 
+    [GeneratedRegex(@"(?<=\d)[1Il|]-[1Il|](?=\s|$)")]
+    private static partial Regex HourStrokes();
+
     /// <summary>
     /// "7m 22s" → 442, "1h 2m" → 3720, "45s" → 45, "2d 4h" → 187200. Digits misread as letters are put right first
     /// ("1h O2m"). -1 for anything that is not a time: no unit, a unit twice, units out of order, or nothing at all.
@@ -45,7 +48,8 @@ public static partial class TerminalText
     public static int ParseTime(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return -1;
-        var s = FixDigitsBeforeUnits(text.Trim());
+        // The terminal's h comes out as two strokes joined by a dash ("31-1 28m" for "3h 28m"): a dash is no part of a figure.
+        var s = FixDigitsBeforeUnits(HourStrokes().Replace(text.Trim(), "h"));
         var matches = TimePart().Matches(s);
         if (matches.Count == 0) return -1;
         // Everything but the parts and spaces must be gone: "7m 22s" yes, "7m 22" no.

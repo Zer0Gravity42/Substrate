@@ -713,10 +713,10 @@ public class UiRenderTests
 public class ThemeTests
 {
     [Fact]
-    public void Five_themes_with_graphite_gold_first_and_the_default()
+    public void Seven_themes_with_graphite_gold_first_and_the_default()
     {
         var all = Mining.App.Themes.ThemeManager.All;
-        Assert.Equal(["Graphite Gold", "Lilac", "Foundry", "Deep Space", "Steel"], all.Select(t => t.Name));
+        Assert.Equal(["Graphite Gold", "Lilac", "Foundry", "Deep Space", "Steel", "Verdant", "Ember"], all.Select(t => t.Name));
         Assert.Equal("graphite", new Settings().Theme);
         Assert.Equal("graphite", Mining.App.Themes.ThemeManager.Find(null).Id);
         Assert.Equal("graphite", Mining.App.Themes.ThemeManager.Find("no such theme").Id);

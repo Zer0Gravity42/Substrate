@@ -179,6 +179,83 @@ public class PanelDriftTests
         Assert.Equal(new PixelRect(2380, 900, 400, 300), h.Pinner.Current(h.Settings, Mon, W, H)!.Bounds);
         Assert.Equal(new PixelRect(2389, 909, 400, 300), h.Pinner.Current(h.Settings, Mon, W, H, drift: true)!.Bounds);
     }
+
+    [Fact]
+    public void Edit_mode_lays_the_pin_on_the_still_frames_panel_rows_and_badge_included()
+    {
+        var pin = new PanelPin(new PixelRect(2380, 900, 400, 300), new PixelRect(2400, 1100, 180, 10), 20, new PixelRect(2400, 1000, 80, 14), W, H);
+        var moved = PanelPinner.MovedTo(pin, new PixelRect(2386, 893, 400, 300));
+        Assert.Equal(new PixelRect(2386, 893, 400, 300), moved.Bounds);
+        Assert.Equal(new PixelRect(2406, 1093, 180, 10), moved.FirstRow);
+        Assert.Equal(new PixelRect(2406, 993, 80, 14), moved.Badge);
+        Assert.Same(pin, PanelPinner.MovedTo(pin, default));
+    }
+
+    [Fact]
+    public void Edit_mode_without_a_still_panel_keeps_the_followers_shift_rounded()
+    {
+        var pin = new PanelPin(new PixelRect(2380, 900, 400, 300), null, 0, null, W, H);
+        Assert.Equal(new PixelRect(2383, 898, 400, 300), PanelPinner.Moved(pin, 2.6, -1.6).Bounds);
+        Assert.Same(pin, PanelPinner.Moved(pin, 0.4, -0.4));
+    }
+
+    /// <summary>A valid read whose rows stand at <paramref name="rowYs"/> (panel where Panel() puts it unless moved).</summary>
+    private static PanelView Rows(int[] rowYs, int dx = 0, int dy = 0, bool anchored = true)
+    {
+        var composition = new List<CompositionRow>();
+        var scu = new List<ScuRow>();
+        foreach (var y in rowYs)
+        {
+            var b = new PixelRect(2400 + dx, y + dy, 180, 10);
+            composition.Add(new(20, "BEXALITE (RAW)", 850, b));
+            scu.Add(new("Bexalite", false, 20, 850, 2.0, b));
+        }
+        var reading = new PanelReading(new PixelRect(2380 + dx, 900 + dy, 400, 300), 20000, 10, 1, Badge.Impossible,
+            new PixelRect(2400 + dx, 1000 + dy, 80, 14), 10, composition, 0.9) { Anchored = anchored };
+        return new PanelView(reading, new PanelValidation(true, null), new PanelSummary(scu, scu[0]), Enumerable.Repeat<string?>("163k", rowYs.Length).ToList());
+    }
+
+    private static double[] NoteMiddles(IReadOnlyList<OverlayItem> plan) =>
+        plan.OfType<NoteItem>().Select(n => n.Anchor.Y + n.Anchor.Height / 2.0).ToArray();
+
+    [Fact]
+    public void A_row_off_the_pins_even_spacing_gets_its_note_where_the_read_found_it()
+    {
+        // The pin's grid: rows 20 apart from 1100. This read finds the third row 6 px lower than the grid puts it.
+        var h = new Harness();
+        h.Read(Panel());
+        var plan = h.Read(Rows([1100, 1120, 1146]));
+        Assert.Equal([1105, 1125, 1151], NoteMiddles(plan));
+    }
+
+    [Fact]
+    public void Rows_within_a_pixel_of_the_grid_keep_the_grid_so_notes_do_not_twitch_from_read_to_read()
+    {
+        var h = new Harness();
+        h.Read(Panel());
+        Assert.Equal([1105, 1125, 1145], NoteMiddles(h.Read(Rows([1101, 1119, 1141]))));
+    }
+
+    [Fact]
+    public void A_detected_row_follows_the_panel_where_the_group_is_drawn()
+    {
+        // The panel has drifted 9 px down; its third row is still 6 px off the grid. The note is on that row, drift included.
+        var h = new Harness();
+        h.Read(Panel());
+        var plan = h.Read(Rows([1100, 1120, 1146], dy: 9));
+        Assert.Equal([1114, 1134, 1160], NoteMiddles(plan));
+    }
+
+    [Fact]
+    public void A_read_far_off_its_slot_or_not_found_by_the_label_column_keeps_the_grid()
+    {
+        var h = new Harness();
+        h.Read(Panel());
+        Assert.Equal([1105, 1125, 1145], NoteMiddles(h.Read(Rows([1100, 1120, 1175])))); // 35 px off: another row, not this one
+        var other = new Harness();
+        other.Read(Panel());
+        Assert.Equal([1105, 1125, 1145], NoteMiddles(other.Read(Rows([1100, 1120, 1146], anchored: false))));
+    }
 }
 
 /// <summary>The three parts of the panel group the owner may switch off in Settings (display group).</summary>
