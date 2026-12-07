@@ -69,7 +69,11 @@ public partial class App : Application
             var vm = host.ViewModel;
             vm.RunningVersionText = updater.RunningVersionText;
             if (updater.TakeLastResult() is { } result)
+            {
                 vm.Notify(result);
+                if (!result.StartsWith("Updated", StringComparison.Ordinal))
+                    vm.Stats?.UpdateFailed(); // the updater could not install it and put the old version back
+            }
 
             vm.CheckForUpdatesAction = async manual =>
             {
@@ -202,6 +206,7 @@ public partial class App : Application
         e.Handled = true;
         try
         {
+            _host?.ViewModel.Stats?.RecordCrash(e.Exception);
             _host?.ViewModel.Notify($"Unexpected error (the app keeps running): {e.Exception.Message}");
         }
         catch (Exception)

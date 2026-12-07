@@ -208,7 +208,7 @@ public class UiRenderTests
     {
         var want = new Dictionary<string, string[]>
         {
-            ["General"] = ["ThemeSwatches", "EditModeHotkeyText", "ThatWasWrongHotkeyText", "MuteHotkeyText", "TrainingCaptureHotkeyText", "VersionText", "OpenDataFolderCommand"],
+            ["General"] = ["ThemeSwatches", "EditModeHotkeyText", "ThatWasWrongHotkeyText", "MuteHotkeyText", "TrainingCaptureHotkeyText", "VersionText", "OpenDataFolderCommand", "YourStats"],
             ["Overlay"] = ["Opacity", "ShowTopLine", "ShowQualityRing", "ShowCannotMinePill", "ShowBreakPill", "BreakSolo", "BreakCrew", "CountActiveModules", "ShowSellValue", "PriceModes", "PriceModeIndex", "PriceAgeText", "MarketAgeText", "ShowRarityColour", "FollowPanelDrift", "ResetOverlayPositionsCommand", "ResetOverlayText"],
             ["Alerts"] = ["QualityThreshold", "QualityOverrideRows", "AddQualityOverrideCommand", "OverridableOres", "SoundsLabel", "SoundsOn", "SpeakQuality", "SoundVolumePercent", "TestTargetSoundCommand", "TestQualitySoundCommand", "TestCanMineSoundCommand", "TestCannotMineSoundCommand", "MaxMassText"],
             ["Reader"] = ["GameFolderText", "HealthText", "HealthDetail", "WarningText", "ShowRawRead", "MinReadableHeightText"],
@@ -416,6 +416,44 @@ public class UiRenderTests
             window.Close();
             Assert.True(vm.HasRockInfo);
             Assert.Equal("Nyx", vm.LocationSystem);
+        });
+    }
+
+    [Fact]
+    public void The_stats_card_draws_on_the_general_tab_in_each_palette()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "substrate-stats-render-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var stats = Mining.Core.Stats.MiningStats.Load(Path.Combine(dir, "stats.json"), OreCatalog.Default);
+                stats.StartSession(DateTime.UtcNow);
+                stats.RefineryOrderAdded();
+                var vm = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default) { Stats = stats };
+                var window = new MainWindow(vm, (_, _) => false)
+                {
+                    WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                    Width = 1280, Height = 1400,
+                };
+                window.Show();
+                window.Shell.Select("settings");
+                var page = (FrameworkElement)window.Shell.View;
+                var general = ((TabControl)page.FindName("SettingsTabs")).Items.Cast<TabItem>().First();
+                Assert.Contains(Logical<TextBlock>(general), t => t.Text == "YOUR STATS");
+                var list = Logical<ItemsControl>(general).Single(i => BindingOperations.GetBinding(i, ItemsControl.ItemsSourceProperty)?.Path.Path == "YourStats");
+                window.UpdateLayout();
+                Assert.True(list.Items.Count >= 9);
+                Draw(window, 1280, 1400, "window-settings-general-stats.png");
+                Mining.App.Themes.ThemeManager.Apply(Application.Current.Resources, "lilac");
+                Draw(window, 1280, 1400, "window-settings-general-stats-lilac.png");
+                Mining.App.Themes.ThemeManager.Apply(Application.Current.Resources, null);
+                window.Close();
+            }
+            finally
+            {
+                try { Directory.Delete(dir, recursive: true); } catch (IOException) { }
+            }
         });
     }
 

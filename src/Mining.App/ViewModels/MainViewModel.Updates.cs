@@ -91,6 +91,8 @@ public sealed partial class MainViewModel
         var newVersion = decision.Outcome == UpdateOutcome.Available && !Equals(_update?.Latest, decision.Latest);
         if (decision.Outcome == UpdateOutcome.Available || _update?.Outcome != UpdateOutcome.Available)
             _update = decision;
+        if (newVersion)
+            _stats?.UpdateNoticeShown();
         if (newVersion || manual)
         {
             _updateDismissed = false; // a new version, or asked for: show the notice again
@@ -126,6 +128,7 @@ public sealed partial class MainViewModel
         if (_updateBusy || _update is not { Outcome: UpdateOutcome.Available } update || InstallUpdateAction is not { } install)
             return;
         _updateBusy = true;
+        _stats?.UpdateAccepted();
         UpdateStatus = "Starting the download…";
         RaiseUpdate();
         try
@@ -136,6 +139,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             UpdateStatus = $"Update failed: {ex.Message} The installed app is unchanged.";
+            _stats?.UpdateFailed();
             _updateBusy = false;
         }
         RaiseUpdate();

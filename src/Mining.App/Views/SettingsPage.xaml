@@ -95,6 +95,23 @@
                     </Border>
                     <Border Style="{StaticResource CardBorder}">
                         <StackPanel>
+                            <TextBlock Text="YOUR STATS" Style="{StaticResource Label}" />
+                            <ItemsControl ItemsSource="{Binding YourStats}" AutomationProperties.Name="Your stats" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,0,3">
+                                            <TextBlock Text="{Binding Value}" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" TextAlignment="Right"
+                                                       TextTrimming="CharacterEllipsis" MaxWidth="380" />
+                                            <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Text}" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="These numbers stay on this PC. A rock you scan again within 10 minutes counts once. The app can't see a rock break, so it counts the rocks you scanned." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
                             <TextBlock Text="ABOUT" Style="{StaticResource Label}" />
                             <TextBlock Text="{Binding VersionText}" />
                             <TextBlock Text="Reads screen pixels only. It never touches the game's memory or files, apart from reading Game.log. Prices come from UEX." Style="{StaticResource Hint}" Margin="0,4,0,0" />

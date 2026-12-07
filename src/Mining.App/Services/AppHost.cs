@@ -77,6 +77,12 @@ public sealed class AppHost : IDisposable
     private readonly RefineryLookGate _refineryGate = new(); // read thread only
     private RefineryTerminalReader? _refineryReader; // read thread only
     private readonly int? _uiHeight;
+    /// <summary>The player's mining counts (live only; null in replay). Counted on the read thread, saved now and then and at exit.</summary>
+    private readonly Mining.Core.Stats.MiningStats? _stats;
+    private readonly DispatcherTimer? _statsTimer;
+    /// <summary>The game build from the head of Game.log, and the star system the log last named (null until it does).</summary>
+    private volatile string? _gameBuild;
+    private volatile string? _logSystem;
     private int _frameWidth;
     private int _frameHeight;
 
@@ -97,6 +103,19 @@ public sealed class AppHost : IDisposable
         _upload.StatusChanged += () => Post(() => ViewModel.UploadStatusText = _upload.Status);
         ViewModel.SendUploadNow = _upload.SendNow;
         _upload.Start();
+        if (!IsReplay)
+        {
+            _stats = Mining.Core.Stats.MiningStats.Load(paths.Stats, catalog);
+            _stats.StartSession(DateTime.UtcNow);
+            _stats.Changed += () => Post(ViewModel.RefreshYourStats);
+            ViewModel.Stats = _stats;
+            _statsTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromMinutes(1) };
+            _statsTimer.Tick += (_, _) =>
+            {
+                _stats.Checkpoint(DateTime.UtcNow);
+                _stats.SaveIfChanged();
+            };
+        }
         var orders = new Mining.Core.Refining.RefineryBook(IsReplay ? null : paths.RefineryOrders);
         orders.Load();
         ViewModel.RefineryOrders = orders;
@@ -114,11 +133,13 @@ public sealed class AppHost : IDisposable
             {
                 var live = Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder();
                 owned.Scan(live ?? "");
+                if (live is not null) _gameBuild = Mining.Core.Logging.GameLogBuild.Read(live);
                 return live is null ? null : _location.Poll(live);
             }).ContinueWith(t => Post(() =>
             {
                 _logScanBusy = false;
                 ViewModel.OwnedBlueprints = owned;
+                if (t.IsCompletedSuccessfully && t.Result is { } logged) _logSystem = logged.System;
                 if (t.IsCompletedSuccessfully && t.Result is { } where && !ViewModel.HasLocation) ViewModel.LocationFromLog(where);
                 TakeRefineryCompletions();
             }), TaskScheduler.Default);
@@ -207,6 +228,8 @@ public sealed class AppHost : IDisposable
                         AutoCapture(caught, state);
                     if (!replay && recorder.Last is { } seen && ReferenceEquals(seen.State, state))
                         LookForRefinery(seen.Frame, state);
+                    if (!replay)
+                        CountStats(state, recorder.Last is { } counted && ReferenceEquals(counted.State, state) ? counted.Frame : null);
                     return state;
                 }
                 _loop = new ReadLoop(Tick, state => Post(() => OnState(state)),
@@ -280,6 +303,7 @@ public sealed class AppHost : IDisposable
         _tickTimer.Start();
         _priceTimer.Tick += async (_, _) => await RefreshPricesAsync();
         _priceTimer.Start();
+        _statsTimer?.Start();
         if (_owned is not null)
         {
             _logTimer.Tick += (_, _) => PollGameLog();
@@ -456,6 +480,40 @@ public sealed class AppHost : IDisposable
         }
     }
 
+    /// <summary>
+    /// On the read thread, after a tick: counts the read for the player's stats (distinct rocks, pings, and while sharing is
+    /// on the reader's own counts). The break verdict comes from the saved loadout, the build and system from Game.log.
+    /// Never throws.
+    /// </summary>
+    private void CountStats(OverlayState state, Frame? frame)
+    {
+        if (_stats is not { } stats) return;
+        try
+        {
+            var s = _settings.Snapshot();
+            var gear = Mining.Core.Loadout.GearCatalog.Default;
+            if (frame is not null)
+            {
+                _statsWidth = frame.Width;
+                _statsHeight = frame.Height;
+            }
+            var seat = state.Panel?.Reading.Seat ?? state.Doubt?.Look.Seat ?? '\0';
+            var hud = Mining.Core.Training.ShipForCapture.Decide(seat, _logShipClass, s.LoadoutShip, s.TrainingManufacturer).Manufacturer;
+            var mode = _readers?.Setup is { } setup ? (setup.TwoReaderMode ? "two" : "one") : "starting";
+            var context = new Mining.Core.Stats.StatsContext(_gameBuild, _logSystem, gear.FindShip(s.LoadoutShip)?.Name, hud, s.TrainingFov,
+                _statsWidth, _statsHeight, mode, s.BreakMode == Mining.Core.Loadout.BreakMode.Crew ? "crew" : "solo",
+                Mining.Core.Stats.StatsLoadout.From(s), reading => Mining.Core.Loadout.RockRig.Verdict(reading, s, gear)?.Verdict);
+            stats.Observe(state, context, DateTime.UtcNow);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Counting must never stop the reader.
+        }
+    }
+
+    private int _statsWidth; // read thread only
+    private int _statsHeight;
+
     private void OnState(OverlayState state)
     {
         ViewModel.Latest = state;
@@ -586,11 +644,16 @@ public sealed class AppHost : IDisposable
         if (_liveFolder is not { } live) return;
         if (ViewModel.LiveFolder != live) ViewModel.LiveFolder = live; // the Settings page's game line
         _logScanBusy = true;
-        Task.Run(() => (Count: owned.Scan(live, currentOnly: true), Added: owned.LastAdded, Where: _location.Poll(live), Ship: _shipWatcher.Poll(live))).ContinueWith(t => Post(() =>
+        Task.Run(() => (Count: owned.Scan(live, currentOnly: true), Added: owned.LastAdded, Where: _location.Poll(live), Ship: _shipWatcher.Poll(live), Build: _gameBuild ?? Mining.Core.Logging.GameLogBuild.Read(live))).ContinueWith(t => Post(() =>
         {
             _logScanBusy = false;
             if (t.IsCompletedSuccessfully && t.Result.Count > 0) ViewModel.BlueprintsReceived(t.Result.Added);
-            if (t.IsCompletedSuccessfully && t.Result.Where is { } where) ViewModel.LocationFromLog(where);
+            if (t.IsCompletedSuccessfully && t.Result.Where is { } where)
+            {
+                _logSystem = where.System;
+                ViewModel.LocationFromLog(where);
+            }
+            if (_gameBuild is null && t.IsCompletedSuccessfully) _gameBuild = t.Result.Build;
             if (t.IsCompletedSuccessfully && t.Result.Ship is { Leaving: false } ship) _logShipClass = ship.Class;
             TakeRefineryCompletions();
         }), TaskScheduler.Default);
@@ -688,6 +751,12 @@ public sealed class AppHost : IDisposable
         // After the read loop has stopped: text recognition's worker thread ends (readers still loading are disposed once loaded).
         _readers?.Dispose();
         _log?.Dispose();
+        _statsTimer?.Stop();
+        if (_stats is { } stats)
+        {
+            stats.Checkpoint(DateTime.UtcNow);
+            stats.SaveIfChanged();
+        }
         _http.Dispose();
     }
 }

@@ -23,6 +23,12 @@ public sealed class AppPaths
     /// <summary>What the refinery order tracker made of each terminal reading and log notice, a line each (for checking the reader).</summary>
     public string RefineryNotes => Path.Combine(Root, "refinery-notes.txt");
 
+    /// <summary>The player's own mining counts (see <see cref="Mining.Core.Stats.MiningStats"/>).</summary>
+    public string Stats => Path.Combine(Root, "stats.json");
+
+    /// <summary>Stats summaries made for sharing and not sent yet (only while sharing is on).</summary>
+    public string StatsOutbox => Path.Combine(Root, "stats-outbox");
+
     /// <summary>The blueprint names read from the game's log.</summary>
     public string OwnedBlueprints => Path.Combine(Root, "owned-blueprints.json");
 

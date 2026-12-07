@@ -18,6 +18,11 @@ public partial class MainWindow : Window
         _onMessage = onMessage ?? throw new ArgumentNullException(nameof(onMessage));
         Shell = new(Mining.App.Shell.Modules.Default(() => viewModel.RefineryDoneCount, Mining.App.Shell.Modules.DebugRequested()));
         viewModel.OpenPage = id => Shell.Select(id);
+        // Which pages get used (kept only while stats sharing is on).
+        Shell.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Shell.Current)) viewModel.Stats?.PageUsed(Shell.Current.Id);
+        };
         // Refinery orders count down once a second; the Refinery button shows how many are done.
         _orderTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromSeconds(1) };
         _orderTimer.Tick += (_, _) => { viewModel.TickOrders(); Shell.RefreshBadges(); };

@@ -111,6 +111,7 @@ public sealed partial class MainViewModel
         try
         {
             _orders.Add(station, NewOrderContents, scu, Clock(), time);
+            _stats?.RefineryOrderAdded();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -143,7 +144,10 @@ public sealed partial class MainViewModel
     {
         var now = Clock();
         foreach (var o in _orders.Orders.Where(o => o.IsDone(now) && _announced.Add(o.Id)))
+        {
             Notify($"Refinery order done at {o.Station}: {o.Contents}");
+            _stats?.RefineryOrderCompleted();
+        }
         RefreshOrders();
     }
 
@@ -295,8 +299,13 @@ public sealed partial class MainViewModel
         ArgumentNullException.ThrowIfNull(read);
         try
         {
+            var before = _orders.All.Select(o => o.Id).ToHashSet(StringComparer.Ordinal);
             if (_tracker.Take(TerminalStation(read.StationText, taken), read, taken))
+            {
+                foreach (var _ in _orders.All.Where(o => !before.Contains(o.Id)))
+                    _stats?.RefineryOrderAdded();
                 RefreshOrders();
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
