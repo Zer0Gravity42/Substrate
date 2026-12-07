@@ -229,7 +229,7 @@ screenshots, which read nothing. Lower it only after real captures at a lower he
 ## Reader state (interim)
 
 The reader matches templates of the game's own glyphs; it is not generic OCR. Measured on the
-owner's screenshots (`docs/superpowers/reports/2026-12-03-reader-gate.md`):
+owner's screenshots:
 
 - The accuracy gate **failed** at every height. Wrong ore and wrong value were 0 in every run, but
   the results are self-trained (templates come from the frames that are scored).

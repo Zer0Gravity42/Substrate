@@ -39,70 +39,42 @@ The app refuses a release without both, and a zip without `Mining.App.exe` at it
 
 ## One-time setup
 
-1. **Create the public repository** on GitHub (the fresh single-commit repository, a separate task). Releases
-   must be in a public repository: the app asks GitHub without a token.
-2. **Set the repository in the app.** In `src/Mining.Core/Updates/Releases.cs`, change
-   `UpdateSource.Repository` from the placeholder `"OWNER/REPO"` to the real `owner/name`, for example
-   `"someone/mining-overlay"`. Until then the app makes no update requests, and Settings says updates are not
-   set up in this build. Commit this before the first release: only builds that know the repository can update.
-3. **Choose how release builds get the models.** `models\` is git-ignored, so a build from a fresh clone has none,
-   and the packaging script stops without it. Either:
-   - **Build locally (simplest):** run the script on this PC, where `models\` exists, and upload the two files to
-     the release yourself (see "Each release" below). The workflow is then optional; if you keep it, pushing a
-     tag without its secrets makes it stop with a message and publish nothing, so either delete
-     `.github/workflows/release.yml` or set its secrets.
-   - **Build on GitHub:** zip the `models` folder (the zip's top level holds `models\...`) and put it where the
-     runner can download it with a plain link and no sign-in (your own storage; the link is kept secret, the file
-     is not otherwise published). Then add two repository secrets under Settings > Secrets and variables > Actions:
-     `RELEASE_EXTRAS_URL` (the link) and `RELEASE_EXTRAS_SHA256` (the zip's SHA-256, from
-     `Get-FileHash -Algorithm SHA256 <zip>`). Update both whenever the models change. Either way the models ship inside every
-     release zip (the app needs them), so each release makes them public.
+1. **Create the public repository** on GitHub. Releases must be in a public repository: the app asks GitHub
+   without a token.
+2. **Set the repository in the app.** In `src/Mining.Core/Updates/Releases.cs`, `UpdateSource.Repository` holds the
+   real `owner/name`. Until it is set, the app makes no update requests, and Settings says updates are not set up
+   in this build. Commit this before the first release: only builds that know the repository can update.
+3. **Models.** `models\` is git-ignored, so a build from a fresh clone has none, and the packaging script stops
+   without it. Build releases on the PC that has `models\`. The models ship inside every release zip (the app
+   needs them), so each release makes them public.
 4. **Third-party data.** The local data tables (`src\Mining.Core\Data\*.local.json`, from SCMDB and UEX) are
    embedded into a local build when present, and stay out of git. A build without them uses the committed
-   tables. Whether release builds may include them is your licensing call: a local build includes them when the
-   files are present; the workflow includes them only if you put them into the extras zip.
-
-### What the workflow does (`.github/workflows/release.yml`)
-
-On a pushed tag `v*`, on a Windows runner:
-
-1. Checks the tag is `vX.Y.Z` or `vX.Y.Z-prerelease`.
-2. Downloads the extras zip from `RELEASE_EXTRAS_URL`, checks it against `RELEASE_EXTRAS_SHA256` and unpacks it
-   over the checkout (stops if either secret is missing or the hash differs).
-3. Runs `scripts/Package-Release.ps1 -Version <tag without v>`.
-4. Creates the GitHub release for the tag (marked pre-release for a `-suffix` tag, notes generated from the
-   commits) with the zip and `checksums.txt` attached; if a release for the tag already exists, attaches them to it.
-
-It does not run the tests; run them locally before tagging.
+   tables. Whether release builds may include them is your licensing call: only build with those files present
+   if you are happy to publish them.
 
 ## Each release
 
 1. On the branch you release from, run the tests: `dotnet build` and `dotnet test`.
 2. Pick the version (`1.2.0`, or `1.3.0-beta.1` for a test version) and make sure it is above the last release.
-3. **With the workflow:**
-
-   ```powershell
-   git tag v1.2.0
-   git push origin v1.2.0
-   ```
-
-   Watch the run under the repository's Actions tab; the release appears under Releases with both files.
-   Edit its notes on GitHub if you like: the first lines show in the app's notice.
-
-4. **Without the workflow (local build):**
+3. Build the package:
 
    ```powershell
    powershell -File scripts\Package-Release.ps1 -Version 1.2.0
    ```
 
    This builds Release into `artifacts\package\...` and writes `dist\MiningOverlay-1.2.0-win-x64.zip` and
-   `dist\checksums.txt`. Then create the release for the tag and attach both files, on the website or with:
+   `dist\checksums.txt`.
+
+4. Tag the commit, push the tag, and create the release with both files attached:
 
    ```powershell
-   gh release create v1.2.0 dist\MiningOverlay-1.2.0-win-x64.zip dist\checksums.txt --title v1.2.0 --notes "What changed"
+   git tag v1.2.0
+   git push origin v1.2.0
+   gh release create v1.2.0 dist\MiningOverlay-1.2.0-win-x64.zip dist\checksums.txt --title v1.2.0 --notes-file notes.md
    ```
 
-   Add `--prerelease` for a `-suffix` version.
+   Add `--prerelease` for a `-suffix` version. Keep the notes in a file outside the repository, and write them
+   plainly: the first lines show in the app's notice.
 
 5. Check it: an older copy of the app (for example the previous release unpacked into a spare folder) shows the
    notice within a few seconds of starting, or after **Check for updates** in Settings.
