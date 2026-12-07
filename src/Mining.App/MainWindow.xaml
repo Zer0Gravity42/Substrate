@@ -104,19 +104,15 @@
                 <Border.Effect>
                     <DropShadowEffect Color="{DynamicResource AccentColor}" BlurRadius="18" ShadowDepth="0" Opacity="0.5" />
                 </Border.Effect>
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding UpdateTitle}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,16,0" />
                         <Button Content="Download and restart" Command="{Binding InstallUpdateCommand}" IsEnabled="{Binding UpdateCanAct}" Margin="0,0,6,0" />
                         <Button Content="Later" Command="{Binding DismissUpdateCommand}" IsEnabled="{Binding UpdateCanAct}" />
                     </StackPanel>
-                    <StackPanel>
-                        <TextBlock Text="{Binding UpdateTitle}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
-                        <TextBlock Text="{Binding UpdateNotes}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                   Visibility="{Binding HasUpdateNotes, Converter={StaticResource BoolToVisible}}" />
-                        <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                   Visibility="{Binding HasUpdateStatus, Converter={StaticResource BoolToVisible}}" />
-                    </StackPanel>
-                </DockPanel>
+                    <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Visibility="{Binding HasUpdateStatus, Converter={StaticResource BoolToVisible}}" />
+                </StackPanel>
             </Border>
 
             <!-- The page of the module chosen in the rail -->
