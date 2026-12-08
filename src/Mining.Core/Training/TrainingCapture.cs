@@ -23,7 +23,9 @@ public static partial class TrainingCapture
     public const int MinFov = 50;
     public const int MaxFov = 140;
 
-    public const string DefaultFolder = @"C:\MiningTraining\raw";
+    /// <summary>Where captures go unless the settings say otherwise: the app's own data folder, %LOCALAPPDATA%\MiningOverlay\training.</summary>
+    public static readonly string DefaultFolder = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MiningOverlay", "training");
 
     public const string PngExtension = ".png";
     public const string SidecarExtension = ".json";

@@ -35,7 +35,7 @@ better than one. Where a step says "while", press the key while that screen is u
 
 Use the app's training capture hotkey: **Alt+Shift+T** by default (Settings → Hotkeys → Training capture). It saves
 the last frame the app read as a PNG, with a small `.json` beside it, in the training folder (Settings → Training
-captures → Folder; `C:\MiningTraining\raw` by default). The game must be the window in front.
+captures → Folder; `%LOCALAPPDATA%\MiningOverlay\training` by default). The game must be the window in front.
 
 Captures stay out of the repository. Tell the session which files are which (for example "raw\argo-fov85-0042.png is
 the SETUP quote at Levski").

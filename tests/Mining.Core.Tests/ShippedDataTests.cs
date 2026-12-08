@@ -6,7 +6,8 @@ namespace Mining.Core.Tests;
 
 /// <summary>
 /// The tables a release needs, as committed: a build from a fresh clone (no local files) must still have ships, heads,
-/// gadgets and ore qualities, or players get an empty ship list and no quality check.
+/// gadgets, ore qualities and where each ore is found, or players get an empty ship list, no quality check and an empty
+/// Ore Finder.
 /// </summary>
 public class ShippedDataTests
 {
@@ -27,5 +28,15 @@ public class ShippedDataTests
         var q = OreQualities.Default;
         Assert.NotNull(q.Source);
         Assert.True(OreCatalog.Default.Ores.Count(o => q.Knows(o.Name)) >= 20);
+    }
+
+    [Fact]
+    public void The_committed_atlas_says_where_each_ore_is_found()
+    {
+        var atlas = OreAtlas.Default;
+        Assert.NotNull(atlas.Source);
+        Assert.Contains("SCMDB", atlas.Source);
+        Assert.Contains("Stanton", atlas.Systems);
+        Assert.True(OreCatalog.Default.Ores.Count(o => atlas.For(o.Name).Places.Count > 0) >= 20);
     }
 }

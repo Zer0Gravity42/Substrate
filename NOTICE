@@ -7,3 +7,7 @@ Star Citizen is a trademark of Cloud Imperium Rights LLC. Substrate is a fan-mad
 The ore quality table (src/Mining.Core/Data/ore-quality.json) comes from the Star Citizen Wiki's "Ore quality" page
 (starcitizen.tools), under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). That file is shared under
 the same licence.
+
+Where each ore is found and the blueprints that use it (src/Mining.Core/Data/ore-atlas.json) come from SCMDB
+(https://scmdb.net), which extracts them from the game files. SCMDB's data is under CC BY-NC-ND 4.0
+(https://creativecommons.org/licenses/by-nc-nd/4.0/).

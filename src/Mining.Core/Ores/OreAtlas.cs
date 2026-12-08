@@ -90,7 +90,8 @@ public sealed class OreAtlas
 
     private static OreAtlas LoadDefault()
     {
-        // The table built from third-party game data wins where this build has it; otherwise the (empty) one in the repository.
+        // A local table (Data/ore-atlas.local.json, git-ignored) wins where this build has one; otherwise the committed one
+        // (SCMDB's extract of the game files, credited in NOTICE).
         var assembly = typeof(OreAtlas).Assembly;
         using var stream = assembly.GetManifestResourceStream(LocalResourceName) ?? assembly.GetManifestResourceStream(ResourceName);
         return stream is null ? Empty : Load(stream);

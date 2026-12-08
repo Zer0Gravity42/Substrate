@@ -1,4 +1,4957 @@
 {
-  "source": null,
-  "ores": {}
+  "source": "Places and blueprints from the game files of build 4.10.3 as extracted on SCMDB (scmdb.net), fetched 2026-12-04. A place's share is that rock type's chance among the ship-mineable rocks there.",
+  "licence": "SCMDB (https://scmdb.net) data, CC BY-NC-ND 4.0 (https://creativecommons.org/licenses/by-nc-nd/4.0/).",
+  "ores": {
+    "Agricium": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 1)",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 2)",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 1)",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-e (Fuego)",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Aberdeen",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Cellin",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Daymar",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Ita",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange (Occupied)",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange B",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange D",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange E",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange G",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela Asteroid Belt",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-f (Vuur)",
+          "kind": "moon",
+          "share": 0.142
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro VI (Terminus)",
+          "kind": "planet",
+          "share": 0.142
+        },
+        {
+          "system": "Stanton",
+          "place": "Aaron Halo",
+          "kind": "halo",
+          "share": 0.142
+        },
+        {
+          "system": "Stanton",
+          "place": "Magda",
+          "kind": "moon",
+          "share": 0.142
+        },
+        {
+          "system": "Stanton",
+          "place": "Arial",
+          "kind": "moon",
+          "share": 0.1
+        },
+        {
+          "system": "Stanton",
+          "place": "Hurston",
+          "kind": "planet",
+          "share": 0.1
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "AbsoluteZero",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "Agni",
+          "slots": 1,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Agure",
+          "slots": 1,
+          "category": "Radar S0"
+        },
+        {
+          "name": "Arctic",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "Attrition-1 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-2 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-3 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-4 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-5 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-6 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Backlund",
+          "slots": 1,
+          "category": "Radar S1"
+        },
+        {
+          "name": "Battani",
+          "slots": 1,
+          "category": "Radar S2"
+        },
+        {
+          "name": "Bendix",
+          "slots": 1,
+          "category": "Refuelling"
+        },
+        {
+          "name": "Boreal",
+          "slots": 1,
+          "category": "Cooler S2"
+        }
+      ]
+    },
+    "Aluminum": {
+      "places": [
+        {
+          "system": "Stanton",
+          "place": "Hurston",
+          "kind": "planet",
+          "share": 0.44
+        },
+        {
+          "system": "Stanton",
+          "place": "Magda",
+          "kind": "moon",
+          "share": 0.348
+        },
+        {
+          "system": "Stanton",
+          "place": "Ita",
+          "kind": "moon",
+          "share": 0.347
+        },
+        {
+          "system": "Stanton",
+          "place": "Aberdeen",
+          "kind": "moon",
+          "share": 0.298
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange C",
+          "kind": "lagrange",
+          "share": 0.2385
+        },
+        {
+          "system": "Stanton",
+          "place": "Arial",
+          "kind": "moon",
+          "share": 0.22
+        },
+        {
+          "system": "Nyx",
+          "place": "Keeger Belt",
+          "kind": "asteroid_belt",
+          "share": 0.2075
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Low Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Medium Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange A",
+          "kind": "lagrange",
+          "share": 0.179
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange F",
+          "kind": "lagrange",
+          "share": 0.179
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Deep Space Asteroids",
+          "kind": "asteroid_belt",
+          "share": 0.149
+        },
+        {
+          "system": "Stanton",
+          "place": "Aaron Halo",
+          "kind": "halo",
+          "share": 0.103
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "C54 \"Justified\" SMG",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "C54 \"Luckbringer\" SMG",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "C54 \"Scorched\" SMG",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "C54 SMG",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "CQ7 Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Chiron Backpack Purgatory Camo",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "Coda \"Big Boss\" Pistol",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Coda \"Nighthawk\" Pistol",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Coda \"Ultraviolet\" Pistol",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Coda Pistol",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Coda Pistol (Modified)",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "LH86 \"Boneyard\" Pistol",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "LH86 \"Desert Shadow\" Pistol",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "LH86 \"Luckbringer\" Pistol",
+          "slots": 1,
+          "category": "Weapons"
+        }
+      ]
+    },
+    "Aphorite": {
+      "places": [],
+      "blueprints": [
+        {
+          "name": "ATVS Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "DR Model-XJ1 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "DR Model-XJ2 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "DR Model-XJ3 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "EVSD Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Suckerpunch Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Suckerpunch-L Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Suckerpunch-XL Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Arrowhead \"Boneyard\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Arrowhead \"Desert Shadow\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Arrowhead \"Executive\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Arrowhead \"Midnight\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Arrowhead \"Nightstalker\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Arrowhead \"Stormfall\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        }
+      ]
+    },
+    "Aslarite": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 1)",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 2)",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 1)",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-e (Fuego)",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Aberdeen",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Cellin",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Daymar",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Ita",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange (Occupied)",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange B",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange D",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange E",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange G",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela Asteroid Belt",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-f (Vuur)",
+          "kind": "moon",
+          "share": 0.142
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro VI (Terminus)",
+          "kind": "planet",
+          "share": 0.142
+        },
+        {
+          "system": "Stanton",
+          "place": "Aaron Halo",
+          "kind": "halo",
+          "share": 0.142
+        },
+        {
+          "system": "Stanton",
+          "place": "Magda",
+          "kind": "moon",
+          "share": 0.142
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "ADP Arms (Modified)",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "ADP Arms Aqua",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "ADP Arms Black",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "ADP Arms Blue",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "ADP Arms Crusader Edition",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "ADP Arms Dark Green",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "ADP Arms Dark Red",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "ADP Arms Green",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "ADP Arms Grey",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "ADP Arms Hurston Edition",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "ADP Arms Imperial",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "ADP Arms Olive",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "ADP Arms Orange",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "ADP Arms Purple",
+          "slots": 1,
+          "category": "Armour"
+        }
+      ]
+    },
+    "Beradom": {
+      "places": [],
+      "blueprints": [
+        {
+          "name": "7CA 'Nargun'",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "7MA 'Lorica'",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "7SA 'Concord'",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "AllStop",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "Aspis",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "Barbican",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "Bulwark",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "Castra",
+          "slots": 1,
+          "category": "Shield S0"
+        },
+        {
+          "name": "Citadel",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "Deterrent",
+          "slots": 1,
+          "category": "Shield S4"
+        },
+        {
+          "name": "FullStop",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "Glacis",
+          "slots": 1,
+          "category": "Shield S4"
+        },
+        {
+          "name": "Guardian",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "Haltur",
+          "slots": 1,
+          "category": "Shield S2"
+        }
+      ]
+    },
+    "Beryl": {
+      "places": [
+        {
+          "system": "Stanton",
+          "place": "Aaron Halo",
+          "kind": "halo",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange (Occupied)",
+          "kind": "lagrange",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange D",
+          "kind": "lagrange",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange G",
+          "kind": "lagrange",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Wala",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Aberdeen",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Arial",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Low Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Medium Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Calliope",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Cellin",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Clio",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Daymar",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Euterpe",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Hurston",
+          "kind": "planet",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Ita",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Lyria",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Magda",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "microTech",
+          "kind": "planet",
+          "share": 0.02
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "Agni",
+          "slots": 1,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Beacon",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "Bolide",
+          "slots": 1,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "Colossus",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "Crossfield",
+          "slots": 1,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "DeltaMax",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "DynaFlux",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Eclipse",
+          "slots": 1,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "Fierell Cascade",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "FoxFire",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "Fulgur",
+          "slots": 1,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "Huracan",
+          "slots": 1,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "JS-300",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "JS-400",
+          "slots": 1,
+          "category": "Power plant S2"
+        }
+      ]
+    },
+    "Bexalite": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Pyro IV",
+          "kind": "planet",
+          "share": 0.1802
+        },
+        {
+          "system": "Nyx",
+          "place": "Glaciem Ring",
+          "kind": "ring",
+          "share": 0.18
+        },
+        {
+          "system": "Nyx",
+          "place": "Keeger Belt",
+          "kind": "asteroid_belt",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 1)",
+          "kind": "asteroid_belt",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 1)",
+          "kind": "asteroid_belt",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 2)",
+          "kind": "asteroid_belt",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro III (Bloom)",
+          "kind": "planet",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-a (Ignis)",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-b (Vatra)",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-c (Adir)",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-f (Vuur)",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro VI (Terminus)",
+          "kind": "planet",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange A",
+          "kind": "lagrange",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange B",
+          "kind": "lagrange",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange E",
+          "kind": "lagrange",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-d (Fairo)",
+          "kind": "moon",
+          "share": 0.09
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-e (Fuego)",
+          "kind": "moon",
+          "share": 0.09
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "Allegro",
+          "slots": 1,
+          "category": "Quantum drive S4"
+        },
+        {
+          "name": "Atlas",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "Cassandra",
+          "slots": 1,
+          "category": "Radar S2"
+        },
+        {
+          "name": "Cirrus",
+          "slots": 1,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "Devoue",
+          "slots": 1,
+          "category": "Radar S3"
+        },
+        {
+          "name": "Drift",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "Erebos",
+          "slots": 1,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Hemera",
+          "slots": 1,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "Lotus",
+          "slots": 1,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "Nova",
+          "slots": 1,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "Pelerous",
+          "slots": 1,
+          "category": "Radar S1"
+        },
+        {
+          "name": "Prophet",
+          "slots": 1,
+          "category": "Radar S1"
+        },
+        {
+          "name": "Sens",
+          "slots": 1,
+          "category": "Radar S0"
+        },
+        {
+          "name": "Stellate",
+          "slots": 1,
+          "category": "Power plant S4"
+        }
+      ]
+    },
+    "Borase": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Pyro IV",
+          "kind": "planet",
+          "share": 0.1802
+        },
+        {
+          "system": "Nyx",
+          "place": "Glaciem Ring",
+          "kind": "ring",
+          "share": 0.18
+        },
+        {
+          "system": "Nyx",
+          "place": "Keeger Belt",
+          "kind": "asteroid_belt",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 1)",
+          "kind": "asteroid_belt",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 1)",
+          "kind": "asteroid_belt",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 2)",
+          "kind": "asteroid_belt",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro III (Bloom)",
+          "kind": "planet",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-a (Ignis)",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-b (Vatra)",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-c (Adir)",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-f (Vuur)",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro VI (Terminus)",
+          "kind": "planet",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange A",
+          "kind": "lagrange",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange B",
+          "kind": "lagrange",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange E",
+          "kind": "lagrange",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-d (Fairo)",
+          "kind": "moon",
+          "share": 0.09
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-e (Fuego)",
+          "kind": "moon",
+          "share": 0.09
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "7CA 'Nargun'",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "7MA 'Lorica'",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "7SA 'Concord'",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "AllStop",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "Arctic",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "Aufeis",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "Avalanche",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "BRVS Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Balandin",
+          "slots": 1,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Barbican",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "Bendix",
+          "slots": 1,
+          "category": "Refuelling"
+        },
+        {
+          "name": "Blizzard",
+          "slots": 1,
+          "category": "Cooler S3"
+        },
+        {
+          "name": "Bracer",
+          "slots": 1,
+          "category": "Cooler S1"
+        },
+        {
+          "name": "Cassandra",
+          "slots": 1,
+          "category": "Radar S2"
+        }
+      ]
+    },
+    "Carinite": {
+      "places": [],
+      "blueprints": [
+        {
+          "name": "Parallax \"Sanguine\" Energy Assault Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Parallax \"Shock Trooper\" Energy Assault Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Parallax \"Sunstone\" Energy Assault Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Parallax Energy Assault Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Quartz \"Black Op\" Energy SMG",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Quartz \"Deadfall\" Energy SMG",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Quartz \"Lumen\" Energy SMG",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Quartz Energy SMG",
+          "slots": 1,
+          "category": "Weapons"
+        }
+      ]
+    },
+    "Copper": {
+      "places": [
+        {
+          "system": "Stanton",
+          "place": "Hurston",
+          "kind": "planet",
+          "share": 0.44
+        },
+        {
+          "system": "Stanton",
+          "place": "Clio",
+          "kind": "moon",
+          "share": 0.4
+        },
+        {
+          "system": "Stanton",
+          "place": "Euterpe",
+          "kind": "moon",
+          "share": 0.4
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-a (Ignis)",
+          "kind": "moon",
+          "share": 0.36
+        },
+        {
+          "system": "Stanton",
+          "place": "Ita",
+          "kind": "moon",
+          "share": 0.348
+        },
+        {
+          "system": "Stanton",
+          "place": "Lyria",
+          "kind": "moon",
+          "share": 0.3477
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro I",
+          "kind": "planet",
+          "share": 0.3263
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro II (Monox)",
+          "kind": "planet",
+          "share": 0.3263
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 1)",
+          "kind": "asteroid_belt",
+          "share": 0.267
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 2)",
+          "kind": "asteroid_belt",
+          "share": 0.267
+        },
+        {
+          "system": "Stanton",
+          "place": "Wala",
+          "kind": "moon",
+          "share": 0.258
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro IV",
+          "kind": "planet",
+          "share": 0.2573
+        },
+        {
+          "system": "Stanton",
+          "place": "Arial",
+          "kind": "moon",
+          "share": 0.22
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro VI (Terminus)",
+          "kind": "planet",
+          "share": 0.208
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela Asteroid Belt",
+          "kind": "asteroid_belt",
+          "share": 0.205
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Low Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Medium Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange (Occupied)",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange B",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange D",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange E",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange G",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Pyro",
+          "place": "Akiro Cluster",
+          "kind": "asteroid_belt",
+          "share": 0.149
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Deep Space Asteroids",
+          "kind": "asteroid_belt",
+          "share": 0.148
+        },
+        {
+          "system": "Stanton",
+          "place": "Aaron Halo",
+          "kind": "halo",
+          "share": 0.103
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "Abrade Scraper Module",
+          "slots": 1,
+          "category": "Salvage"
+        },
+        {
+          "name": "Arbor MH1 Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S1"
+        },
+        {
+          "name": "Arbor MH2 Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S2"
+        },
+        {
+          "name": "Arbor MHV Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S0"
+        },
+        {
+          "name": "Cinch Scraper Module",
+          "slots": 1,
+          "category": "Salvage"
+        },
+        {
+          "name": "Clearcut Module",
+          "slots": 1,
+          "category": "Mining module"
+        },
+        {
+          "name": "Comer Scraper Module",
+          "slots": 1,
+          "category": "Salvage"
+        },
+        {
+          "name": "Deluge Module",
+          "slots": 1,
+          "category": "Mining module"
+        },
+        {
+          "name": "Hart Scraper Module",
+          "slots": 1,
+          "category": "Salvage"
+        },
+        {
+          "name": "Helix I Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S1"
+        },
+        {
+          "name": "Helix II Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S2"
+        },
+        {
+          "name": "Hofstede-S1 Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S1"
+        },
+        {
+          "name": "Hofstede-S2 Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S2"
+        },
+        {
+          "name": "Impact I Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S1"
+        }
+      ]
+    },
+    "Corundum": {
+      "places": [
+        {
+          "system": "Stanton",
+          "place": "Hurston",
+          "kind": "planet",
+          "share": 0.44
+        },
+        {
+          "system": "Stanton",
+          "place": "Magda",
+          "kind": "moon",
+          "share": 0.348
+        },
+        {
+          "system": "Stanton",
+          "place": "Ita",
+          "kind": "moon",
+          "share": 0.347
+        },
+        {
+          "system": "Stanton",
+          "place": "Aberdeen",
+          "kind": "moon",
+          "share": 0.298
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange C",
+          "kind": "lagrange",
+          "share": 0.2385
+        },
+        {
+          "system": "Stanton",
+          "place": "Arial",
+          "kind": "moon",
+          "share": 0.22
+        },
+        {
+          "system": "Nyx",
+          "place": "Keeger Belt",
+          "kind": "asteroid_belt",
+          "share": 0.2075
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Low Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Medium Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange A",
+          "kind": "lagrange",
+          "share": 0.179
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange F",
+          "kind": "lagrange",
+          "share": 0.179
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Deep Space Asteroids",
+          "kind": "asteroid_belt",
+          "share": 0.149
+        },
+        {
+          "system": "Stanton",
+          "place": "Aaron Halo",
+          "kind": "halo",
+          "share": 0.103
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "5CA 'Akura'",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "5MA 'Chimalli'",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "5SA 'Rhada'",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "Bamoty",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "Cascade",
+          "slots": 1,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "Drifter",
+          "slots": 1,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Echo",
+          "slots": 1,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Falco",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "Flood",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "GUARD",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "HAVEN",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "INK",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "PIN",
+          "slots": 1,
+          "category": "Shield S0"
+        },
+        {
+          "name": "Quest",
+          "slots": 1,
+          "category": "Quantum drive S2"
+        }
+      ]
+    },
+    "Dolivine": {
+      "places": [],
+      "blueprints": [
+        {
+          "name": "FL-11 Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "FL-22 Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "FL-33 Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Lightstrike I Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Lightstrike II Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Lightstrike III Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Lightstrike IV Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Lightstrike V Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Lightstrike VI Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "M3A Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "M3A Cannon Raider Camo",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "M4A Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "M4A Cannon Raider Camo",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "M5A Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        }
+      ]
+    },
+    "Feynmaline": {
+      "places": [],
+      "blueprints": [
+        {
+          "name": "CoverAll",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "FR-66",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "FR-76",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "FR-86",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "ForceWall",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "FullBlock",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "Holdstrong",
+          "slots": 1,
+          "category": "Shield S4"
+        },
+        {
+          "name": "Mirage",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "Umbra",
+          "slots": 1,
+          "category": "Shield S2"
+        }
+      ]
+    },
+    "Glacosite": {
+      "places": [],
+      "blueprints": [
+        {
+          "name": "5CA 'Akura'",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "5MA 'Chimalli'",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "5SA 'Rhada'",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "6CA 'Bila'",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "6MA 'Kozane'",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "6SA 'Arbiter'",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "ARMOR",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "Armada",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "BLOC",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "Bamoty",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "Cloak",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "Falco",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "GUARD",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "HAVEN",
+          "slots": 1,
+          "category": "Shield S3"
+        }
+      ]
+    },
+    "Gold": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Pyro IV",
+          "kind": "planet",
+          "share": 0.1802
+        },
+        {
+          "system": "Nyx",
+          "place": "Glaciem Ring",
+          "kind": "ring",
+          "share": 0.18
+        },
+        {
+          "system": "Nyx",
+          "place": "Keeger Belt",
+          "kind": "asteroid_belt",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 1)",
+          "kind": "asteroid_belt",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 1)",
+          "kind": "asteroid_belt",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 2)",
+          "kind": "asteroid_belt",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro III (Bloom)",
+          "kind": "planet",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-a (Ignis)",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-b (Vatra)",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-c (Adir)",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-f (Vuur)",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro VI (Terminus)",
+          "kind": "planet",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange A",
+          "kind": "lagrange",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange B",
+          "kind": "lagrange",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange E",
+          "kind": "lagrange",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-d (Fairo)",
+          "kind": "moon",
+          "share": 0.09
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-e (Fuego)",
+          "kind": "moon",
+          "share": 0.09
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "7CA 'Nargun'",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "7MA 'Lorica'",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "7SA 'Concord'",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "Abetti",
+          "slots": 1,
+          "category": "Radar S1"
+        },
+        {
+          "name": "Agrippa",
+          "slots": 1,
+          "category": "Radar S2"
+        },
+        {
+          "name": "AllStop",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "Anysta",
+          "slots": 1,
+          "category": "Radar S3"
+        },
+        {
+          "name": "Barbican",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "BroadSpec",
+          "slots": 1,
+          "category": "Radar S3"
+        },
+        {
+          "name": "BroadSpec-Go",
+          "slots": 1,
+          "category": "Radar S0"
+        },
+        {
+          "name": "BroadSpec-Max",
+          "slots": 1,
+          "category": "Radar S4"
+        },
+        {
+          "name": "Citadel",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "Dominance-1 Scattergun",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Dominance-2 Scattergun",
+          "slots": 1,
+          "category": "Weapons"
+        }
+      ]
+    },
+    "Hadanite": {
+      "places": [],
+      "blueprints": [
+        {
+          "name": "Attrition-1 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-2 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-3 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-4 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-5 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-6 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "CF-117 Bulldog \"Hazard-Zone\" Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "CF-117 Bulldog Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "CF-227 Badger \"Hazard-Zone\" Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "CF-227 Badger Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "CF-337 Panther \"Hazard-Zone\" Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "CF-337 Panther Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "CF-447 Rhino Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "CF-557 Galdereen Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        }
+      ]
+    },
+    "Hephaestanite": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Pyro V-a (Ignis)",
+          "kind": "moon",
+          "share": 0.36
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-b (Vatra)",
+          "kind": "moon",
+          "share": 0.36
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro III (Bloom)",
+          "kind": "planet",
+          "share": 0.35
+        },
+        {
+          "system": "Stanton",
+          "place": "Daymar",
+          "kind": "moon",
+          "share": 0.348
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro II (Monox)",
+          "kind": "planet",
+          "share": 0.3273
+        },
+        {
+          "system": "Stanton",
+          "place": "microTech",
+          "kind": "planet",
+          "share": 0.327
+        },
+        {
+          "system": "Stanton",
+          "place": "Calliope",
+          "kind": "moon",
+          "share": 0.3263
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-d (Fairo)",
+          "kind": "moon",
+          "share": 0.268
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-f (Vuur)",
+          "kind": "moon",
+          "share": 0.268
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 1)",
+          "kind": "asteroid_belt",
+          "share": 0.267
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 2)",
+          "kind": "asteroid_belt",
+          "share": 0.267
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-e (Fuego)",
+          "kind": "moon",
+          "share": 0.267
+        },
+        {
+          "system": "Stanton",
+          "place": "Cellin",
+          "kind": "moon",
+          "share": 0.258
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela",
+          "kind": "moon",
+          "share": 0.258
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange C",
+          "kind": "lagrange",
+          "share": 0.2385
+        },
+        {
+          "system": "Stanton",
+          "place": "Arial",
+          "kind": "moon",
+          "share": 0.22
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Low Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Medium Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange A",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange F",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Pyro",
+          "place": "Akiro Cluster",
+          "kind": "asteroid_belt",
+          "share": 0.149
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Deep Space Asteroids",
+          "kind": "asteroid_belt",
+          "share": 0.149
+        },
+        {
+          "system": "Stanton",
+          "place": "Aaron Halo",
+          "kind": "halo",
+          "share": 0.103
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "Eos",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "Expedition",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "Fissure",
+          "slots": 1,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Khaos",
+          "slots": 1,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "Metis",
+          "slots": 1,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Odyssey",
+          "slots": 1,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "Rush",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "Torrent",
+          "slots": 1,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "Wanderer",
+          "slots": 1,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "A03 \"Canuto\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "A03 \"Lodestone\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "A03 \"Luckbringer\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "A03 \"Scorched\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "A03 Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        }
+      ]
+    },
+    "Ice": {
+      "places": [
+        {
+          "system": "Stanton",
+          "place": "Clio",
+          "kind": "moon",
+          "share": 0.4
+        },
+        {
+          "system": "Stanton",
+          "place": "Euterpe",
+          "kind": "moon",
+          "share": 0.4
+        },
+        {
+          "system": "Stanton",
+          "place": "microTech",
+          "kind": "planet",
+          "share": 0.327
+        },
+        {
+          "system": "Stanton",
+          "place": "Calliope",
+          "kind": "moon",
+          "share": 0.3263
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 1)",
+          "kind": "asteroid_belt",
+          "share": 0.268
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 2)",
+          "kind": "asteroid_belt",
+          "share": 0.268
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro VI (Terminus)",
+          "kind": "planet",
+          "share": 0.208
+        },
+        {
+          "system": "Nyx",
+          "place": "Glaciem Ring",
+          "kind": "ring",
+          "share": 0.2075
+        },
+        {
+          "system": "Nyx",
+          "place": "Keeger Belt",
+          "kind": "asteroid_belt",
+          "share": 0.2075
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela Asteroid Belt",
+          "kind": "asteroid_belt",
+          "share": 0.205
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Low Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Medium Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange (Occupied)",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange B",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange D",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange E",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange G",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Pyro",
+          "place": "Akiro Cluster",
+          "kind": "asteroid_belt",
+          "share": 0.149
+        },
+        {
+          "system": "Stanton",
+          "place": "Aaron Halo",
+          "kind": "halo",
+          "share": 0.104
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "AbsoluteZero",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "Algid",
+          "slots": 1,
+          "category": "Cooler S4"
+        },
+        {
+          "name": "Arctic",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "ArcticStorm",
+          "slots": 1,
+          "category": "Cooler S1"
+        },
+        {
+          "name": "Attrition-1 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-2 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-3 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-4 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-5 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Attrition-6 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Aufeis",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "Avalanche",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "Berian",
+          "slots": 1,
+          "category": "Cooler S1"
+        },
+        {
+          "name": "BlastChill",
+          "slots": 1,
+          "category": "Cooler S1"
+        }
+      ]
+    },
+    "Iron": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Pyro V-c (Adir)",
+          "kind": "moon",
+          "share": 0.435
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-b (Vatra)",
+          "kind": "moon",
+          "share": 0.36
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro III (Bloom)",
+          "kind": "planet",
+          "share": 0.35
+        },
+        {
+          "system": "Stanton",
+          "place": "Magda",
+          "kind": "moon",
+          "share": 0.348
+        },
+        {
+          "system": "Stanton",
+          "place": "Lyria",
+          "kind": "moon",
+          "share": 0.3477
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro I",
+          "kind": "planet",
+          "share": 0.3273
+        },
+        {
+          "system": "Stanton",
+          "place": "Calliope",
+          "kind": "moon",
+          "share": 0.3273
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro II (Monox)",
+          "kind": "planet",
+          "share": 0.3263
+        },
+        {
+          "system": "Stanton",
+          "place": "microTech",
+          "kind": "planet",
+          "share": 0.326
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 1)",
+          "kind": "asteroid_belt",
+          "share": 0.268
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 2)",
+          "kind": "asteroid_belt",
+          "share": 0.268
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-e (Fuego)",
+          "kind": "moon",
+          "share": 0.268
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-f (Vuur)",
+          "kind": "moon",
+          "share": 0.268
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-d (Fairo)",
+          "kind": "moon",
+          "share": 0.267
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro IV",
+          "kind": "planet",
+          "share": 0.2573
+        },
+        {
+          "system": "Stanton",
+          "place": "Wala",
+          "kind": "moon",
+          "share": 0.257
+        },
+        {
+          "system": "Nyx",
+          "place": "Glaciem Ring",
+          "kind": "ring",
+          "share": 0.2075
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela Asteroid Belt",
+          "kind": "asteroid_belt",
+          "share": 0.205
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Low Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Medium Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange (Occupied)",
+          "kind": "lagrange",
+          "share": 0.179
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange B",
+          "kind": "lagrange",
+          "share": 0.179
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange D",
+          "kind": "lagrange",
+          "share": 0.179
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange E",
+          "kind": "lagrange",
+          "share": 0.179
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange G",
+          "kind": "lagrange",
+          "share": 0.179
+        },
+        {
+          "system": "Pyro",
+          "place": "Akiro Cluster",
+          "kind": "asteroid_belt",
+          "share": 0.148
+        },
+        {
+          "system": "Stanton",
+          "place": "Aaron Halo",
+          "kind": "halo",
+          "share": 0.103
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "Aither",
+          "slots": 2,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "Burst",
+          "slots": 2,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "Flash",
+          "slots": 2,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "Hyperion",
+          "slots": 2,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "Impulse",
+          "slots": 2,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "LightFire",
+          "slots": 2,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "QuikCool",
+          "slots": 2,
+          "category": "Cooler S1"
+        },
+        {
+          "name": "Ranger",
+          "slots": 2,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "RapidCool",
+          "slots": 2,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "Sojourn",
+          "slots": 2,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "SparkFire",
+          "slots": 2,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "Tyche",
+          "slots": 2,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Vesta",
+          "slots": 2,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Voyage",
+          "slots": 2,
+          "category": "Quantum drive S1"
+        }
+      ]
+    },
+    "Janalite": {
+      "places": [],
+      "blueprints": [
+        {
+          "name": "Fresnel \"Icebox\" Energy LMG",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Fresnel \"Molten\" Energy LMG",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Fresnel \"Rockfall\" Energy LMG",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Fresnel Energy LMG",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Prism \"Bonedust\" Laser Shotgun",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Prism \"Deep Sea\" Laser Shotgun",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Prism \"Firesteel\" Laser Shotgun",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Prism Laser Shotgun",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Pulse \"Blacklist\" Pistol",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Pulse \"Rouge\" Pistol",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Pulse Laser Pistol",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Zenith \"Darkwave\" Laser Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Zenith \"Landslide\" Laser Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Zenith \"Snow Camo\" Laser Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        }
+      ]
+    },
+    "Laranite": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Pyro IV",
+          "kind": "planet",
+          "share": 0.2853
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 2)",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-c (Adir)",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-d (Fairo)",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange A",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange F",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Wala",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lyria",
+          "kind": "moon",
+          "share": 0.2847
+        },
+        {
+          "system": "Pyro",
+          "place": "Akiro Cluster",
+          "kind": "asteroid_belt",
+          "share": 0.1
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Deep Space Asteroids",
+          "kind": "asteroid_belt",
+          "share": 0.1
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro III (Bloom)",
+          "kind": "planet",
+          "share": 0.1
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-a (Ignis)",
+          "kind": "moon",
+          "share": 0.1
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-b (Vatra)",
+          "kind": "moon",
+          "share": 0.1
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro VI (Terminus)",
+          "kind": "planet",
+          "share": 0.1
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "Charger",
+          "slots": 2,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Diligence",
+          "slots": 2,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "Drassik",
+          "slots": 2,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "ExoGen",
+          "slots": 2,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "Fortitude",
+          "slots": 2,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Ginzel",
+          "slots": 2,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "HyperGen",
+          "slots": 2,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "SmartGen",
+          "slots": 2,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "StarBurn",
+          "slots": 2,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "StarHeart",
+          "slots": 2,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Steadfast",
+          "slots": 2,
+          "category": "Power plant S0"
+        },
+        {
+          "name": "Vortex",
+          "slots": 2,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "6CA 'Bila'",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "6MA 'Kozane'",
+          "slots": 1,
+          "category": "Shield S2"
+        }
+      ]
+    },
+    "Lindinium": {
+      "places": [
+        {
+          "system": "Nyx",
+          "place": "Glaciem Ring",
+          "kind": "ring",
+          "share": 0.1
+        },
+        {
+          "system": "Nyx",
+          "place": "Keeger Belt",
+          "kind": "asteroid_belt",
+          "share": 0.1
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "CoverAll",
+          "slots": 2,
+          "category": "Shield S2"
+        },
+        {
+          "name": "ForceWall",
+          "slots": 2,
+          "category": "Shield S1"
+        },
+        {
+          "name": "FullBlock",
+          "slots": 2,
+          "category": "Shield S3"
+        },
+        {
+          "name": "Bolide",
+          "slots": 1,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "DeltaMax",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Devoue",
+          "slots": 1,
+          "category": "Radar S3"
+        },
+        {
+          "name": "DynaFlux",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Fierell Cascade",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Fulgur",
+          "slots": 1,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "Hunter",
+          "slots": 1,
+          "category": "Radar S1"
+        },
+        {
+          "name": "MegaFlux",
+          "slots": 1,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "NDB-26 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "NDB-28 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "NDB-30 Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        }
+      ]
+    },
+    "Ouratite": {
+      "places": [
+        {
+          "system": "Stanton",
+          "place": "Aberdeen",
+          "kind": "moon",
+          "share": 0.1
+        },
+        {
+          "system": "Stanton",
+          "place": "Arial",
+          "kind": "moon",
+          "share": 0.1
+        },
+        {
+          "system": "Stanton",
+          "place": "Hurston",
+          "kind": "planet",
+          "share": 0.1
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela Asteroid Belt",
+          "kind": "asteroid_belt",
+          "share": 0.1
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "AD4B Ballistic Gatling",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "AD5B Ballistic Gatling",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "AD6B Ballistic Gatling",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Balandin",
+          "slots": 1,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Bolide",
+          "slots": 1,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "Bolt",
+          "slots": 1,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "DeltaMax",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Draugar Gatling",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "DynaFlux",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Fierell Cascade",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Fulgur",
+          "slots": 1,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "GammaMax",
+          "slots": 1,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "Mantis GT-220 Gatling",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "MegaFlux",
+          "slots": 1,
+          "category": "Power plant S3"
+        }
+      ]
+    },
+    "Quantainium": {
+      "places": [
+        {
+          "system": "Stanton",
+          "place": "Aaron Halo",
+          "kind": "halo",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Aberdeen",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Arial",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Low Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Medium Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Calliope",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Cellin",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Clio",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Daymar",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Euterpe",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Hurston",
+          "kind": "planet",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Ita",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Lyria",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Magda",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Wala",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela",
+          "kind": "moon",
+          "share": 0.02
+        },
+        {
+          "system": "Stanton",
+          "place": "microTech",
+          "kind": "planet",
+          "share": 0.02
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "Singe Cannon (S1)",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Singe Cannon (S2)",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Singe Cannon (S3)",
+          "slots": 1,
+          "category": "Weapons"
+        }
+      ]
+    },
+    "Quartz": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Pyro III (Bloom)",
+          "kind": "planet",
+          "share": 0.35
+        },
+        {
+          "system": "Stanton",
+          "place": "Daymar",
+          "kind": "moon",
+          "share": 0.347
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro II (Monox)",
+          "kind": "planet",
+          "share": 0.3273
+        },
+        {
+          "system": "Stanton",
+          "place": "microTech",
+          "kind": "planet",
+          "share": 0.327
+        },
+        {
+          "system": "Stanton",
+          "place": "Calliope",
+          "kind": "moon",
+          "share": 0.3263
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-f (Vuur)",
+          "kind": "moon",
+          "share": 0.268
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-e (Fuego)",
+          "kind": "moon",
+          "share": 0.267
+        },
+        {
+          "system": "Stanton",
+          "place": "Cellin",
+          "kind": "moon",
+          "share": 0.257
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela",
+          "kind": "moon",
+          "share": 0.257
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange C",
+          "kind": "lagrange",
+          "share": 0.2385
+        },
+        {
+          "system": "Stanton",
+          "place": "Arial",
+          "kind": "moon",
+          "share": 0.22
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange A",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange F",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Deep Space Asteroids",
+          "kind": "asteroid_belt",
+          "share": 0.149
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "Backlund",
+          "slots": 1,
+          "category": "Radar S1"
+        },
+        {
+          "name": "Battani",
+          "slots": 1,
+          "category": "Radar S2"
+        },
+        {
+          "name": "Capston",
+          "slots": 1,
+          "category": "Radar S1"
+        },
+        {
+          "name": "Capsulo",
+          "slots": 1,
+          "category": "Radar S3"
+        },
+        {
+          "name": "Chernykh",
+          "slots": 1,
+          "category": "Radar S2"
+        },
+        {
+          "name": "Denning",
+          "slots": 1,
+          "category": "Radar S0"
+        },
+        {
+          "name": "Fawad",
+          "slots": 1,
+          "category": "Radar S2"
+        },
+        {
+          "name": "Fleming",
+          "slots": 1,
+          "category": "Radar S1"
+        },
+        {
+          "name": "Lephari",
+          "slots": 1,
+          "category": "Radar S3"
+        },
+        {
+          "name": "Observer",
+          "slots": 1,
+          "category": "Radar S2"
+        },
+        {
+          "name": "Observer-Go",
+          "slots": 1,
+          "category": "Radar S0"
+        },
+        {
+          "name": "Observer-Lite",
+          "slots": 1,
+          "category": "Radar S1"
+        },
+        {
+          "name": "Observer-Max",
+          "slots": 1,
+          "category": "Radar S3"
+        },
+        {
+          "name": "SNS-R5x",
+          "slots": 1,
+          "category": "Radar S2"
+        }
+      ]
+    },
+    "Riccite": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Akiro Cluster",
+          "kind": "asteroid_belt",
+          "share": 0.1
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Deep Space Asteroids",
+          "kind": "asteroid_belt",
+          "share": 0.1
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro III (Bloom)",
+          "kind": "planet",
+          "share": 0.1
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-a (Ignis)",
+          "kind": "moon",
+          "share": 0.1
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-b (Vatra)",
+          "kind": "moon",
+          "share": 0.1
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-c (Adir)",
+          "kind": "moon",
+          "share": 0.1
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro VI (Terminus)",
+          "kind": "planet",
+          "share": 0.1
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "Breton",
+          "slots": 2,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Deterrent",
+          "slots": 2,
+          "category": "Shield S4"
+        },
+        {
+          "name": "Durango",
+          "slots": 2,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "Genoa",
+          "slots": 2,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "Glacis",
+          "slots": 2,
+          "category": "Shield S4"
+        },
+        {
+          "name": "Main Powerplant",
+          "slots": 2,
+          "category": "Power plant S4"
+        },
+        {
+          "name": "Palisade",
+          "slots": 2,
+          "category": "Shield S1"
+        },
+        {
+          "name": "Parapet",
+          "slots": 2,
+          "category": "Shield S3"
+        },
+        {
+          "name": "RS-Barrier",
+          "slots": 2,
+          "category": "Shield S4"
+        },
+        {
+          "name": "Rampart",
+          "slots": 2,
+          "category": "Shield S2"
+        },
+        {
+          "name": "Sheut",
+          "slots": 2,
+          "category": "Shield S2"
+        },
+        {
+          "name": "Veil",
+          "slots": 2,
+          "category": "Shield S1"
+        },
+        {
+          "name": "10-Series Greatsword Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "11-Series Broadsword Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        }
+      ]
+    },
+    "Sadaryx": {
+      "places": [],
+      "blueprints": [
+        {
+          "name": "Abrade Scraper Module",
+          "slots": 1,
+          "category": "Salvage"
+        },
+        {
+          "name": "Arbor MH1 Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S1"
+        },
+        {
+          "name": "Arbor MH2 Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S2"
+        },
+        {
+          "name": "Arbor MHV Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S0"
+        },
+        {
+          "name": "Cinch Scraper Module",
+          "slots": 1,
+          "category": "Salvage"
+        },
+        {
+          "name": "Comer Scraper Module",
+          "slots": 1,
+          "category": "Salvage"
+        },
+        {
+          "name": "Hart Scraper Module",
+          "slots": 1,
+          "category": "Salvage"
+        },
+        {
+          "name": "Helix I Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S1"
+        },
+        {
+          "name": "Helix II Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S2"
+        },
+        {
+          "name": "Hofstede-S1 Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S1"
+        },
+        {
+          "name": "Hofstede-S2 Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S2"
+        },
+        {
+          "name": "Impact I Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S1"
+        },
+        {
+          "name": "Impact II Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S2"
+        },
+        {
+          "name": "Klein-S1 Mining Laser",
+          "slots": 1,
+          "category": "Mining laser S1"
+        }
+      ]
+    },
+    "Saldynium": {
+      "places": [],
+      "blueprints": [
+        {
+          "name": "Sledge I Mass Driver Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Sledge II Mass Driver Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Sledge III Mass Driver Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Strife Mass Driver Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Stirling Exploration Backpack",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "Stirling Exploration Helmet",
+          "slots": 1,
+          "category": "Armour"
+        },
+        {
+          "name": "Stirling Exploration Suit",
+          "slots": 1,
+          "category": "Armour"
+        }
+      ]
+    },
+    "Savrilium": {
+      "places": [
+        {
+          "system": "Nyx",
+          "place": "Breaker Stations Large Geode",
+          "kind": "event",
+          "share": 1.0
+        },
+        {
+          "system": "Nyx",
+          "place": "Glaciem Ring",
+          "kind": "ring",
+          "share": 0.02
+        },
+        {
+          "system": "Nyx",
+          "place": "Keeger Belt",
+          "kind": "asteroid_belt",
+          "share": 0.02
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "Mirage",
+          "slots": 2,
+          "category": "Shield S1"
+        },
+        {
+          "name": "Umbra",
+          "slots": 2,
+          "category": "Shield S2"
+        },
+        {
+          "name": "Cassandra",
+          "slots": 1,
+          "category": "Radar S2"
+        },
+        {
+          "name": "Dominance-1 Scattergun",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Dominance-2 Scattergun",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Dominance-3 Scattergun",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Eclipse",
+          "slots": 1,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "JS-300",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "JS-400",
+          "slots": 1,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "JS-500",
+          "slots": 1,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "Main Powerplant",
+          "slots": 1,
+          "category": "Power plant S4"
+        },
+        {
+          "name": "NightFall",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "Pelerous",
+          "slots": 1,
+          "category": "Radar S1"
+        },
+        {
+          "name": "Prophet",
+          "slots": 1,
+          "category": "Radar S1"
+        }
+      ]
+    },
+    "Silicon": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Pyro V-a (Ignis)",
+          "kind": "moon",
+          "share": 0.36
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-b (Vatra)",
+          "kind": "moon",
+          "share": 0.36
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro III (Bloom)",
+          "kind": "planet",
+          "share": 0.35
+        },
+        {
+          "system": "Stanton",
+          "place": "Daymar",
+          "kind": "moon",
+          "share": 0.348
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro II (Monox)",
+          "kind": "planet",
+          "share": 0.3273
+        },
+        {
+          "system": "Stanton",
+          "place": "microTech",
+          "kind": "planet",
+          "share": 0.327
+        },
+        {
+          "system": "Stanton",
+          "place": "Calliope",
+          "kind": "moon",
+          "share": 0.3263
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-d (Fairo)",
+          "kind": "moon",
+          "share": 0.268
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-f (Vuur)",
+          "kind": "moon",
+          "share": 0.268
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 1)",
+          "kind": "asteroid_belt",
+          "share": 0.267
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 2)",
+          "kind": "asteroid_belt",
+          "share": 0.267
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-e (Fuego)",
+          "kind": "moon",
+          "share": 0.267
+        },
+        {
+          "system": "Stanton",
+          "place": "Cellin",
+          "kind": "moon",
+          "share": 0.258
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela",
+          "kind": "moon",
+          "share": 0.258
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange C",
+          "kind": "lagrange",
+          "share": 0.2385
+        },
+        {
+          "system": "Stanton",
+          "place": "Arial",
+          "kind": "moon",
+          "share": 0.22
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Low Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Medium Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange A",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange F",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Pyro",
+          "place": "Akiro Cluster",
+          "kind": "asteroid_belt",
+          "share": 0.149
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Deep Space Asteroids",
+          "kind": "asteroid_belt",
+          "share": 0.149
+        },
+        {
+          "system": "Stanton",
+          "place": "Aaron Halo",
+          "kind": "halo",
+          "share": 0.103
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "DayBreak",
+          "slots": 2,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "DuraJet",
+          "slots": 2,
+          "category": "Power plant S0"
+        },
+        {
+          "name": "FullForce",
+          "slots": 2,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "FullForce Pro",
+          "slots": 2,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "LightBlossom",
+          "slots": 2,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "NewDawn",
+          "slots": 2,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "PowerBolt",
+          "slots": 2,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Radix",
+          "slots": 2,
+          "category": "Power plant S0"
+        },
+        {
+          "name": "SparkJet",
+          "slots": 2,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "SparkJet Pro",
+          "slots": 2,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "ZapJet",
+          "slots": 2,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Capston",
+          "slots": 1,
+          "category": "Radar S1"
+        },
+        {
+          "name": "Celestial",
+          "slots": 1,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "Chernykh",
+          "slots": 1,
+          "category": "Radar S2"
+        }
+      ]
+    },
+    "Stileron": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Akiro Cluster",
+          "kind": "asteroid_belt",
+          "share": 0.02
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Deep Space Asteroids",
+          "kind": "asteroid_belt",
+          "share": 0.02
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro I",
+          "kind": "planet",
+          "share": 0.02
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro II (Monox)",
+          "kind": "planet",
+          "share": 0.02
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro III (Bloom)",
+          "kind": "planet",
+          "share": 0.02
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro IV",
+          "kind": "planet",
+          "share": 0.02
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro VI (Terminus)",
+          "kind": "planet",
+          "share": 0.02
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "FR-66",
+          "slots": 2,
+          "category": "Shield S1"
+        },
+        {
+          "name": "FR-76",
+          "slots": 2,
+          "category": "Shield S2"
+        },
+        {
+          "name": "FR-86",
+          "slots": 2,
+          "category": "Shield S3"
+        },
+        {
+          "name": "Holdstrong",
+          "slots": 2,
+          "category": "Shield S4"
+        },
+        {
+          "name": "Avalanche",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "Blizzard",
+          "slots": 1,
+          "category": "Cooler S3"
+        },
+        {
+          "name": "Eclipse",
+          "slots": 1,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "Exotherm",
+          "slots": 1,
+          "category": "Cooler S4"
+        },
+        {
+          "name": "Frontline",
+          "slots": 1,
+          "category": "Quantum drive S4"
+        },
+        {
+          "name": "Glacier",
+          "slots": 1,
+          "category": "Cooler S1"
+        },
+        {
+          "name": "Havoc Scattergun",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Hellion Scattergun",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "JS-300",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "JS-400",
+          "slots": 1,
+          "category": "Power plant S2"
+        }
+      ]
+    },
+    "Taranite": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 2)",
+          "kind": "asteroid_belt",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Cellin",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Clio",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Euterpe",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange F",
+          "kind": "lagrange",
+          "share": 0.18
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela",
+          "kind": "moon",
+          "share": 0.18
+        },
+        {
+          "system": "Pyro",
+          "place": "Akiro Cluster",
+          "kind": "asteroid_belt",
+          "share": 0.02
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Deep Space Asteroids",
+          "kind": "asteroid_belt",
+          "share": 0.02
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro I",
+          "kind": "planet",
+          "share": 0.02
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro II (Monox)",
+          "kind": "planet",
+          "share": 0.02
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro III (Bloom)",
+          "kind": "planet",
+          "share": 0.02
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro IV",
+          "kind": "planet",
+          "share": 0.02
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro VI (Terminus)",
+          "kind": "planet",
+          "share": 0.02
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "Centurion",
+          "slots": 1,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "Defiant",
+          "slots": 1,
+          "category": "Power plant S0"
+        },
+        {
+          "name": "Endurance",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Maelstrom",
+          "slots": 1,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "OverDrive",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Regulus",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Reliance",
+          "slots": 1,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "Sedulity",
+          "slots": 1,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "SuperDrive",
+          "slots": 1,
+          "category": "Power plant S3"
+        },
+        {
+          "name": "TurboDrive",
+          "slots": 1,
+          "category": "Power plant S2"
+        },
+        {
+          "name": "A03 \"Canuto\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "A03 \"Lodestone\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "A03 \"Luckbringer\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "A03 \"Scorched\" Sniper Rifle",
+          "slots": 1,
+          "category": "Weapons"
+        }
+      ]
+    },
+    "Tin": {
+      "places": [
+        {
+          "system": "Stanton",
+          "place": "Hurston",
+          "kind": "planet",
+          "share": 0.44
+        },
+        {
+          "system": "Stanton",
+          "place": "Clio",
+          "kind": "moon",
+          "share": 0.4
+        },
+        {
+          "system": "Stanton",
+          "place": "Euterpe",
+          "kind": "moon",
+          "share": 0.4
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-a (Ignis)",
+          "kind": "moon",
+          "share": 0.36
+        },
+        {
+          "system": "Stanton",
+          "place": "Ita",
+          "kind": "moon",
+          "share": 0.348
+        },
+        {
+          "system": "Stanton",
+          "place": "Lyria",
+          "kind": "moon",
+          "share": 0.3477
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro I",
+          "kind": "planet",
+          "share": 0.3263
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro II (Monox)",
+          "kind": "planet",
+          "share": 0.3263
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 1)",
+          "kind": "asteroid_belt",
+          "share": 0.267
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 2)",
+          "kind": "asteroid_belt",
+          "share": 0.267
+        },
+        {
+          "system": "Stanton",
+          "place": "Wala",
+          "kind": "moon",
+          "share": 0.258
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro IV",
+          "kind": "planet",
+          "share": 0.2573
+        },
+        {
+          "system": "Stanton",
+          "place": "Arial",
+          "kind": "moon",
+          "share": 0.22
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro VI (Terminus)",
+          "kind": "planet",
+          "share": 0.208
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela Asteroid Belt",
+          "kind": "asteroid_belt",
+          "share": 0.205
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Low Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Asteroid Cluster (Medium Yield)",
+          "kind": "asteroid_cluster",
+          "share": 0.196
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange (Occupied)",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange B",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange D",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange E",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange G",
+          "kind": "lagrange",
+          "share": 0.178
+        },
+        {
+          "system": "Pyro",
+          "place": "Akiro Cluster",
+          "kind": "asteroid_belt",
+          "share": 0.149
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Deep Space Asteroids",
+          "kind": "asteroid_belt",
+          "share": 0.148
+        },
+        {
+          "system": "Stanton",
+          "place": "Aaron Halo",
+          "kind": "halo",
+          "share": 0.103
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "ArcticStorm",
+          "slots": 1,
+          "category": "Cooler S1"
+        },
+        {
+          "name": "Berian",
+          "slots": 1,
+          "category": "Cooler S1"
+        },
+        {
+          "name": "BlastChill",
+          "slots": 1,
+          "category": "Cooler S1"
+        },
+        {
+          "name": "Capston",
+          "slots": 1,
+          "category": "Radar S1"
+        },
+        {
+          "name": "Cascade",
+          "slots": 1,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "Chernykh",
+          "slots": 1,
+          "category": "Radar S2"
+        },
+        {
+          "name": "ColdSnap",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "ColdSurge",
+          "slots": 1,
+          "category": "Cooler S3"
+        },
+        {
+          "name": "Denning",
+          "slots": 1,
+          "category": "Radar S0"
+        },
+        {
+          "name": "Drifter",
+          "slots": 1,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "DuraJet",
+          "slots": 1,
+          "category": "Power plant S0"
+        },
+        {
+          "name": "Echo",
+          "slots": 1,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Eos",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "Expedition",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        }
+      ]
+    },
+    "Titanium": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 1)",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Cool 2)",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 1)",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-e (Fuego)",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Aberdeen",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Cellin",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Daymar",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Ita",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange (Occupied)",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange B",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange D",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange E",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange G",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Yela Asteroid Belt",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-f (Vuur)",
+          "kind": "moon",
+          "share": 0.142
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro VI (Terminus)",
+          "kind": "planet",
+          "share": 0.142
+        },
+        {
+          "system": "Stanton",
+          "place": "Aaron Halo",
+          "kind": "halo",
+          "share": 0.142
+        },
+        {
+          "system": "Stanton",
+          "place": "Magda",
+          "kind": "moon",
+          "share": 0.142
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "10-Series Greatsword Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "11-Series Broadsword Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "9-Series Longsword Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Algid",
+          "slots": 1,
+          "category": "Cooler S4"
+        },
+        {
+          "name": "BRVS Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Beacon",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "Boreal",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "C-788 Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "CVSA Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Charger",
+          "slots": 1,
+          "category": "Power plant S1"
+        },
+        {
+          "name": "Chill-Max",
+          "slots": 1,
+          "category": "Cooler S3"
+        },
+        {
+          "name": "Crossfield",
+          "slots": 1,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "Deadbolt I Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Deadbolt II Cannon",
+          "slots": 1,
+          "category": "Weapons"
+        }
+      ]
+    },
+    "Torite": {
+      "places": [
+        {
+          "system": "Nyx",
+          "place": "Breaker Stations Large Geode",
+          "kind": "event",
+          "share": 1.0
+        },
+        {
+          "system": "Nyx",
+          "place": "Glaciem Ring",
+          "kind": "ring",
+          "share": 0.285
+        },
+        {
+          "system": "Nyx",
+          "place": "Keeger Belt",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Akiro Cluster",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Deep Space Asteroids",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange C",
+          "kind": "lagrange",
+          "share": 0.2844
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "6CA 'Bila'",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "6MA 'Kozane'",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "6SA 'Arbiter'",
+          "slots": 1,
+          "category": "Shield S1"
+        },
+        {
+          "name": "ARMOR",
+          "slots": 1,
+          "category": "Shield S3"
+        },
+        {
+          "name": "ATVS Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Abetti",
+          "slots": 1,
+          "category": "Radar S1"
+        },
+        {
+          "name": "AbsoluteZero",
+          "slots": 1,
+          "category": "Cooler S2"
+        },
+        {
+          "name": "Agrippa",
+          "slots": 1,
+          "category": "Radar S2"
+        },
+        {
+          "name": "Allegro",
+          "slots": 1,
+          "category": "Quantum drive S4"
+        },
+        {
+          "name": "Anysta",
+          "slots": 1,
+          "category": "Radar S3"
+        },
+        {
+          "name": "Armada",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "Atlas",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "BLOC",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "Celestial",
+          "slots": 1,
+          "category": "Power plant S3"
+        }
+      ]
+    },
+    "Tungsten": {
+      "places": [
+        {
+          "system": "Pyro",
+          "place": "Pyro IV",
+          "kind": "planet",
+          "share": 0.2853
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro Belt (Warm 2)",
+          "kind": "asteroid_belt",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-c (Adir)",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Pyro",
+          "place": "Pyro V-d (Fairo)",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange A",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lagrange F",
+          "kind": "lagrange",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Wala",
+          "kind": "moon",
+          "share": 0.285
+        },
+        {
+          "system": "Stanton",
+          "place": "Lyria",
+          "kind": "moon",
+          "share": 0.2847
+        },
+        {
+          "system": "Nyx",
+          "place": "Glaciem Ring",
+          "kind": "ring",
+          "share": 0.1
+        },
+        {
+          "system": "Nyx",
+          "place": "Keeger Belt",
+          "kind": "asteroid_belt",
+          "share": 0.1
+        }
+      ],
+      "blueprints": [
+        {
+          "name": "Bolon",
+          "slots": 2,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "Bolt",
+          "slots": 2,
+          "category": "Quantum drive S2"
+        },
+        {
+          "name": "Goliath",
+          "slots": 2,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "Kama",
+          "slots": 2,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Zephyr",
+          "slots": 2,
+          "category": "Quantum drive S1"
+        },
+        {
+          "name": "AD4B Ballistic Gatling",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "AD5B Ballistic Gatling",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "AD6B Ballistic Gatling",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "ATVS Repeater",
+          "slots": 1,
+          "category": "Weapons"
+        },
+        {
+          "name": "Agni",
+          "slots": 1,
+          "category": "Quantum drive S3"
+        },
+        {
+          "name": "Agure",
+          "slots": 1,
+          "category": "Radar S0"
+        },
+        {
+          "name": "Allegro",
+          "slots": 1,
+          "category": "Quantum drive S4"
+        },
+        {
+          "name": "Aspis",
+          "slots": 1,
+          "category": "Shield S2"
+        },
+        {
+          "name": "Atlas",
+          "slots": 1,
+          "category": "Quantum drive S1"
+        }
+      ]
+    }
+  }
 }

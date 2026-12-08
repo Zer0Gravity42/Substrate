@@ -193,7 +193,7 @@ reading with its bounds, kind, number and reason; the ping results; a summary of
   manufacturer (`trainingManufacturer`: `argo`, `gatac`, `misc` or `drake`; the manufacturer, not
   the ship; default `argo`), the FOV (`trainingFov`: a whole number from 50 to 140, default 85 (the game's default FOV, the only one the overlay is built and measured for); the game's
   own default is 86 per the community wiki, unconfirmed), and the folder (`trainingFolder`, default
-  `C:\MiningTraining\raw`; a full path, never inside a git repository).
+  `%LOCALAPPDATA%\MiningOverlay\training`; a full path, never inside a git repository).
 - **Numbering.** `<seq>` is 4 digits: 1 + the highest number already in the folder for that
   `<manufacturer>-fov<fov>` (gaps are not refilled). Files are created with `FileMode.CreateNew`: a capture
   never overwrites a file; if a name is taken between the scan and the write, the next number is used.

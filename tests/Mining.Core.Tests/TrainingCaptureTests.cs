@@ -38,7 +38,9 @@ public class TrainingCaptureNamingTests
         Assert.Equal(["argo", "gatac", "misc", "drake"], TrainingCapture.Manufacturers);
         Assert.Equal("argo", TrainingCapture.DefaultManufacturer);
         Assert.Equal(86, TrainingCapture.DefaultFov);
-        Assert.Equal(@"C:\MiningTraining\raw", TrainingCapture.DefaultFolder);
+        // In the app's own data folder, not a new folder at the root of C: (capture is on by default)
+        Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MiningOverlay", "training"),
+            TrainingCapture.DefaultFolder);
         Assert.Equal("argo-fov116", TrainingCapture.Prefix("argo", 116));
         Assert.Equal("drake-fov86-0012.png", TrainingCapture.FileName("drake-fov86", 12, ".png"));
     }

@@ -122,7 +122,7 @@ public class TrainingSettingsTests
         var s = new Settings();
         Assert.Equal("argo", s.TrainingManufacturer);
         Assert.Equal(86, s.TrainingFov);
-        Assert.Equal(@"C:\MiningTraining\raw", s.TrainingFolder);
+        Assert.Equal(Mining.Core.Training.TrainingCapture.DefaultFolder, s.TrainingFolder);
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public class TrainingSettingsTests
         SettingsValidation.Sanitize(s);
         Assert.Equal("argo", s.TrainingManufacturer);
         Assert.Equal(86, s.TrainingFov);
-        Assert.Equal(@"C:\MiningTraining\raw", s.TrainingFolder);
+        Assert.Equal(Mining.Core.Training.TrainingCapture.DefaultFolder, s.TrainingFolder);
 
         s = new Settings { TrainingManufacturer = " GATAC " };
         SettingsValidation.Sanitize(s);

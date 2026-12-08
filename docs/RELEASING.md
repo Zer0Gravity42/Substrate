@@ -47,10 +47,10 @@ The app refuses a release without both, and a zip without `Mining.App.exe` at it
 3. **Models.** `models\` is git-ignored, so a build from a fresh clone has none, and the packaging script stops
    without it. Build releases on the PC that has `models\`. The models ship inside every release zip (the app
    needs them), so each release makes them public.
-4. **Third-party data.** The local data tables (`src\Mining.Core\Data\*.local.json`, from SCMDB and UEX) are
-   embedded into a local build when present, and stay out of git. A build without them uses the committed
-   tables. Whether release builds may include them is your licensing call: only build with those files present
-   if you are happy to publish them.
+4. **Data tables.** The committed tables (gear, ore atlas, ore quality) ship with every build, with their credits
+   in NOTICE. A local `src\Mining.Core\Data\*.local.json` replaces its committed table in a build made where
+   it exists, so build releases without local copies unless you mean to publish them. `ShippedDataTests` fails if
+   a committed table is empty.
 
 ## Each release
 
