@@ -203,6 +203,7 @@ public sealed class SettingsStore
         s.OverlayOpacity = double.IsNaN(s.OverlayOpacity)
             ? Settings.MaxOpacity
             : Math.Clamp(s.OverlayOpacity, Settings.MinOpacity, Settings.MaxOpacity);
+        s.PingSize = Settings.ClampPingSize(s.PingSize);
 
         return s;
     }

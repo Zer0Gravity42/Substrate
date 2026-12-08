@@ -34,6 +34,7 @@ public static class SettingsCopy
             MethodBaseYields = new Dictionary<string, double>(s.MethodBaseYields ?? [], ic),
             StationModifierOverrides = stations,
             OverlayOpacity = s.OverlayOpacity,
+            PingSize = s.PingSize,
             LoadoutShip = s.LoadoutShip,
             LoadoutHeads = [.. s.LoadoutHeads ?? []],
             LoadoutGadget = s.LoadoutGadget,

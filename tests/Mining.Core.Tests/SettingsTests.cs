@@ -378,6 +378,25 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(expected, store.Load().OverlayOpacity);
     }
 
+    [Theory]
+    [InlineData(0.2, 0.75)]
+    [InlineData(3.0, 2.0)]
+    [InlineData(1.5, 1.5)]
+    public void Load_ClampsPingSize(double written, double expected)
+    {
+        var store = new SettingsStore(_path);
+        store.Save(new Settings { PingSize = written });
+
+        Assert.Equal(expected, store.Load().PingSize);
+    }
+
+    [Fact]
+    public void PingSize_DefaultsToOne()
+    {
+        Assert.Equal(1.0, new Settings().PingSize);
+        Assert.Equal(1.0, Settings.ClampPingSize(double.NaN));
+    }
+
     // ---- Sound volume ----
 
     [Fact]

@@ -130,6 +130,13 @@
                                 <Slider Minimum="0.3" Maximum="1" SmallChange="0.05" LargeChange="0.1" TickFrequency="0.05" IsSnapToTickEnabled="True"
                                         Value="{Binding Opacity, Delay=400}" VerticalAlignment="Center" AutomationProperties.Name="Overlay opacity" />
                             </DockPanel>
+                            <TextBlock Text="PING SIZE" Style="{StaticResource Caption}" Margin="0,8,0,4" />
+                            <DockPanel>
+                                <TextBlock Text="{Binding PingSize, StringFormat={}{0:P0}}" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" Width="44"
+                                           TextAlignment="Right" VerticalAlignment="Center" />
+                                <Slider Minimum="0.75" Maximum="2" SmallChange="0.05" LargeChange="0.25" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                        Value="{Binding PingSize, Delay=400}" VerticalAlignment="Center" AutomationProperties.Name="Ping size" />
+                            </DockPanel>
                             <TextBlock Text="On a scanned rock" Style="{StaticResource SubHead}" Margin="0,0,0,4" />
                             <CheckBox Content="Show the most profitable ore" IsChecked="{Binding ShowTopLine}" />
                             <CheckBox Content="Show the break pill: CAN BREAK, NEEDS MULTIPLE LASER or CANNOT MINE" IsChecked="{Binding ShowBreakPill}" />

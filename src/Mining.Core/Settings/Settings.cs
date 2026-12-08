@@ -125,6 +125,15 @@ public sealed class Settings
     /// <summary>0.3..1.0; out-of-range values are clamped on load.</summary>
     public double OverlayOpacity { get; set; } = 1.0;
 
+    /// <summary>The ping tag's size on the overlay, 0.75..2.0 times its size from the game's text. Out-of-range values are clamped on load.</summary>
+    public double PingSize { get; set; } = 1.0;
+
+    public const double MinPingSize = 0.75, MaxPingSize = 2.0;
+
+    /// <summary>A finite ping size pulled into 0.75..2.0; NaN or infinity becomes the default.</summary>
+    public static double ClampPingSize(double size) =>
+        double.IsFinite(size) ? Math.Clamp(size, MinPingSize, MaxPingSize) : 1.0;
+
     /// <summary>
     /// Captured frames (the game window's client area) lower than this many pixels are not read
     /// (status ResolutionTooLow). Default 2000: below the 2160 px reference with room for a windowed or
