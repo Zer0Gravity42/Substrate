@@ -107,5 +107,5 @@ public static class OverlayMath
         return x1 > x0 && y1 > y0 ? new PixelRect((int)x0, (int)y0, (int)(x1 - x0), (int)(y1 - y0)) : null;
     }
 
-    private static double Positive(double v) => double.IsFinite(v) && v > 0 ? v : 1.0;
+    internal static double Positive(double v) => double.IsFinite(v) && v > 0 ? v : 1.0;
 }

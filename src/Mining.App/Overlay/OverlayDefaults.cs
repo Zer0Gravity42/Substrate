@@ -9,10 +9,14 @@ namespace Mining.App.Overlay;
 /// </summary>
 public static class OverlayDefaults
 {
+    /// <summary>Space between the game's panel and the row notes, in heights of the game's row text.</summary>
+    public const double NoteGap = 1.5;
+
     /// <summary>The owner's tuned size and nudge for <paramref name="element"/>.</summary>
     public static ElementLayout For(string element) => element switch
     {
-        OverlayElements.CloseNotes => new ElementLayout(1.464, -6, 0), // was 39, which put each note a row low (owner, 2026-12-08)
+        // Nudge was (-6, 39): 39 put each note a row low and -6 left almost no space after the panel (owner, 2026-12-08).
+        OverlayElements.CloseNotes => new ElementLayout(1.464, 10, 0),
         OverlayElements.TopLine => new ElementLayout(1.331, -19, 54),
         OverlayElements.BreakPill => new ElementLayout(1.464, -5, 28),
         OverlayElements.FarTag => new ElementLayout(1.0, -2, -3),
@@ -34,6 +38,10 @@ public static class OverlayDefaults
             OverlayElements.TopLine => (HudSizes.RowCapHeight, tuned.Scale / For(OverlayElements.CloseNotes).Scale),
             _ => (HudSizes.RowCapHeight, 1.0),
         };
-        return tuned with { Scale = OverlayMath.SizeFor(textHeight, natural, ui, tuned.Scale) * share };
+        var sized = tuned with { Scale = OverlayMath.SizeFor(textHeight, natural, ui, tuned.Scale) * share };
+        // The notes start NoteGap row-text heights right of the panel's last column, whatever the seat or resolution.
+        return element == OverlayElements.CloseNotes
+            ? sized with { OffsetX = (int)Math.Round(NoteGap * textHeight / OverlayMath.Positive(ui) - OverlayMath.Gap, MidpointRounding.AwayFromZero) }
+            : sized;
     }
 }

@@ -106,6 +106,20 @@ public class OverlayMathTests
         Assert.Equal(expected, OverlayMath.ClearOfPrevious(top, previousBottom), 9);
     }
 
+    [Theory]
+    [InlineData(17, 1.0)] // pilot seat, 4K
+    [InlineData(21, 1.0)] // MOLE bottom seat, 4K
+    [InlineData(9, 0.5)] // 1080p
+    public void Notes_leave_a_clear_gap_after_the_panel(int rowHeight, double ui)
+    {
+        // Owner, 2026-12-08: "always enough space between our overlay and the actual panel". The notes start one and a half
+        // row-text heights right of the rows' last column (the old -6 nudge left almost none: "8600.53").
+        var row = new PixelRect(2700, 1400, 300, rowHeight);
+        var layout = OverlayDefaults.Sized(OverlayElements.CloseNotes, rowHeight, ui);
+        var (x, _, _) = OverlayMath.Place(row, layout, 1.0, new System.Windows.Size(120, 20), Placement.RightOfRows, ui);
+        Assert.Equal(row.X + row.Width + 1.5 * rowHeight, x, 1.0);
+    }
+
     [Fact]
     public void Notes_sized_from_the_game_text_stay_on_their_rows()
     {
@@ -161,7 +175,7 @@ public class OverlayMathTests
     [Fact]
     public void DefaultsMatchTheOwnersLayout()
     {
-        Assert.Equal(new ElementLayout(1.464, -6, 0), OverlayDefaults.For(OverlayElements.CloseNotes));
+        Assert.Equal(new ElementLayout(1.464, 10, 0), OverlayDefaults.For(OverlayElements.CloseNotes));
         Assert.Equal(new ElementLayout(1.331, -19, 54), OverlayDefaults.For(OverlayElements.TopLine));
         Assert.Equal(new ElementLayout(1.464, -5, 28), OverlayDefaults.For(OverlayElements.BreakPill));
         Assert.Equal(new ElementLayout(1.0, -2, -3), OverlayDefaults.For(OverlayElements.FarTag));
@@ -206,7 +220,7 @@ public class OverlayMathTests
         Assert.Equal(1.9, OverlayDefaults.Sized(OverlayElements.BreakPill, 19, 1.0).Scale, 9);
         Assert.Equal(1.9 * 1.331 / 1.464, OverlayDefaults.Sized(OverlayElements.TopLine, 19, 1.0).Scale, 9);
         Assert.Equal(2.0, OverlayDefaults.Sized(OverlayElements.FarTag, 2 * HudSizes.TagHeight, 1.0).Scale, 9);
-        Assert.Equal((-6, 0), (OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).OffsetX, OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).OffsetY));
+        Assert.Equal((19, 0), (OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).OffsetX, OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).OffsetY));
         Assert.Equal(OverlayDefaults.For(OverlayElements.TopLine), OverlayDefaults.Sized(OverlayElements.TopLine, 0, 1.0));
     }
 }
