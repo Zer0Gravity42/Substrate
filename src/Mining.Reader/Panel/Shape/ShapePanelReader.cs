@@ -365,11 +365,17 @@ public sealed class ShapePanelReader : IPanelReader
         // names (stage 18) only when one name is clearly nearest.
         PanelInk[] rowInks = [PanelInk.RedOverBlue, PanelInk.Darkest, PanelInk.Brightest, PanelInk.Red];
         var parts = new List<(PixelRect Line, ShapeRow Share, ShapeRow Quality, PixelRect Name, string Letters)>();
-        foreach (var (top, bottomRow) in RowBands(f, Box(list.Left, list.Top, list.Right, list.Bottom), font.DigitH * s))
+        var bands = RowBands(f, listBox, font.DigitH * s);
+        // The qualities are right-aligned, so every row ends at the same column: glare or a lit rock behind one row's right side
+        // reads as text and must not push that row's end out (the quality would be cut in the wrong place and never placed).
+        var sharedRight = SharedRightEdge(bands.Select(b => InkSpan(f, listBox.X, listBox.X + listBox.Width, b.Top, b.Bottom).Right).ToList(),
+            (int)Math.Round(0.4 * font.Advance * s));
+        foreach (var (top, bottomRow) in bands)
         {
             var n = parts.Count + 1;
             // the line's ink from left to right: the share starts it, the quality ends it
-            var (inkLeft, inkRight) = InkSpan(f, Box(list.Left, list.Top, list.Right, list.Bottom).X, Box(list.Left, list.Top, list.Right, list.Bottom).X + Box(list.Left, list.Top, list.Right, list.Bottom).Width, top, bottomRow);
+            var (inkLeft, inkRight) = InkSpan(f, listBox.X, listBox.X + listBox.Width, top, bottomRow);
+            inkRight = Math.Min(inkRight, sharedRight);
             var lineBox = new PixelRect(inkLeft, top, Math.Max(1, inkRight - inkLeft + 1), bottomRow - top + 1);
             var bottom = bottomRow - 1.0;
             var share = Best(inkLeft - 0.75 * s, bottom, FigureFormat.PercentTwoPlaces, rowInks, byMean: false)!;
@@ -480,6 +486,13 @@ public sealed class ShapePanelReader : IPanelReader
         }
         return bands;
     }
+
+    /// <summary>
+    /// The column no row's text reaches past: the smallest right end of the rows' ink plus <paramref name="slack"/>, since the rows are
+    /// right-aligned and only glare adds to a row's end. With fewer than two rows nothing can tell glare from text: no limit.
+    /// </summary>
+    internal static int SharedRightEdge(IReadOnlyList<int> rowRights, int slack) =>
+        rowRights.Count < 2 ? int.MaxValue : rowRights.Min() + Math.Max(0, slack);
 
     /// <summary>The first and last column with text ink in a row band.</summary>
     private static (int Left, int Right) InkSpan(Frame f, int x0, int x1, int top, int bottom)
