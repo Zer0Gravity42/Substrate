@@ -67,6 +67,17 @@ Early and rough. Tested at 3840x2160 with the default FOV, 86.
 > Run the game in borderless windowed mode. Exclusive fullscreen cannot be captured.
 > If detection fails, use the game's default FOV, 86.
 
+## Install
+
+1. Download `MiningOverlay-<version>-win-x64.zip` from [Releases](https://github.com/Zer0Gravity42/Substrate/releases)
+   and unzip it into any folder.
+2. Install the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) if you don't
+   have it. The app won't start without it.
+3. Run `Mining.App.exe`. Windows may warn about an unknown publisher the first time.
+4. Set Star Citizen to borderless windowed.
+
+Later versions install from inside the app (see Updates).
+
 ## Build
 
 You need Windows 10 or 11 (64-bit) and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
