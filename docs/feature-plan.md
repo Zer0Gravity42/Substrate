@@ -16,7 +16,7 @@ needs the owner's go-ahead first); **UEX** = uexcorp.space over the network; **U
 | 1 | Scan page: location (system, from the game log or picked), ship, target ores as chips with a plus, signature matches with rarity, cluster chart (far); up close to a rock only: the deposit, break verdict banner, heads with solo requirement, clickable gadgets; reader details on their own Reader page | Done 2026-12-04 |
 | 2 | Ore Finder: where each ore is (share per place), rarity, where to sell (UEX terminals, with report age), blueprints that use it | Done 2026-12-04 |
 | 3 | Refinery: work orders tracked with a done badge (done 2026-12-04); yield, cost and time calculator | Part done |
-| 4 | Loadout and break verdict: can this rock be broken solo, or how many heads | Page done 2026-12-04 (ship, heads, modules, gadget, the scanner's rock); the overlay shows a CAN / CANNOT BREAK pill from the same rig (placement to check in game, movable in edit mode) |
+| 4 | Loadout and break verdict: can this rock be broken solo, or how many heads | Page done 2026-12-04 (ship, heads, modules, gadget, the scanner's rock); the overlay shows a CAN / CANNOT BREAK pill from the same rig (placed under the game's badge; placement to check in game) |
 | 5 | Blueprints: recipes, which ores feed them, owned blueprints live | Owned blueprints done 2026-12-04 (read from the game log; marked OWNED in the Ore Finder). Recipes and missions still planned |
 | 6 | Notes | Planned |
 | 7 | Terminal prices to UEX | Planned (UEX account) |

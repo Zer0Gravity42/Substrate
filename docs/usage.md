@@ -279,11 +279,12 @@ owner's screenshots:
   therefore shows and sounds about 0.2 s after it is first read. Ship labels and "can't read" results show at once. A read that simply misses
   the tag or panel (nothing read there) does not break the pair for up to 3 reads (about 0.6 s); any
   other read at that place does.
-- **Steady overlay.** The overlay never moves on its own (user's decision). The far-tag pop-up and the
-  scan-panel notes are each pinned, per monitor, where the first read put them (for the far tag: the
-  first read number), saved in settings.json (`farTagPins`, `panelPins`), and move only when you drag
-  them in edit mode. Only their text and colour follow each read. There is one far-tag pop-up, for the
-  tag nearest the screen centre; the app window lists the others.
+- **Placed by the game.** The overlay finds where the game draws the ping tag and the scan panel and
+  sits there, in every ship and seat (the MOLE's bottom seat puts the panel much further right than
+  the pilot's). The notes sit on the panel's rows and are sized to match the game's text. Moves under
+  2 px are ignored so the overlay doesn't wobble, and between reads it follows the panel as the HUD
+  sways. Nothing is saved: a new session, seat or resolution measures again. There is one far-tag
+  pop-up, for the tag nearest the screen centre; the app window lists the others.
 - **A read value stays steady.** The reader often alternates, for a number that never leaves the
   screen, between the value, "Reading…" and not finding the tag. The pop-up does not: once a number is
   read, it keeps showing that value while the tag at the same place reads as "Reading…" (for up to 3 s
@@ -291,7 +292,7 @@ owner's screenshots:
   while a tag is found but not read yet; a tag elsewhere, a different number or a ship replaces the
   value at once. This is drawing only: alerts and the session log are unchanged. Other elements (SHIP,
   the panel notes) that one read misses are drawn unchanged for up to 0.6 s. Nothing is held while the
-  overlay is hidden or edit mode toggles.
+  overlay is hidden.
 - **Alert and log memory.** A ping number or a rock alerts and is logged once, and is forgotten only
   after it has been off screen (or unread) for 3 seconds, so a one-read flicker does not replay a sound.
 - **"Can't read clearly".** A panel that is found but fails validation gets one grey "Can't read
@@ -407,7 +408,7 @@ Not yet checked; each could change what the tool does or whether it should be us
   screenshot shows a stable ship-name label there (the panel seen is a party/channel label). The
   region is a guess; a false change only costs an extra colour sample.
 - **Live overlay checks.** Overlay placement on the running game (other monitors, 150 % scaling),
-  click-through, edit mode over the game, the sounds' loudness and the app window's price controls
+  click-through, the sounds' loudness and the app window's price controls
   have only been checked in replay or by tests, not against the live game.
 - **Borderless windowed** play is assumed and has not been confirmed on the owner's setup.
 - **Reader coverage** (see Reader state): digits 4 and 9, more Argo panels including an EASY badge,
