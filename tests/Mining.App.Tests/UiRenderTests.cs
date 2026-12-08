@@ -397,7 +397,8 @@ public class UiRenderTests
             // The plus button's middle is the middle of the chip row's first line.
             var page = (FrameworkElement)window.Shell.View;
             var plus = (Button)page.FindName("AddTarget");
-            var chips = Logical<ItemsControl>(page).First(i => i.Items.Count == 3);
+            // The plus is the last item of the chip row, so the row is the one that holds it.
+            var chips = Logical<ItemsControl>(page).First(i => i.Items.Contains(plus));
             var container = chips.ItemContainerGenerator.ContainerFromIndex(0);
             var firstChip = (FrameworkElement)VisualTreeHelper.GetChild(container, 0); // the chip itself, without the gap round it
             var chipMiddle = firstChip.TranslatePoint(new Point(0, firstChip.ActualHeight / 2), page).Y;
