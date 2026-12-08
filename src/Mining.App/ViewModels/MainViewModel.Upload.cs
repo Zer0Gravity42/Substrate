@@ -52,6 +52,16 @@ public sealed partial class MainViewModel
         Raise(nameof(SendFrames), nameof(UploadCodeLine));
     }
 
+    /// <summary>Sending is on by default but the tester has not yet agreed to the current text, so the app should ask.</summary>
+    public bool NeedsUploadConsent => _get().SendFrames && _get().SendFramesConsentVersion != UploadPolicy.ConsentVersion;
+
+    /// <summary>The tester declined the consent text: sending goes off, and the app does not ask again.</summary>
+    public void DeclineUploadConsent()
+    {
+        Change(s => s.SendFrames = false);
+        Raise(nameof(SendFrames), nameof(UploadCodeLine));
+    }
+
     public bool SendFramesAskFirst
     {
         get => _get().SendFramesMode == UploadMode.AskFirst;

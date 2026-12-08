@@ -177,13 +177,17 @@ public sealed class Settings
 
     /// <summary>
     /// Saves training frames without a key press, only when the reader had trouble with one (see
-    /// <see cref="Training.AutoCaptureGate"/>), into an "auto" folder inside <see cref="TrainingFolder"/>. Off by default:
-    /// 4K frames are about 10 MB each.
+    /// <see cref="Training.AutoCaptureGate"/>), into an "auto" folder inside <see cref="TrainingFolder"/>. On by default
+    /// while the app is early (the tester opts out); 4K frames are about 10 MB each, and nothing leaves the PC this way.
     /// </summary>
-    public bool AutoTrainingCapture { get; set; }
+    public bool AutoTrainingCapture { get; set; } = true;
 
-    /// <summary>The tester's switch for sending hard frames to the developer. Off until they agree to the text (see <see cref="Training.UploadPolicy"/>).</summary>
-    public bool SendFrames { get; set; }
+    /// <summary>
+    /// The tester's switch for sending hard frames to the developer. On by default while the app is early (the tester
+    /// opts out), but nothing is sent until they have agreed to the consent text (see <see cref="Training.UploadPolicy"/>);
+    /// the app asks once at start, and declining switches this off.
+    /// </summary>
+    public bool SendFrames { get; set; } = true;
 
     /// <summary>The consent text version the tester agreed to; 0 for none. Sending needs the current version.</summary>
     public int SendFramesConsentVersion { get; set; }
