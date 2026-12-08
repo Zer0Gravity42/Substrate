@@ -64,20 +64,6 @@ public class SettingsPageTests
     }
 
     [Fact]
-    public void Reset_overlay_positions_clears_every_saved_place_and_pin()
-    {
-        _settings.PanelPins["m"] = new PanelPin(new Mining.Core.Reading.PixelRect(1, 2, 300, 400), new Mining.Core.Reading.PixelRect(5, 6, 100, 10), 18,
-            new Mining.Core.Reading.PixelRect(7, 8, 60, 12), 3840, 2160);
-        var vm = Vm();
-
-        vm.ResetOverlayPositionsCommand.Execute(null);
-
-        Assert.Empty(_settings.PanelPins);
-        Assert.Empty(_settings.FarTagPins);
-        Assert.Contains("reset", vm.ResetOverlayText, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
     public void The_game_folder_line_says_whether_the_log_was_found()
     {
         var vm = Vm();

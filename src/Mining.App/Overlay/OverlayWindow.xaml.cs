@@ -45,7 +45,6 @@ public partial class OverlayWindow : Window
     /// </summary>
     public const int ShotOnSighting = 2 * ReplayFrameSource.DefaultHold;
 
-    private const string DebugDevice = "debug";
 
     private readonly bool _debug;
     private readonly string? _shotsFolder;
@@ -60,9 +59,9 @@ public partial class OverlayWindow : Window
     private readonly AnchorStabilizer _anchors = new(() => DateTime.UtcNow);
     private string? _anchorsFrame; // debug only: the replayed screenshot the held elements belong to
 
-    // Where the scan-panel group and the far-tag pop-up are drawn, per monitor, for this session only.
-    private PanelPinner _pins = new(null);
-    private FarTagPinner _tagPins = new(null);
+    // Where the scan-panel group and the far-tag pop-up are drawn: on this read's panel and ping (nothing saved).
+    private readonly PanelGeometry _geometry = new();
+    private readonly FarTagPlacer _tags = new();
 
     private PanelFollower? _follower;
     private double _renderDpi = 1.0;
@@ -148,26 +147,28 @@ public partial class OverlayWindow : Window
         if (state.Status != EngineStatus.Active || info.Window is not { } game || info.FrameWidth <= 0 || info.FrameHeight <= 0)
         {
             _anchors.Reset(); // hidden: nothing is held for when it shows again
+            _geometry.Reset();
+            _tags.Reset();
             HideOverlay();
             return;
         }
 
-        var (monitor, key) = MonitorOf(game);
+        var monitor = MonitorOf(game);
         if (!IsVisible)
             Show();
         CoverMonitor(monitor);
 
         var offset = (game.ScreenRect.X - monitor.X, game.ScreenRect.Y - monitor.Y);
-        var pin = _pins.Update(state, settings, key, info.FrameWidth, info.FrameHeight);
-        var tagPin = _tagPins.Update(state, settings, key, info.FrameWidth, info.FrameHeight);
-        Render(OverlayPlanner.Plan(state, settings, info.FrameWidth, info.FrameHeight, info.Hud, _anchors, pin, tagPin), settings, offset,
+        var geometry = _geometry.Update(state, info.FrameWidth, info.FrameHeight);
+        var tagAt = _tags.Place(FarTagPlacer.Pick(state), info.FrameWidth, info.FrameHeight);
+        Render(OverlayPlanner.Plan(state, settings, info.FrameWidth, info.FrameHeight, info.Hud, _anchors, geometry, tagAt), settings, offset,
             game.DpiScale, info.UiScale);
         if (_follower is { } follower)
         {
             // Between reads the panel group follows the game's panel every display frame (PanelFollower).
             var reading = state.Panel?.Reading;
-            var held = reading is null ? (0, 0) : _pins.Unapplied(settings, key, reading.Bounds, info.FrameWidth, info.FrameHeight);
-            follower.Restart(settings.FollowPanelDrift, reading, info.Frame, held);
+            var held = reading is null ? (0, 0) : _geometry.Unapplied(reading.Bounds);
+            follower.Restart(reading, info.Frame, held);
         }
     }
 
@@ -198,14 +199,8 @@ public partial class OverlayWindow : Window
         PanelShift.Y = dy / _renderDpi;
     }
 
-    /// <summary>The game's monitor (physical pixels) and its key.</summary>
-    private (PixelRect Monitor, string Key) MonitorOf(GameWindowInfo game)
-    {
-        var (monitor, device) = OverlayNative.MonitorFor(game.ScreenRect) ?? (game.ScreenRect, game.MonitorDeviceName);
-        if (!string.IsNullOrEmpty(game.MonitorDeviceName))
-            device = game.MonitorDeviceName;
-        return (monitor, MonitorKey.For(device, monitor.Width, monitor.Height));
-    }
+    /// <summary>The game's monitor (physical pixels).</summary>
+    private static PixelRect MonitorOf(GameWindowInfo game) => OverlayNative.MonitorFor(game.ScreenRect)?.Bounds ?? game.ScreenRect;
 
     private void HideOverlay()
     {
@@ -244,14 +239,13 @@ public partial class OverlayWindow : Window
         if (info.Frame is { } replayed && ContentKey(replayed) is var content && content != _anchorsFrame)
         {
             _anchors.Reset();
-            _pins.ForgetAll(); // another screenshot may be another ship's HUD
-            _tagPins.ForgetAll();
+            _geometry.Reset(); // another screenshot may be another ship's HUD
+            _tags.Reset();
             _anchorsFrame = content;
         }
-        var key = MonitorKey.For(DebugDevice, info.FrameWidth, info.FrameHeight);
-        var pin = _pins.Update(state, settings, key, info.FrameWidth, info.FrameHeight);
-        var tagPin = _tagPins.Update(state, settings, key, info.FrameWidth, info.FrameHeight);
-        var items = OverlayPlanner.Plan(state, settings, info.FrameWidth, info.FrameHeight, info.Hud, _anchors, pin, tagPin);
+        var geometry = _geometry.Update(state, info.FrameWidth, info.FrameHeight);
+        var tagAt = _tags.Place(FarTagPlacer.Pick(state), info.FrameWidth, info.FrameHeight);
+        var items = OverlayPlanner.Plan(state, settings, info.FrameWidth, info.FrameHeight, info.Hud, _anchors, geometry, tagAt);
         Render(items, settings, (0, 0), 1.0, info.UiScale);
         Title = $"Mining Overlay (overlay debug): {state.Status}, {items.Count} items, frame {info.FrameWidth}x{info.FrameHeight}, UI scale {info.UiScale:0.###}";
 

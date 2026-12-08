@@ -34,7 +34,6 @@ public static class SettingsCopy
             MethodBaseYields = new Dictionary<string, double>(s.MethodBaseYields ?? [], ic),
             StationModifierOverrides = stations,
             OverlayOpacity = s.OverlayOpacity,
-            FollowPanelDrift = s.FollowPanelDrift,
             LoadoutShip = s.LoadoutShip,
             LoadoutHeads = [.. s.LoadoutHeads ?? []],
             LoadoutGadget = s.LoadoutGadget,
@@ -51,8 +50,6 @@ public static class SettingsCopy
             CheckForUpdates = s.CheckForUpdates,
             IncludePrereleases = s.IncludePrereleases,
             MinReadableHeight = s.MinReadableHeight,
-            PanelPins = new Dictionary<string, PanelPin>(s.PanelPins ?? []), // so is PanelPin
-            FarTagPins = new Dictionary<string, FarTagPin>(s.FarTagPins ?? []), // and FarTagPin
             ThatWasWrongHotkey = s.ThatWasWrongHotkey,
             MuteHotkey = s.MuteHotkey,
             TrainingCaptureHotkey = s.TrainingCaptureHotkey,
@@ -91,12 +88,6 @@ public static class SettingsValidation
         DropNonFinite(s.MethodBaseYields);
         foreach (var ores in s.StationModifierOverrides?.Values ?? Enumerable.Empty<Dictionary<string, double>>())
             DropNonFinite(ores);
-        s.PanelPins ??= new Dictionary<string, PanelPin>();
-        foreach (var key in s.PanelPins.Where(p => p.Value is not { IsUsable: true }).Select(p => p.Key).ToList())
-            s.PanelPins.Remove(key);
-        s.FarTagPins ??= new Dictionary<string, FarTagPin>();
-        foreach (var key in s.FarTagPins.Where(p => p.Value is not { IsUsable: true }).Select(p => p.Key).ToList())
-            s.FarTagPins.Remove(key);
         HotkeySettings.Sanitize(s);
 
         var manufacturer = (s.TrainingManufacturer ?? "").Trim().ToLowerInvariant();

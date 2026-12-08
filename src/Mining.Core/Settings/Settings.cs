@@ -62,12 +62,6 @@ public sealed class Settings
     public Dictionary<string, Dictionary<string, double>> StationModifierOverrides { get; set; } =
         new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// The overlay's scan-panel group follows the game's panel as the HUD sways with the ship (the owner's photos, 2026-12-04).
-    /// Off pins it where it was first drawn.
-    /// </summary>
-    public bool FollowPanelDrift { get; set; } = true;
-
     /// <summary>The ship picked on the Loadout page (blank = none yet).</summary>
     public string LoadoutShip { get; set; } = "";
 
@@ -219,17 +213,4 @@ public sealed class Settings
         }
         return QualityThreshold;
     }
-
-    /// <summary>
-    /// Where the overlay's scan-panel group is pinned, keyed by monitor key. Set once by the first validated panel read on that monitor; cleared by
-    /// edit mode's reset of a panel element. Entries that are not usable are dropped on load.
-    /// </summary>
-    public Dictionary<string, PanelPin> PanelPins { get; set; } = new();
-
-    /// <summary>
-    /// Where the overlay's far-tag pop-up is pinned, keyed by monitor key like <see cref="PanelPins"/>. Set once by
-    /// the first read tag drawn on that monitor; cleared by edit mode's reset of the far tag. Unusable entries are
-    /// dropped on load.
-    /// </summary>
-    public Dictionary<string, FarTagPin> FarTagPins { get; set; } = new();
 }

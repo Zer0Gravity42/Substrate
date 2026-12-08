@@ -42,12 +42,11 @@ public sealed record PanelNoteItem(PixelRect Anchor, string Text, double TextHei
 /// Decides what the overlay draws for one reading: nothing unless the status is Active; one far-tag pop-up,
 /// for the first ping with a tag (<see cref="FarTagPlacer.Pick"/>: nearest the centre; none for
 /// <see cref="Mining.Core.Overlay.TagKind.None"/>; a grey "Reading…" for a tag found but not read yet), drawn
-/// at its pin once a read number set one (<see cref="FarTagPinner"/>), never where the game's tag is this read;
+/// on that ping (<see cref="FarTagPlacer"/>);
 /// panel notes, the top line and the badge pill only for a valid panel
 /// (<see cref="PanelView.Summary"/> set); and for a panel that is unclear or pending, one grey
 /// <see cref="PanelNoteItem"/> instead, so the overlay is never silent when a panel is on screen. The panel
-/// group is placed from a <see cref="PanelPin"/> (see <see cref="PanelPinner"/>), never from where this read
-/// measured it. Only text and colour come from the read. With an <see cref="AnchorStabilizer"/> a read far-tag
+/// group is placed on this read's panel (<see cref="PanelGeometry"/>), in any ship and seat. With an <see cref="AnchorStabilizer"/> a read far-tag
 /// value is held steady while its number stays on screen (it does not alternate with "Reading…" or nothing),
 /// and a tag or panel group a read missed is drawn as before for a moment. Pure apart from that stabiliser's
 /// memory, so it is tested without a window.
@@ -63,18 +62,15 @@ public static class OverlayPlanner
     /// <param name="stabilizer">
     /// When given (the overlay window keeps one), a read far-tag value is held steady and the far tag or panel
     /// group a read missed is drawn as before for a moment (see <see cref="AnchorStabilizer"/>); an inactive
-    /// state resets it. Null = drawn as read, nothing held (tests, the edit-mode sample).
+    /// state resets it. Null = drawn as read, nothing held (tests).
     /// </param>
-    /// <param name="pin">
-    /// Where the panel group goes, already mapped to this frame size (<see cref="PanelPinner"/>). A part it
-    /// lacks (no pin, a session pin without rows, no badge yet) is taken from this read.
+    /// <param name="geometry">
+    /// Where the panel group goes this read (<see cref="PanelGeometry.Update"/>); null = measured from this read alone
+    /// (<see cref="PanelGeometry.Measure"/>).
     /// </param>
-    /// <param name="tagPin">
-    /// Where the far-tag pop-up goes, already mapped to this frame size (<see cref="FarTagPinner"/>); null =
-    /// the game tag's own rectangle (tests, an edit-mode sample before any pin).
-    /// </param>
+    /// <param name="tagAt">Where the far-tag pop-up goes (<see cref="FarTagPlacer.Place"/>); null = the ping's own rectangle.</param>
     public static IReadOnlyList<OverlayItem> Plan(OverlayState state, Settings settings, int frameWidth, int frameHeight,
-        System.Windows.Media.Color? hud = null, AnchorStabilizer? stabilizer = null, PanelPin? pin = null, PixelRect? tagPin = null)
+        System.Windows.Media.Color? hud = null, AnchorStabilizer? stabilizer = null, PanelPin? geometry = null, PixelRect? tagAt = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(settings);
@@ -88,11 +84,11 @@ public static class OverlayPlanner
         stabilizer?.BeginTick(frameWidth, frameHeight);
         PixelRect? Clamp(PixelRect r) => OverlayMath.ClampToFrame(r, frameWidth, frameHeight);
 
-        // One pop-up: the first ping with a drawn tag (nearest the centre), at the pin; its look comes from this read
+        // One pop-up: the first ping with a drawn tag (nearest the centre), on it; its look comes from this read
         // (or, with a stabiliser, from the read value it holds steady while its number stays on screen).
         var ping = FarTagPlacer.Pick(state);
         FarTagItem? tag = null;
-        if (ping is not null && FarTagStyle.For(ping.Tag, hud, settings.ShowRarityColour) is { } style && Clamp(tagPin ?? ping.Result.Bounds) is { } anchor)
+        if (ping is not null && FarTagStyle.For(ping.Tag, hud, settings.ShowRarityColour) is { } style && Clamp(tagAt ?? ping.Result.Bounds) is { } anchor)
         {
             var raw = settings.ShowRawRead && ping.Tag.Kind != Core.Overlay.TagKind.Ship ? ping.Result.Raw : null;
             tag = new FarTagItem(anchor, style, string.IsNullOrWhiteSpace(raw) ? null : raw, anchor.Height);
@@ -103,7 +99,7 @@ public static class OverlayPlanner
             items.Add(tag);
 
         var panelItems = new List<OverlayItem>();
-        if (state.Panel is { } view && Geometry(view, pin) is { } at)
+        if (state.Panel is { } view && (geometry ?? PanelGeometry.Measure(view)) is { } at)
         {
             if (view.Summary is { } summary)
                 PlanPanel(view, summary, at, settings, Clamp, panelItems, hud ?? OverlayPalette.DefaultHud);
@@ -112,19 +108,6 @@ public static class OverlayPlanner
         }
         items.AddRange(stabilizer?.HoldPanel(panelItems) ?? panelItems);
         return items;
-    }
-
-    /// <summary>The pin, with any part it lacks taken from this read; null when neither has the panel bounds.</summary>
-    private static PanelPin? Geometry(PanelView view, PanelPin? pin)
-    {
-        if (pin is { FirstRow: not null, Badge: not null })
-            return pin;
-        var read = PanelPinner.From(view);
-        if (pin is null || read is null)
-            return pin ?? read;
-        return pin.FirstRow is null
-            ? pin with { FirstRow = read.FirstRow, RowPitch = read.RowPitch, Badge = pin.Badge ?? read.Badge }
-            : pin with { Badge = read.Badge };
     }
 
     private static void PlanPanel(PanelView panel, Core.Analysis.PanelSummary summary, PanelPin at, Settings settings,
@@ -174,7 +157,7 @@ public static class OverlayPlanner
     }
 
     /// <summary>
-    /// Where row <paramref name="index"/>'s note goes, where the group is drawn: its slot on the pin's grid (rows an even step apart),
+    /// Where row <paramref name="index"/>'s note goes, where the group is drawn: its slot on the group's grid (rows an even step apart),
     /// moved to the height this read found the row at, relative to the read's panel, when the read found the panel by its label
     /// column and the row stands off its slot by more than a pixel but less than half a step (more is another row). A pixel either
     /// way is the read's own jitter and keeps the slot, so the notes stay still from read to read.

@@ -164,14 +164,14 @@ public class OverlayPlannerTests
     }
 
     [Fact]
-    public void Only_one_far_tag_is_drawn_the_first_read_one_at_its_pin()
+    public void Only_one_far_tag_is_drawn_the_first_read_one_where_it_was_placed()
     {
         var pin = new PixelRect(1800, 1000, 36, 14);
         var plan = OverlayPlanner.Plan(State(pings:
         [
             Ping(TagKind.Target, "Gold", new PixelRect(1000, 400, 40, 12)),
             Ping(TagKind.Resource, "Iron", new PixelRect(2000, 400, 40, 12)),
-        ]), new Settings(), W, H, tagPin: pin);
+        ]), new Settings(), W, H, tagAt: pin);
 
         var tag = Assert.IsType<FarTagItem>(Assert.Single(plan));
         Assert.Equal(("Gold", pin), (tag.Style.Text, tag.Anchor));
@@ -393,6 +393,41 @@ public class OverlayPlannerTests
             .OfType<FarTagItem>());
 
         Assert.Equal(36, tag.TextHeight);
+    }
+
+    [Fact]
+    public void OneFarTagThroughReadingAndMove()
+    {
+        var now = new DateTime(2026, 12, 8, 2, 0, 0, DateTimeKind.Utc);
+        var stabilizer = new AnchorStabilizer(() => now);
+        var placer = new FarTagPlacer();
+        var a = new PixelRect(1800, 1000, 72, 36);
+        PingView Read(PixelRect at, int? number) => number is { } n
+            ? new(new PingResult(PingState.Match, at, n, [], n.ToString(System.Globalization.CultureInfo.InvariantCulture)), new TagView(TagKind.Resource, "Iron"))
+            : new(new PingResult(PingState.Unclear, at, null, [], null), new TagView(TagKind.Unsure, "Reading…"));
+        List<FarTagItem> Tick(PingView ping)
+        {
+            now = now.AddMilliseconds(700);
+            var state = State(pings: [ping]);
+            return OverlayPlanner.Plan(state, new Settings(), W, H, stabilizer: stabilizer, tagAt: placer.Place(FarTagPlacer.Pick(state), W, H))
+                .OfType<FarTagItem>().ToList();
+        }
+
+        Assert.Single(Tick(Read(a, 4500)));
+        Assert.Single(Tick(Read(a with { X = a.X + 1 }, null)));
+        var moved = Assert.Single(Tick(Read(a with { X = a.X + 300 }, 6200)));
+        Assert.Equal(a.X + 300, moved.Anchor.X);
+    }
+
+    [Fact]
+    public void ShipAndUnclearDrawNoTag()
+    {
+        var at = new PixelRect(1800, 1000, 72, 36);
+        var ship = new PingView(new PingResult(PingState.Ship, new PixelRect(476, 938, 291, 31), null, [], null), new TagView(TagKind.Ship, "Ship"));
+        var unclear = new PingView(new PingResult(PingState.Unclear, at, null, [], null), new TagView(TagKind.None, ""));
+
+        Assert.Empty(OverlayPlanner.Plan(State(pings: [ship]), new Settings(), W, H, tagAt: at).OfType<FarTagItem>());
+        Assert.Empty(OverlayPlanner.Plan(State(pings: [unclear]), new Settings(), W, H, tagAt: at).OfType<FarTagItem>());
     }
 }
 

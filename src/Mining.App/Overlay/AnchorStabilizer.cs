@@ -6,8 +6,7 @@ namespace Mining.App.Overlay;
 
 /// <summary>
 /// Keeps the overlay from flickering between reads. Positions are not its concern: the far-tag pop-up and the
-/// scan-panel group are pinned (<see cref="FarTagPinner"/>, <see cref="PanelPinner"/>) and never follow the
-/// game's boxes. It is drawing only: the pipeline's results (<see cref="ReadConfirmer"/>, alerts, the session
+/// scan-panel group are placed by <see cref="FarTagPlacer"/> and <see cref="PanelGeometry"/>. It is drawing only: the pipeline's results (<see cref="ReadConfirmer"/>, alerts, the session
 /// log) are decided before this and are never changed by it. Never throws. Not thread-safe.
 /// <para>
 /// The far-tag slot holds a read value steady while its number stays on screen. The reader often alternates
@@ -25,7 +24,7 @@ namespace Mining.App.Overlay;
 /// A tag that is not a remembered value ("Reading…", SHIP, SALVAGE) and the panel group get the short
 /// <see cref="PresenceGrace"/> instead: missed for a read, they are drawn again exactly as they were for up to
 /// that long, and the next read replaces them. Everything is forgotten on <see cref="Reset"/> (the overlay
-/// inactive or hidden, edit mode toggled) and on a new frame size.
+/// inactive or hidden) and on a new frame size.
 /// </para>
 /// </summary>
 public sealed class AnchorStabilizer

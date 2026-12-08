@@ -148,13 +148,6 @@
 
                             <TextBlock Text="On signatures" Style="{StaticResource SubHead}" />
                             <CheckBox Content="Colour the ore tag's icon by rarity" IsChecked="{Binding ShowRarityColour}" />
-
-                            <TextBlock Text="Placement" Style="{StaticResource SubHead}" />
-                            <CheckBox Content="Keep the info attached to the game's panel as it moves" IsChecked="{Binding FollowPanelDrift}" />
-                            <DockPanel Margin="0,6,0,0">
-                                <Button Content="Reset overlay positions" Command="{Binding ResetOverlayPositionsCommand}" DockPanel.Dock="Left" />
-                                <TextBlock Text="{Binding ResetOverlayText}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0" />
-                            </DockPanel>
                         </StackPanel>
                     </Border>
                 </StackPanel>

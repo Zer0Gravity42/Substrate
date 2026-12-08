@@ -57,7 +57,7 @@ public class PanelFollowerTests
     public void Each_frame_moves_the_group_by_how_far_the_labels_moved()
     {
         var h = new Harness();
-        h.Follower.Restart(true, Reading(), Scene(0, 0), (0, 0));
+        h.Follower.Restart(Reading(), Scene(0, 0), (0, 0));
         h.Screen = Scene(6, -3);
         h.Follower.Tick();
         h.Screen = Scene(11, -7);
@@ -76,7 +76,7 @@ public class PanelFollowerTests
     {
         // 2 px of dead band made the group move a few times a second in steps of 2 to 9 px (follow-timing.txt, 2026-12-07).
         var h = new Harness();
-        h.Follower.Restart(true, Reading(), Scene(0, 0), (0, 0));
+        h.Follower.Restart(Reading(), Scene(0, 0), (0, 0));
         foreach (var (dx, dy) in new[] { (1, 0), (2, 1), (2, 2), (3, 2), (3, 4) })
         {
             h.Screen = Scene(dx, dy);
@@ -90,7 +90,7 @@ public class PanelFollowerTests
     public void The_drift_a_read_held_back_is_added()
     {
         var h = new Harness();
-        h.Follower.Restart(true, Reading(), Scene(0, 0), (1, -1));
+        h.Follower.Restart(Reading(), Scene(0, 0), (1, -1));
         Assert.Equal(1, h.Applied[0].X, 0.6);
         Assert.Equal(-1, h.Applied[0].Y, 0.6);
         h.Screen = Scene(4, 4);
@@ -100,12 +100,10 @@ public class PanelFollowerTests
     }
 
     [Fact]
-    public void Switched_off_or_a_reader_without_its_label_column_it_does_not_follow()
+    public void A_reader_without_its_label_column_does_not_follow()
     {
         var h = new Harness();
-        h.Follower.Restart(false, Reading(), Scene(0, 0), (2, 2));
-        Assert.False(h.Follower.Active);
-        h.Follower.Restart(true, Reading(anchored: false), Scene(0, 0), (2, 2));
+        h.Follower.Restart(Reading(anchored: false), Scene(0, 0), (2, 2));
         Assert.False(h.Follower.Active);
         h.Follower.Tick();
         Assert.All(h.Applied, a => Assert.Equal((0d, 0d), a));
@@ -115,7 +113,7 @@ public class PanelFollowerTests
     public void A_frame_without_the_labels_keeps_the_last_shift()
     {
         var h = new Harness();
-        h.Follower.Restart(true, Reading(), Scene(0, 0), (0, 0));
+        h.Follower.Restart(Reading(), Scene(0, 0), (0, 0));
         h.Screen = Scene(5, 5);
         h.Follower.Tick();
         h.Screen = new Frame(W, H, new byte[W * H * 4]);
@@ -131,9 +129,9 @@ public class PanelFollowerTests
         var screen = Scene(9, 9);
         var follower = new PanelFollower(r => Piece(screen, r), (x, y) => applied.Add((x, y)), a => pending = a,
             work => { work(); return Task.CompletedTask; });
-        follower.Restart(true, Reading(), Scene(0, 0), (0, 0));
+        follower.Restart(Reading(), Scene(0, 0), (0, 0));
         follower.Tick();                 // the match is done, its result waits for the UI thread
-        follower.Restart(true, Reading(), Scene(0, 0), (0, 0)); // a new read
+        follower.Restart(Reading(), Scene(0, 0), (0, 0)); // a new read
         pending!();                      // the old result arrives
         // Each restart starts the group where the labels are now (9, 9 here); the stale result adds nothing after the second one.
         Assert.Equal(2, applied.Count);
@@ -151,7 +149,7 @@ public class PanelFollowerRestartTests
         var applied = new List<(double X, double Y)>();
         var follower = new PanelFollower(r => CutOf(screen, r), (x, y) => applied.Add((x, y)), a => a(), work => { work(); return Task.CompletedTask; });
 
-        follower.Restart(true, ReadingAt(), SceneAt(0, 0), (3, 1));
+        follower.Restart(ReadingAt(), SceneAt(0, 0), (3, 1));
 
         var start = Assert.Single(applied);
         Assert.Equal(11, start.X, 0.6); // held 3 + the 8 px the labels have moved since the read's frame
@@ -205,12 +203,12 @@ public class PanelFollowerGlideTests
         var screen = SceneAt(0, 0);
         var applied = new List<(double X, double Y)>();
         var follower = new PanelFollower(r => CutOf(screen, r), (x, y) => applied.Add((x, y)), a => a(), work => { work(); return Task.CompletedTask; });
-        follower.Restart(true, ReadingAt(), SceneAt(0, 0), (0, 0));
+        follower.Restart(ReadingAt(), SceneAt(0, 0), (0, 0));
         follower.Tick();
         var before = applied.Count;
 
         screen = SceneAt(6, 0);
-        follower.Restart(true, ReadingAt(), SceneAt(0, 0), (0, 0));
+        follower.Restart(ReadingAt(), SceneAt(0, 0), (0, 0));
         Assert.Equal(0, applied[^1].X, 0.6); // the group holds its place when the read arrives
         for (var i = 0; i < 4; i++)
             follower.Tick();
@@ -228,8 +226,8 @@ public class PanelFollowerGlideTests
         var screen = SceneAt(5, 0);
         var applied = new List<(double X, double Y)>();
         var follower = new PanelFollower(r => CutOf(screen, r), (x, y) => applied.Add((x, y)), a => a(), work => { work(); return Task.CompletedTask; });
-        follower.Restart(true, ReadingAt(), SceneAt(0, 0), (0, 0));
-        follower.Restart(true, ReadingAt(5), SceneAt(5, 0), (0, 0));
+        follower.Restart(ReadingAt(), SceneAt(0, 0), (0, 0));
+        follower.Restart(ReadingAt(5), SceneAt(5, 0), (0, 0));
         Assert.Equal(5, applied[^2].X, 0.6);
         Assert.Equal(0, applied[^1].X, 0.6);
         for (var i = 0; i < 4; i++)

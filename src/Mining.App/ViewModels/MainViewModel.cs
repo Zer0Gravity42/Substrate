@@ -948,12 +948,6 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
     /// <summary>The overlay's panel group follows the game's panel as the HUD sways with the ship.</summary>
-    public bool FollowPanelDrift
-    {
-        get => _get().FollowPanelDrift;
-        set { Change(s => s.FollowPanelDrift = value); Raise(); }
-    }
-
     public bool ShowTopLine
     {
         get => _get().ShowTopLine;

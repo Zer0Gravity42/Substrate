@@ -39,7 +39,7 @@ public sealed class QualityOverrideRow : ObservableObject
 /// <summary>The Settings page's own parts: theme swatches, per-ore thresholds, the advanced and about lines.</summary>
 public sealed partial class MainViewModel
 {
-    private ICommand? _selectThemeCommand, _addQualityOverrideCommand, _removeQualityOverrideCommand, _resetOverlayCommand, _openDataFolderCommand;
+    private ICommand? _selectThemeCommand, _addQualityOverrideCommand, _removeQualityOverrideCommand, _openDataFolderCommand;
     private string? _liveFolder;
 
     // ---------------------------------------------------------------- appearance
@@ -119,21 +119,6 @@ public sealed partial class MainViewModel
             Raise();
         }
     }
-
-    /// <summary>What the last reset of the overlay positions did; empty until one.</summary>
-    public string ResetOverlayText { get; private set; } = "";
-
-    /// <summary>Forgets every moved overlay element and every pinned panel, on every monitor: the next read places them afresh.</summary>
-    public ICommand ResetOverlayPositionsCommand => _resetOverlayCommand ??= new RelayCommand(() =>
-    {
-        Change(s =>
-        {
-            s.PanelPins?.Clear();
-            s.FarTagPins?.Clear();
-        });
-        ResetOverlayText = "Overlay positions reset: the next read places them again.";
-        Raise(nameof(ResetOverlayText));
-    });
 
     // ---------------------------------------------------------------- game and about
 

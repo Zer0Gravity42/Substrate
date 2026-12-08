@@ -234,7 +234,6 @@ public class SettingsHubTests
             OverlayOpacity = 0.6,
             MinReadableHeight = 1500,
             PriceMode = Mining.Core.Pricing.PriceMode.MarketOnly,
-            FollowPanelDrift = false,
             ShowTopLine = false,
             ShowBreakPill = false,
             AutoTrainingCapture = true,
@@ -250,8 +249,6 @@ public class SettingsHubTests
         s.QualityOverrides["Gold"] = 500;
         s.MethodBaseYields["Dinyx Solventation"] = 91;
         s.StationModifierOverrides["ARC-L1"] = new(StringComparer.OrdinalIgnoreCase) { ["Gold"] = 3 };
-        s.PanelPins["m"] = new PanelPin(new Mining.Core.Reading.PixelRect(1, 2, 300, 400), new Mining.Core.Reading.PixelRect(5, 6, 100, 10), 18,
-            new Mining.Core.Reading.PixelRect(7, 8, 60, 12), 3840, 2160);
         return s;
     }
 
@@ -309,20 +306,6 @@ public class SettingsHubTests
         var store = new SettingsStore(Path.Combine(Path.GetTempPath(), "MiningAppTests-" + Guid.NewGuid().ToString("N"), "s.json"));
         store.Save(persisted); // would throw on NaN/Infinity
         Directory.Delete(Path.GetDirectoryName(store.FilePath)!, true);
-    }
-
-    [Fact]
-    public void Save_drops_unusable_panel_pins()
-    {
-        var hub = new SettingsHub(new Settings(), _ => { });
-        var good = Populated().PanelPins["m"];
-        hub.Live.PanelPins["good"] = good;
-        hub.Live.PanelPins["flat"] = good with { Bounds = new Mining.Core.Reading.PixelRect(0, 0, 0, 0) };
-        hub.Live.PanelPins["null"] = null!;
-
-        hub.Save(hub.Live);
-
-        Assert.Equal(["good"], hub.Snapshot().PanelPins.Keys);
     }
 }
 

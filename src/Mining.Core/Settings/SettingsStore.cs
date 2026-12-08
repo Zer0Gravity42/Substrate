@@ -24,7 +24,7 @@ public sealed class SettingsStore
         WriteIndented = true,
         // Readable "Ctrl+Alt+E" in the file instead of an escaped plus sign (a local file, never put in a web page).
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        Converters = { new TolerantEnumConverterFactory(), new TolerantPinsConverter<PanelPin>(), new TolerantPinsConverter<FarTagPin>() },
+        Converters = { new TolerantEnumConverterFactory() },
     };
 
     private readonly string _path;
@@ -178,22 +178,6 @@ public sealed class SettingsStore
                 overrides[name] = ClampQuality(threshold);
         }
         s.QualityOverrides = overrides;
-
-        var pins = new Dictionary<string, PanelPin>();
-        foreach (var (key, pin) in s.PanelPins ?? [])
-        {
-            if (!string.IsNullOrWhiteSpace(key) && pin is { IsUsable: true })
-                pins[key] = pin;
-        }
-        s.PanelPins = pins;
-
-        var tagPins = new Dictionary<string, FarTagPin>();
-        foreach (var (key, pin) in s.FarTagPins ?? [])
-        {
-            if (!string.IsNullOrWhiteSpace(key) && pin is { IsUsable: true })
-                tagPins[key] = pin;
-        }
-        s.FarTagPins = tagPins;
 
         s.MethodBaseYields = CaseInsensitive(s.MethodBaseYields);
         var stationOverrides = new Dictionary<string, Dictionary<string, double>>(StringComparer.OrdinalIgnoreCase);

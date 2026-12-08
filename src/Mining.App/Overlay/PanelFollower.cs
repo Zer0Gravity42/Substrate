@@ -96,18 +96,18 @@ public sealed class PanelFollower
     public int Tracked { get; private set; }
 
     /// <summary>
-    /// A new read was drawn. Follows its panel when following is on, the read found the panel by its label column and its
+    /// A new read was drawn. Follows its panel when the read found the panel by its label column and its
     /// frame is known; otherwise stops. <paramref name="held"/> is the part of the read's drift the drawing held back
-    /// (<see cref="PanelPinner.Unapplied"/>); the group starts at that shift.
+    /// (<see cref="PanelGeometry.Unapplied"/>); the group starts at that shift.
     /// </summary>
-    public void Restart(bool follow, PanelReading? reading, Frame? frame, (int X, int Y) held)
+    public void Restart(PanelReading? reading, Frame? frame, (int X, int Y) held)
     {
         _generation++;
         _last = null;
         _held = held;
         var (wasX, wasY, wasFollowing) = (_shownX, _shownY, _tracker is not null);
         var (prevRead, prevHeld) = (_readAt, _heldAt);
-        _tracker = follow && reading is { Anchored: true } r && frame is not null ? PanelTracker.From(frame, r.Bounds) : null;
+        _tracker = reading is { Anchored: true } r && frame is not null ? PanelTracker.From(frame, r.Bounds) : null;
         (_shownX, _shownY) = (_tracker is null ? 0 : held.X, _tracker is null ? 0 : held.Y);
         if (reading is not null)
             (_readAt, _heldAt) = ((reading.Bounds.X, reading.Bounds.Y), held);

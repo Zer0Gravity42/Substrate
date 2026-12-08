@@ -120,9 +120,9 @@ public sealed class PanelGeometry
             _row = Rel(row);
         if (measured.FirstRow is not null && measured.RowPitch > 0)
         {
-            var better = _pitch <= 0 || (_pitchGuessed && !measured.PitchGuessed);
-            var moved = Math.Abs(measured.RowPitch - _pitch) >= DriftDeadband && (!measured.PitchGuessed || _pitchGuessed);
-            if (better || moved)
+            // The first pitch is kept: a later read's rows off the grid are drawn where they were read, never moving the grid.
+            // Only a measured pitch replaces a guessed one.
+            if (_pitch <= 0 || (_pitchGuessed && !measured.PitchGuessed))
                 (_pitch, _pitchGuessed) = (measured.RowPitch, measured.PitchGuessed);
         }
         if (measured.Badge is { } badge && Moved(_badge, Rel(badge)))

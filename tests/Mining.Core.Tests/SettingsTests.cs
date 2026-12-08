@@ -463,120 +463,10 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(7, store.Load().Version);
     }
 
-    // ---- Panel pins ----
+    // ---- PanelPin ----
 
     private static readonly PanelPin Pin = new(new PixelRect(2380, 900, 400, 300), new PixelRect(2400, 1100, 182, 10), 20,
         new PixelRect(2400, 1000, 80, 14), 3840, 2160);
-
-    [Fact]
-    public void SaveThenLoad_RoundTripsPanelPinsPerMonitor()
-    {
-        var store = new SettingsStore(_path);
-        var s = new Settings();
-        s.PanelPins[@"\\.\DISPLAY1|3840x2160"] = Pin;
-        s.PanelPins[@"\\.\DISPLAY2|2560x1440"] = Pin with { Badge = null, FrameWidth = 2560, FrameHeight = 1440, PitchGuessed = true };
-        store.Save(s);
-
-        var loaded = store.Load();
-
-        Assert.Equal(2, loaded.PanelPins.Count);
-        Assert.Equal(Pin, loaded.PanelPins[@"\\.\DISPLAY1|3840x2160"]);
-        Assert.Null(loaded.PanelPins[@"\\.\DISPLAY2|2560x1440"].Badge);
-        Assert.True(loaded.PanelPins[@"\\.\DISPLAY2|2560x1440"].PitchGuessed);
-        Assert.False(loaded.PanelPins[@"\\.\DISPLAY1|3840x2160"].PitchGuessed);
-        Assert.Contains("\"panelPins\"", File.ReadAllText(_path));
-    }
-
-    [Fact]
-    public void Load_WithoutPanelPins_HasNone()
-    {
-        File.WriteAllText(_path, "{ \"qualityThreshold\": 700 }");
-
-        var loaded = new SettingsStore(_path).Load();
-
-        Assert.Empty(loaded.PanelPins);
-        Assert.Equal(700, loaded.QualityThreshold);
-    }
-
-    [Theory]
-    [InlineData("\"panelPins\": 5")]
-    [InlineData("\"panelPins\": null")]
-    [InlineData("\"panelPins\": { \"A\": \"garbage\" }")]
-    [InlineData("\"panelPins\": { \"A\": { \"bounds\": \"x\", \"firstRow\": [1, 2] } }")]
-    [InlineData("\"panelPins\": { \"A\": { \"bounds\": { \"x\": 1, \"y\": 1, \"width\": 0, \"height\": 5 }, \"firstRow\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"rowPitch\": 7, \"frameWidth\": 100, \"frameHeight\": 100 } }")]
-    [InlineData("\"panelPins\": { \"A\": { \"bounds\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"rowPitch\": 7, \"frameWidth\": 100, \"frameHeight\": 100 } }")]
-    [InlineData("\"panelPins\": { \"A\": { \"bounds\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"firstRow\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"rowPitch\": 0, \"frameWidth\": 100, \"frameHeight\": 100 } }")]
-    [InlineData("\"panelPins\": { \"A\": { \"bounds\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"firstRow\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"rowPitch\": 7, \"frameWidth\": 0, \"frameHeight\": 100 } }")]
-    public void Load_CorruptPanelPin_IsDroppedAndTheRestOfTheFileKept(string pins)
-    {
-        File.WriteAllText(_path, "{ \"qualityThreshold\": 700, " + pins + ", \"layouts\": { \"M|farTag\": { \"scale\": 1.5 } } }");
-
-        var store = new SettingsStore(_path);
-        var loaded = store.Load();
-
-        Assert.Null(store.LoadProblem);
-        Assert.Empty(loaded.PanelPins);
-        Assert.Equal(700, loaded.QualityThreshold);
-    }
-
-    [Fact]
-    public void Load_KeepsGoodPanelPinsBesideACorruptOne()
-    {
-        var store = new SettingsStore(_path);
-        var s = new Settings();
-        s.PanelPins["GOOD"] = Pin;
-        store.Save(s);
-        var text = File.ReadAllText(_path).Replace("\"panelPins\": {", "\"panelPins\": { \"BAD\": [1, 2, 3],");
-        File.WriteAllText(_path, text);
-
-        var loaded = store.Load();
-
-        Assert.Equal(Pin, Assert.Single(loaded.PanelPins).Value);
-    }
-
-    [Fact]
-    public void SaveThenLoad_RoundTripsFarTagPinsPerMonitor()
-    {
-        var store = new SettingsStore(_path);
-        var s = new Settings();
-        s.FarTagPins[@"\\.\DISPLAY1|3840x2160"] = new FarTagPin(new PixelRect(1800, 1000, 36, 14), 3840, 2160);
-        s.FarTagPins[@"\\.\DISPLAY2|2560x1440"] = new FarTagPin(new PixelRect(1200, 660, 24, 9), 2560, 1440);
-        store.Save(s);
-
-        var loaded = store.Load();
-
-        Assert.Equal(s.FarTagPins, loaded.FarTagPins);
-        Assert.Contains("\"farTagPins\"", File.ReadAllText(_path));
-    }
-
-    [Theory]
-    [InlineData("\"farTagPins\": \"x\"")]
-    [InlineData("\"farTagPins\": { \"A\": 7, \"B\": { \"anchor\": [1] } }")]
-    [InlineData("\"farTagPins\": { \"A\": { \"anchor\": { \"x\": 1, \"y\": 1, \"width\": 0, \"height\": 5 }, \"frameWidth\": 100, \"frameHeight\": 100 } }")]
-    [InlineData("\"farTagPins\": { \"A\": { \"anchor\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"frameWidth\": 100 } }")]
-    [InlineData("\"farTagPins\": { \"A\": { \"frameWidth\": 100, \"frameHeight\": 100 } }")]
-    public void Load_CorruptFarTagPin_IsDroppedAndTheRestOfTheFileKept(string pins)
-    {
-        File.WriteAllText(_path, "{ \"qualityThreshold\": 700, " + pins + ", \"panelPins\": { \"P\": "
-            + System.Text.Json.JsonSerializer.Serialize(Pin, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase })
-            + " } }");
-
-        var store = new SettingsStore(_path);
-        var loaded = store.Load();
-
-        Assert.Null(store.LoadProblem);
-        Assert.Empty(loaded.FarTagPins);
-        Assert.Equal(700, loaded.QualityThreshold);
-        Assert.Equal(Pin, Assert.Single(loaded.PanelPins).Value);
-    }
-
-    [Fact]
-    public void FarTagPin_IsUsable_NeedsARealRectAndAFrame()
-    {
-        Assert.True(new FarTagPin(new PixelRect(1, 2, 3, 4), 10, 10).IsUsable);
-        Assert.False(new FarTagPin(new PixelRect(1, 2, 0, 4), 10, 10).IsUsable);
-        Assert.False(new FarTagPin(new PixelRect(1, 2, 3, 4), 10, 0).IsUsable);
-    }
 
     [Fact]
     public void PanelPin_IsUsable_NeedsRealRectsAPitchAndAFrame()
@@ -604,5 +494,41 @@ public sealed class SettingsTests : IDisposable
         var old = new SettingsStore(_path).Load();
         Assert.Equal(Mining.Core.Loadout.BreakMode.Solo, old.BreakMode);
         Assert.True(old.CountActiveModules);
+    }
+
+    // ---- placement keys from 1.1 ----
+
+    private const string OldPlacement =
+        "\"layouts\": { \"DISPLAY1|farTag\": { \"scale\": 1.5 } }, "
+        + "\"panelPins\": { \"A\": { \"bounds\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"firstRow\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"rowPitch\": 7, \"frameWidth\": 100, \"frameHeight\": 100 } }, "
+        + "\"farTagPins\": { \"A\": { \"anchor\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"frameWidth\": 100, \"frameHeight\": 100 } }, "
+        + "\"followPanelDrift\": false, \"editModeHotkey\": \"Alt+Shift+E\"";
+
+    [Fact]
+    public void OldPlacementKeysAreDroppedOnSave()
+    {
+        File.WriteAllText(_path, "{ \"qualityThreshold\": 700, " + OldPlacement + " }");
+        var store = new SettingsStore(_path);
+
+        var loaded = store.Load();
+        Assert.Null(store.LoadProblem);
+        Assert.Equal(700, loaded.QualityThreshold);
+
+        store.Save(loaded);
+        var text = File.ReadAllText(_path);
+        foreach (var key in new[] { "layouts", "panelPins", "farTagPins", "followPanelDrift", "editModeHotkey" })
+            Assert.DoesNotContain($"\"{key}\"", text);
+    }
+
+    [Fact]
+    public void OldPlacementKeysWithJunkStillLoad()
+    {
+        File.WriteAllText(_path, "{ \"qualityThreshold\": 700, \"panelPins\": \"oops\", \"layouts\": [1, 2], \"farTagPins\": 5 }");
+        var store = new SettingsStore(_path);
+
+        var loaded = store.Load();
+
+        Assert.Null(store.LoadProblem);
+        Assert.Equal(700, loaded.QualityThreshold);
     }
 }
