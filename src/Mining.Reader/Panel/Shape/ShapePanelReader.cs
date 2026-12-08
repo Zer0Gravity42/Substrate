@@ -96,12 +96,32 @@ public sealed class ShapePanelReader : IPanelReader
 
     private LabelColumn? _last;
     private int _pass;
+    private LabelColumn? _spot;
+    private TimeSpan? _lastSearch;
+    private int _glanceQuiet;
 
-    /// <summary>Forget the last column (the next look searches afresh): for frames that do not follow one another.</summary>
+    /// <summary>
+    /// With no panel on the last look, how long a full search rests before the next (the reference waits a second and a
+    /// half: a search with nothing on screen costs far more than the glance between). Null (the default, and the harness)
+    /// searches on every look.
+    /// </summary>
+    public TimeSpan? SearchRest { get; init; }
+
+    /// <summary>The time now, for <see cref="SearchRest"/> (a monotonic clock by default).</summary>
+    public Func<TimeSpan> Clock { get; init; } = () => TimeSpan.FromTicks(System.Diagnostics.Stopwatch.GetTimestamp() * TimeSpan.TicksPerSecond / System.Diagnostics.Stopwatch.Frequency);
+
+    /// <summary>A glance under the column's full bar by up to this still calls the full look at once (the reference's try at the spot).</summary>
+    public const double GlanceUnder = 0.20;
+
+    /// <summary>Forget the last column and the spot (the next look searches afresh): for frames that do not follow one another.</summary>
     public void Forget()
     {
         _last = null;
         _pass = 0;
+        _spot = null;
+        _lastSearch = null;
+        _glanceQuiet = 0;
+        _list = null;
     }
 
     public PanelReading? Read(Frame f)
@@ -109,6 +129,11 @@ public sealed class ShapePanelReader : IPanelReader
         ArgumentNullException.ThrowIfNull(f);
         var reading = ReadLook(f);
         _last = reading is null ? null : LastStages.Columns.FirstOrDefault();
+        if (_last is not null)
+        {
+            _spot = _last;
+            _glanceQuiet = 0;
+        }
         return reading;
     }
 
@@ -117,14 +142,46 @@ public sealed class ShapePanelReader : IPanelReader
         var trace = new PanelStageTrace();
         LastStages = trace;
 
+        // The reference's look schedule: with no panel on the last look and a full search less than SearchRest ago, only the
+        // place the last panel stood is looked at, for its column at its size (a few milliseconds). When the column is
+        // there the full look comes now, about that place; when that reads nothing the glance rests for three looks, so
+        // cockpit furniture that looks like a column there costs no more than the plain wait.
+        var now = Clock();
+        var resting = _last is null && SearchRest is { } rest && _lastSearch is { } searched && now - searched < rest;
+        if (resting)
+        {
+            if (_glanceQuiet > 0 || _spot is not { } spot)
+            {
+                if (_glanceQuiet > 0) _glanceQuiet--;
+                trace.Reject = "resting between searches";
+                return null;
+            }
+            LabelColumn? seen;
+            using (StageClock.Time("glance at the spot"))
+                seen = _finder.Glance(f, spot, _layouts.ByLetter[spot.Letter].Bar - GlanceUnder);
+            if (seen is null)
+            {
+                trace.Reject = "resting between searches (nothing at the last panel's place)";
+                return null;
+            }
+            _glanceQuiet = 3;
+            _last = spot; // the full look below starts about the spot
+        }
+        _lastSearch = now;
+
         // Stage 9: the label column names the seat. A glance at the last column first; else the look's window (about the
         // last column, the whole frame every twelfth pass, else the HUD band), and the band when the window held none.
         _pass++;
         bool Clears(IReadOnlyList<LabelColumn> cs) => cs.Count > 0 && cs[0].Score >= _layouts.ByLetter[cs[0].Letter].Bar - _layouts.Trial;
         var preferred = _preferredSeats?.Invoke();
-        if (_last is { } last && _finder.Glance(f, last) is { } glanced) trace.Columns = [glanced];
+        LabelColumn? glanced = null;
+        if (_last is { } last)
+            using (StageClock.Time("glance"))
+                glanced = _finder.Glance(f, last);
+        if (glanced is not null) trace.Columns = [glanced];
         else
         {
+            using var searchClock = StageClock.Time("column search");
             var window = LabelColumnFinder.WindowFor(f.Width, f.Height, _last, _pass);
             trace.Columns = _finder.Search(f, preferred, window);
             if (!Clears(trace.Columns) && window != LabelColumnFinder.HudBand(f.Width, f.Height) && window != (0, 0, f.Width, f.Height))
@@ -154,6 +211,7 @@ public sealed class ShapePanelReader : IPanelReader
             var (pw, ph) = ((int)Math.Round(300 * s0), (int)Math.Round(180 * s0));
             var planes = new Dictionary<PanelInk, GreyPlane>();
             GreyPlane Plane(PanelInk which) => planes.TryGetValue(which, out var p) ? p : planes[which] = GreyPlane.FromFrame(f, which, ox, oy, pw, ph);
+            using var pinClock = StageClock.Time("pin");
             var pin = PinWords.Pin(column, shape, layout, _layouts.Inset, _words.GetValueOrDefault((layout.Letter, 'C')), scuWord, Plane, ox, oy);
             trace.PinNote = pin.Note;
             trace.Pinned = pin.Pinned;
@@ -174,7 +232,9 @@ public sealed class ShapePanelReader : IPanelReader
             trace.Reject = $"seat {layout.Letter} is read by the line model, and none is loaded (models\\textline)";
             return null;
         }
+        var lineClock = StageClock.Time("line rows (A)");
         var r = LineRows.Read(f, column, layout, _lineText, _vocabulary);
+        lineClock.Dispose();
         if (r is not null) trace.Fields.AddRange(r.Lines);
         if (r is null)
         {
@@ -204,7 +264,9 @@ public sealed class ShapePanelReader : IPanelReader
         var cy = Math.Max(0, (int)Math.Round(ay - 60 * s));
         var cw = Math.Min(f.Width, (int)Math.Round(ax + 280 * s)) - cx;
         var ch = Math.Min(f.Height, (int)Math.Round(ay + 330 * s)) - cy;
+        var analyseClock = StageClock.Time("analyse panel area");
         var analysis = PanelLocator.Analyse(Crop(f, cx, cy, cw, ch));
+        analyseClock.Dispose();
         var capHeight = Math.Max(4, Px(font.DigitH));
         var text = new PanelText(_text.Matcher, TemplatePanelReader.ConfidenceFloor, TemplatePanelReader.AmbiguityMargin);
 
@@ -213,9 +275,6 @@ public sealed class ShapePanelReader : IPanelReader
             new((int)Math.Round(ax + left * s), (int)Math.Round(ay + top * s),
                 Math.Max(1, (int)Math.Round((right - left) * s)), Math.Max(1, (int)Math.Round((bottom - top) * s)));
         bool OffFrame(PixelRect b) => b.X < 0 || b.Y < 0 || b.X + b.Width > f.Width || b.Y + b.Height > f.Height;
-        List<PanelLineRead> LinesOf(PixelRect b) =>
-            PanelLocator.LinesIn(analysis, new PixelRect(b.X - cx, b.Y - cy, b.Width, b.Height), capHeight)
-                .Select(text.Read).ToList();
 
         // Stage 11: the three figures at the value column, a pitch apart, sheared per row; the volume right-aligned at its
         // place. Stage 12: each read by the font's numeral shapes at its advances (ShapeRowReader). Stage 13: the
@@ -244,6 +303,7 @@ public sealed class ShapePanelReader : IPanelReader
         }
 
         PanelInk[] figureInks = [layout.Ink, PanelInk.Darkest, PanelInk.Whiteness, PanelInk.Brightest, PanelInk.Red, PanelInk.Green];
+        var figuresClock = StageClock.Time("figures (3 rows)");
         for (var r = 0; r < 3 && rowReader is not null; r++)
         {
             var (x, bottom) = layout.Figure(r);
@@ -268,6 +328,8 @@ public sealed class ShapePanelReader : IPanelReader
         // The volume: right-aligned against SCU, so tried from the longest it can be down. Started a numeral too far
         // right, 21.30 reads as a good 1.30; too far left, the first cell is empty and the reading fails. A shorter
         // reading stands only when nothing bright stands before it.
+        figuresClock.Dispose();
+        var volumeClock = StageClock.Time("volume");
         var volumeBox = default(PixelRect);
         if (layout.Volume is { } volume && rowReader is not null)
         {
@@ -297,6 +359,8 @@ public sealed class ShapePanelReader : IPanelReader
                 }
         }
 
+        volumeClock.Dispose();
+
         double? Figure(int r, FigureFormat format)
         {
             var row = rowsRead[r];
@@ -324,17 +388,35 @@ public sealed class ShapePanelReader : IPanelReader
         var instability = Figure(2, FigureFormat.TwoPlaces);
         var scu = layout.Volume is null ? null : Figure(3, FigureFormat.TwoPlaces);
 
-        // The rock list (read with the harvested panel templates).
         var list = _layouts.RockList;
         var listBox = Box(list.Left, list.Top, list.Right, list.Bottom);
-        var rowLines = OffFrame(listBox) ? [] : LinesOf(listBox);
-        var all = rowLines;
 
+        // The badge and the rock list as last read, when this look shows them unchanged (the reference's rule for the ore's
+        // line: kept small and grey, it stands while it looks the same, and every eighth look reads it afresh): the same
+        // seat and size, the same mass and volume read this look, and the part of the panel from under the instability to
+        // the list's foot within ListSameness of the last read's thumbnail. Their places move with the labels.
+        var badgeTop = layout.FirstBottom + 2 * layout.Pitch + 3;
+        float[]? listKey = null;
+        var kept = (ListMemory?)null;
+        using (StageClock.Time("rock list thumbnail"))
+        {
+            var keyBox = Box(list.Left, badgeTop, list.Right, list.Bottom);
+            if (!OffFrame(keyBox))
+                listKey = GreyPlane.FromFrame(f, PanelInk.Inverted, keyBox.X, keyBox.Y, keyBox.Width, keyBox.Height).Sized(ListKeyWidth, ListKeyHeight).Data;
+        }
+        if (_list is { } m && listKey is not null && m.Seat == layout.Letter && Math.Abs(s / m.Scale - 1) < 0.02 && m.Reused < ListReuseLooks
+            && m.Mass == mass && m.Scu == scu && MeanDifference(m.Key, listKey) < ListSameness)
+            kept = m;
+        var (dx, dy) = kept is null ? (0, 0) : ((int)Math.Round(ax - kept.X), (int)Math.Round(ay - kept.Y));
+        static PixelRect Moved(PixelRect r, int dx, int dy) => r with { X = r.X + dx, Y = r.Y + dy };
 
         // Badge, by colour, between the instability row and the composition line (the IMPOSSIBLE bar stands there).
-        var (badge, badgeBounds) = BadgeReader.Read(f, Math.Max(0, (int)Math.Round(ax - 6 * s)), Math.Min(f.Width - 1, (int)Math.Round(ax + 236 * s)),
-            (int)Math.Round(ay + (layout.FirstBottom + 2 * layout.Pitch + 3) * s), (int)Math.Round(ay + 112 * s), capHeight);
-        trace.Fields.Add(new PanelFieldTrace("badge", badgeBounds, badge.ToString(), badge.ToString(), null));
+        var badgeClock = StageClock.Time("badge");
+        var (badge, badgeBounds) = kept is not null ? (kept.Badge, Moved(kept.BadgeBounds, dx, dy))
+            : BadgeReader.Read(f, Math.Max(0, (int)Math.Round(ax - 6 * s)), Math.Min(f.Width - 1, (int)Math.Round(ax + 236 * s)),
+                (int)Math.Round(ay + badgeTop * s), (int)Math.Round(ay + 112 * s), capHeight);
+        trace.Fields.Add(new PanelFieldTrace("badge", badgeBounds, badge.ToString(), badge.ToString(), kept is null ? null : "as the last look (unchanged)"));
+        badgeClock.Dispose();
 
         var bounds = Box(-6, -32, 245, 305);
         var min = rowsRead.OfType<ShapeRow>().Where(x => x.Worst > -2).Select(x => (double)x.Worst).DefaultIfEmpty(0).Min();
@@ -358,12 +440,24 @@ public sealed class ShapePanelReader : IPanelReader
         if (!PanelValidator.MassFitsScu(massKg, totalScu))
             return Unclear($"mass {massKg:0} kg does not fit {totalScu:0.00} SCU: a misread");
 
+        if (kept is not null)
+        {
+            kept.Reused++;
+            trace.Fields.Add(new PanelFieldTrace("rock list", listBox, $"{kept.Rows.Count} rows", null, "as the last look (unchanged)"));
+            return new PanelReading(bounds, massKg, resistance, instability, badge, badgeBounds, totalScu,
+                kept.Rows.Select(r => r with { Bounds = Moved(r.Bounds, dx, dy) }).ToList(), Math.Min(min, kept.Least))
+            { Anchored = true, Seat = layout.Letter, LabelScale = s, Pinned = trace.Pinned, Figures = Looks() };
+        }
+        _list = null;
+
         var rows = new List<CompositionRow>();
+        var listLeast = double.MaxValue; // the list's weakest glyph, kept with it for the looks that reuse it
         // The rock list: each line's share (a two-place per cent) and quality (a whole number) by the numeral shapes in
         // the row's ink (orange on the MOLE), the name between them by the line reader where there is one (a
         // text-line reader reads names best), else by the template letters, snapped to the closed list of
         // names (stage 18) only when one name is clearly nearest.
         PanelInk[] rowInks = [PanelInk.RedOverBlue, PanelInk.Darkest, PanelInk.Brightest, PanelInk.Red];
+        var listClock = StageClock.Time("rock list rows (shapes, letters)");
         var parts = new List<(PixelRect Line, ShapeRow Share, ShapeRow Quality, PixelRect Name, string Letters)>();
         var bands = RowBands(f, listBox, font.DigitH * s);
         // The qualities are right-aligned, so every row ends at the same column: glare or a lit rock behind one row's right side
@@ -405,10 +499,13 @@ public sealed class ShapePanelReader : IPanelReader
             parts.Add((lineBox, share, quality, nameBox, letters));
         }
         // Names by the line model when it is loaded (the reference method), else by the other line reader (Windows OCR).
+        listClock.Dispose();
         IPanelTextSource? namer = _lineText is not null ? _lineText : _lineReader is { Available: true } ? _lineReader : null;
+        var namesClock = StageClock.Time("rock list names (line model)");
         var spoken = namer is not null && parts.Count > 0
             ? namer.Read(f, parts.Select(x => new PanelOcrItem(x.Name)).ToList())
             : [];
+        namesClock.Dispose();
         for (var i = 0; i < parts.Count; i++)
         {
             var (lineBox, share, quality, nameBox, letters) = parts[i];
@@ -428,11 +525,39 @@ public sealed class ShapePanelReader : IPanelReader
             trace.Fields.Add(new PanelFieldTrace($"row {n}", lineBox,
                 $"{share.Text} [{share.Trace}] | {(ocr is null ? "" : $"line reader '{ocr}', ")}letters '{letters}' | {quality.Text} [{quality.Trace}]", value, why));
             min = Math.Min(min, Math.Min(share.Worst, quality.Worst));
+            listLeast = Math.Min(listLeast, Math.Min(share.Worst, quality.Worst));
             if (why is not null) return Unclear($"row {n}: {why}");
             rows.Add(new CompositionRow(share.Value(FigureFormat.PercentTwoPlaces)!.Value, name!, (int)quality.Value(FigureFormat.Whole)!.Value, lineBox));
         }
         if (rows.Count == 0) return Unclear("no composition rows");
+        if (listKey is not null) _list = new ListMemory(layout.Letter, s, ax, ay, massKg, totalScu, listKey, badge, badgeBounds, rows, listLeast);
         return new PanelReading(bounds, massKg, resistance, instability, badge, badgeBounds, totalScu, rows, min) { Anchored = true, Seat = layout.Letter, LabelScale = s, Pinned = trace.Pinned, Figures = Looks() };
+    }
+
+    /// <summary>The badge and rock list as last read in full, with what they were read beside (see the reuse in ReadAt).</summary>
+    private sealed record ListMemory(char Seat, double Scale, double X, double Y, double Mass, double Scu, float[] Key, Badge Badge,
+        PixelRect BadgeBounds, IReadOnlyList<CompositionRow> Rows, double Least)
+    {
+        public int Reused { get; set; }
+    }
+
+    private ListMemory? _list;
+
+    /// <summary>The thumbnail the badge and list are compared by (about two units a pixel).</summary>
+    public const int ListKeyWidth = 128, ListKeyHeight = 112;
+
+    /// <summary>Unchanged: the thumbnails differ by less than this a pixel on average (0 to 255 grey; the reference's bar for its ore line).</summary>
+    public const double ListSameness = 6.0;
+
+    /// <summary>After this many looks in a row taken as unchanged, the list is read afresh.</summary>
+    public const int ListReuseLooks = 8;
+
+    private static double MeanDifference(float[] a, float[] b)
+    {
+        if (a.Length != b.Length || a.Length == 0) return double.MaxValue;
+        double sum = 0;
+        for (var i = 0; i < a.Length; i++) sum += Math.Abs(a[i] - b[i]);
+        return sum / a.Length;
     }
 
     /// <summary>A font record by its name in panel-layouts.json.</summary>

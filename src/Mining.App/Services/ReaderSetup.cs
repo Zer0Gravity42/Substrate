@@ -238,7 +238,12 @@ public sealed class ReaderSetup : IDisposable
                     lineReader: ocr is { Available: true } ? new OcrPanelText(ocr) : null,
                     words: Mining.Reader.Panel.Shape.LabelColumnShape.LoadWords(Path.Combine(models, "panel-columns")),
                     preferredSeats: preferred,
-                    lineText: lineModel is null ? null : new Mining.Reader.Panel.LineModelPanelText(lineModel));
+                    lineText: lineModel is null ? null : new Mining.Reader.Panel.LineModelPanelText(lineModel))
+                {
+                    // With no panel on screen a full search every second and a half, glances at the last panel's place
+                    // between (the reference's schedule): the pings are read on every tick meanwhile.
+                    SearchRest = TimeSpan.FromSeconds(1.5),
+                };
                 panel = new ScaleAwarePanelReader(shape, uiHeight);
                 status.Add($"Panel reader: label-column shapes for seats {shape.Seats}, numerals {string.Join(", ", numerals.Keys)}; names by "
                     + (lineModel is not null ? "the line model" : ocr is { Available: true } ? "text recognition" : "template letters (no line model or text recognition: turret names will not read)"));

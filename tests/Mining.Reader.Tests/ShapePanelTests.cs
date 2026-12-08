@@ -270,6 +270,29 @@ public class LivePanelTrackerTests
     }
 
     [LivePanelFact]
+    public void With_no_panel_the_search_rests_and_a_glance_at_the_last_place_brings_the_full_look_back()
+    {
+        var models = LivePanelFactAttribute.Models!;
+        var now = TimeSpan.Zero;
+        var reader = new ShapePanelReader(TemplateSet.Load(Path.Combine(models, "panel")), LabelColumnShape.LoadFolder(Path.Combine(models, "panel-columns")),
+            NumeralShapes.LoadFolder(Path.Combine(models, "panel-numerals")), words: LabelColumnShape.LoadWords(Path.Combine(models, "panel-columns")))
+        { SearchRest = TimeSpan.FromSeconds(1.5), Clock = () => now };
+        var panel = FrameLoader.FromPng(LivePanelFactAttribute.Pilot);
+        var blank = new Mining.Core.Pipeline.Frame(panel.Width, panel.Height, new byte[panel.Bgra.Length]);
+
+        Assert.NotNull(reader.Read(panel));
+        now += TimeSpan.FromSeconds(0.2);
+        Assert.Null(reader.Read(blank)); // the panel went: one full look finds nothing
+        Assert.False(reader.LastStages.Reject?.StartsWith("resting", StringComparison.Ordinal) ?? false);
+        now += TimeSpan.FromSeconds(0.2);
+        Assert.Null(reader.Read(blank));
+        Assert.StartsWith("resting", reader.LastStages.Reject);
+        now += TimeSpan.FromSeconds(0.2);
+        Assert.NotNull(reader.Read(panel)); // back where it stood: the glance calls the full look within the rest
+        Assert.Equal('Q', reader.Read(panel)!.Seat);
+    }
+
+    [LivePanelFact]
     public void Both_seats_panels_are_followed_frame_to_frame_in_a_few_milliseconds()
     {
         var models = LivePanelFactAttribute.Models!;
