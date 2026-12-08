@@ -16,20 +16,12 @@ public class UploadServicesTests : IDisposable
     }
 
     [Fact]
-    public void The_invite_code_round_trips_through_protection_and_is_not_stored_as_plain_text()
+    public void The_install_token_is_stable_hex_and_holds_no_readable_names()
     {
-        var protectedText = InviteCodeVault.Protect("  abc-123  ");
-        Assert.NotNull(protectedText);
-        Assert.DoesNotContain("abc-123", protectedText);
-        Assert.Equal("abc-123", InviteCodeVault.Unprotect(protectedText));
-    }
-
-    [Fact]
-    public void A_blank_or_unreadable_code_is_none()
-    {
-        Assert.Null(InviteCodeVault.Protect("   "));
-        Assert.Null(InviteCodeVault.Unprotect(null));
-        Assert.Null(InviteCodeVault.Unprotect("not protected data"));
+        var token = UploadService.InstallToken();
+        Assert.Equal(token, UploadService.InstallToken());
+        Assert.Matches("^[0-9a-f]{32}$", token);
+        Assert.DoesNotContain(Environment.MachineName.ToLowerInvariant(), token);
     }
 
     [Fact]

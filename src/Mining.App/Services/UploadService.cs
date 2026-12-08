@@ -1,4 +1,6 @@
 using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
 using Mining.Core.Config;
 using Mining.Core.Training;
 
@@ -13,10 +15,20 @@ namespace Mining.App.Services;
 /// </summary>
 public sealed class UploadService : IDisposable
 {
-    /// <summary>The upload Worker. Its address is public; the invite code is what identifies a tester.</summary>
+    /// <summary>The upload Worker. Its address is public; <see cref="InstallToken"/> tells installs apart.</summary>
     public static readonly Uri Worker = new("https://substrate-upload.lukewwhited.workers.dev/");
 
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// An anonymous id for this install, sent in place of an invite code: a hash of the PC and Windows user names, so
+    /// nothing readable leaves the PC and nothing has to be saved. The same install always gets the same token.
+    /// </summary>
+    public static string InstallToken()
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes("substrate-install|" + Environment.MachineName + "|" + Environment.UserName));
+        return Convert.ToHexString(bytes)[..32].ToLowerInvariant();
+    }
 
     private static readonly TimeSpan FirstBackoff = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan MaxBackoff = TimeSpan.FromHours(1);
@@ -101,28 +113,16 @@ public sealed class UploadService : IDisposable
     {
         var s = _settings();
         var now = DateTime.UtcNow;
-        var consented = s.SendFrames && s.SendFramesConsentVersion == UploadPolicy.ConsentVersion;
-        var hasCode = !string.IsNullOrEmpty(s.SendFramesCodeProtected);
-        var gate = UploadPolicy.Decide(s.SendFramesMode, consented, hasCode, _approved);
+        var gate = UploadPolicy.Decide(s.SendFramesMode, s.SendFrames, _approved);
         if (!gate.Send)
         {
-            if (!consented) _approved = false;
-            Status = gate.Why switch
-            {
-                "sending is off" => "Off",
-                "no invite code" => "No invite code yet",
-                _ => "Waiting for your approval",
-            };
+            if (!s.SendFrames) _approved = false;
+            Status = gate.Why == "sending is off" ? "Off" : "Waiting for your approval";
             return;
         }
         if (now < _retryAt) return;
 
-        var code = InviteCodeVault.Unprotect(s.SendFramesCodeProtected);
-        if (code is null)
-        {
-            Status = "The saved invite code cannot be read on this PC. Enter it again.";
-            return;
-        }
+        var code = InstallToken();
 
         var auto = AutoCaptureExport.AutoFolder(s.TrainingFolder);
         var outbox = Path.Combine(auto, "outbox");
@@ -156,7 +156,7 @@ public sealed class UploadService : IDisposable
             {
                 case UploadOutcome.Refused:
                     _approved = false;
-                    Status = "The invite code was not accepted. Check it in Settings.";
+                    Status = "The server did not accept this install. Your frames stay here.";
                     return;
                 case UploadOutcome.Paused:
                     _approved = false;

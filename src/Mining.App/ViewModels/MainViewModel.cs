@@ -63,7 +63,6 @@ public sealed partial class MainViewModel : ObservableObject
         ExportLogCommand = new RelayCommand(ExportLog);
         OpenAutoFolderCommand = new RelayCommand(OpenAutoFolder);
         MakeAutoZipCommand = new RelayCommand(MakeAutoZip);
-        SaveUploadCodeCommand = new RelayCommand(SaveUploadCodeFromDraft);
         SendUploadNowCommand = new RelayCommand(() => SendUploadNow?.Invoke());
         TestTargetSoundCommand = new RelayCommand(() => TestSound(new Alert(AlertKind.TargetFound, "Test: target found", null)));
         TestQualitySoundCommand = new RelayCommand(() => TestSound(new Alert(AlertKind.QualityHit, "Test: quality hit", "Iron, 874")));

@@ -234,14 +234,13 @@ public class UploadRunnerTests : IDisposable
     }
 
     [Theory]
-    [InlineData(UploadMode.AskFirst, true, true, false, "waiting for your approval")]
-    [InlineData(UploadMode.AskFirst, true, true, true, "")]
-    [InlineData(UploadMode.SendByItself, true, true, false, "")]
-    [InlineData(UploadMode.SendByItself, false, true, false, "sending is off")]
-    [InlineData(UploadMode.SendByItself, true, false, false, "no invite code")]
-    public void The_gate_says_when_a_send_may_go_ahead(UploadMode mode, bool consented, bool hasCode, bool approved, string why)
+    [InlineData(UploadMode.AskFirst, true, false, "waiting for your approval")]
+    [InlineData(UploadMode.AskFirst, true, true, "")]
+    [InlineData(UploadMode.SendByItself, true, false, "")]
+    [InlineData(UploadMode.SendByItself, false, false, "sending is off")]
+    public void The_gate_says_when_a_send_may_go_ahead(UploadMode mode, bool enabled, bool approved, string why)
     {
-        var gate = UploadPolicy.Decide(mode, consented, hasCode, approved);
+        var gate = UploadPolicy.Decide(mode, enabled, approved);
         Assert.Equal(why == "", gate.Send);
         Assert.Equal(why, gate.Why);
     }

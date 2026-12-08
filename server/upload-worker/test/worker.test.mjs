@@ -138,6 +138,33 @@ test("the status tells a tester whether their code works", async () => {
   assert.deepEqual(await bad.json(), { open: true, code: "unknown" });
 });
 
+test("with open uploads an anonymous install token is stored under anon- and a bad token is not", async () => {
+  const f = fakeEnv({ tester: null });
+  f.env.OPEN_UPLOADS = "1";
+  const token = "0123456789abcdef0123456789abcdef";
+  const res = await handle(put("v1/frames/s1/argo-fov86-0001.png", PNG, { code: token }), f.env, DAY);
+  assert.equal(res.status, 201);
+  const key = "anon-" + (await sha256Hex(token)).slice(0, 12) + "/2026-12-07/s1/argo-fov86-0001.png";
+  assert.ok(f.r2.has(key));
+  assert.equal((await handle(put("v1/frames/s1/argo-fov86-0002.png", PNG, { code: "short" }), f.env, DAY)).status, 401);
+  assert.equal((await handle(put("v1/frames/s1/argo-fov86-0002.png", PNG, { code: null }), f.env, DAY)).status, 401);
+});
+
+test("without open uploads an anonymous token is refused", async () => {
+  const f = fakeEnv({ tester: null });
+  const res = await handle(put("v1/frames/s1/argo-fov86-0001.png", PNG, { code: "0123456789abcdef0123456789abcdef" }), f.env, DAY);
+  assert.equal(res.status, 401);
+  assert.equal(f.r2.size, 0);
+});
+
+test("an install switched off in the code list stays off even when uploads are open", async () => {
+  const token = "0123456789abcdef0123456789abcdef";
+  const f = fakeEnv({ tester: null });
+  f.env.OPEN_UPLOADS = "1";
+  f.kv.set("code:" + await sha256Hex(token), JSON.stringify({ tester: "anon-x", enabled: false }));
+  assert.equal((await handle(put("v1/frames/s1/argo-fov86-0001.png", PNG, { code: token }), f.env, DAY)).status, 403);
+});
+
 test("a tester's daily file cap answers 429", async () => {
   const f = fakeEnv({ tester: { tester: "luke", enabled: true, dailyFiles: 2 } }); await f.addCode();
   for (const n of ["0001", "0002"])

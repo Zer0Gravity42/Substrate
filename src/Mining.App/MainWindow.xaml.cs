@@ -53,15 +53,6 @@ public partial class MainWindow : Window
         };
         viewModel.ChooseExportPath = ChooseExportPath;
         viewModel.RevealRequested = Reveal;
-        // Frame sending is on by default; ask once, before anything is sent.
-        ContentRendered += (_, _) =>
-        {
-            if (_askedConsent || !viewModel.NeedsUploadConsent) return;
-            _askedConsent = true;
-            var dialog = new Mining.App.Views.SendFramesConsent { Owner = this };
-            if (dialog.ShowDialog() == true) viewModel.AcceptUploadConsent();
-            else viewModel.DeclineUploadConsent();
-        };
         // Enter commits a text field (they save on losing focus).
         AddHandler(KeyDownEvent, new KeyEventHandler(OnKeyDown), handledEventsToo: true);
     }
@@ -70,7 +61,6 @@ public partial class MainWindow : Window
     public Mining.App.Shell.ShellViewModel Shell { get; }
 
     private readonly System.Windows.Threading.DispatcherTimer _orderTimer;
-    private bool _askedConsent;
 
     private void OnRailClick(object sender, RoutedEventArgs e)
     {

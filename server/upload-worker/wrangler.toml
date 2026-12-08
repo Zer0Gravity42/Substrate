@@ -4,6 +4,7 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 
 [vars]
+OPEN_UPLOADS = "1"                # "1": the app needs no invite code (an anonymous per-install token is enough)
 PAUSED = "0"                      # "1" stops every upload and every stats summary; flip with: npx wrangler deploy --var PAUSED:1
 MAX_FILE_BYTES = "20000000"       # 20 MB per PNG
 GLOBAL_DAILY_BYTES = "10000000000" # 10 GB a day across all testers

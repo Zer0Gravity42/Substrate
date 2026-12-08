@@ -506,23 +506,16 @@ public class TrainingCaptureSaverTests
     }
 
     [Fact]
-    public void Training_is_opt_out_but_sending_still_waits_for_consent()
+    public void Training_is_opt_out_with_no_consent_step()
     {
         var settings = new Settings();
         var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
         Assert.True(vm.AutoTrainingCapture);
-        Assert.True(settings.SendFrames);
-        Assert.False(vm.SendFrames);          // no consent yet, so the switch reads off
-        Assert.True(vm.NeedsUploadConsent);
-        vm.AcceptUploadConsent();
         Assert.True(vm.SendFrames);
-        Assert.False(vm.NeedsUploadConsent);
-
-        var declined = new Settings();
-        var vm2 = new MainViewModel(() => declined, _ => { }, OreCatalog.Default);
-        vm2.DeclineUploadConsent();
-        Assert.False(declined.SendFrames);
-        Assert.False(vm2.NeedsUploadConsent);
+        vm.SendFrames = false;
+        Assert.False(settings.SendFrames);
+        vm.SendFrames = true;
+        Assert.True(settings.SendFrames);
     }
 
     [Fact]

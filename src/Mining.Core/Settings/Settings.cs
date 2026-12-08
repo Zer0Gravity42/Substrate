@@ -183,20 +183,13 @@ public sealed class Settings
     public bool AutoTrainingCapture { get; set; } = true;
 
     /// <summary>
-    /// The tester's switch for sending hard frames to the developer. On by default while the app is early (the tester
-    /// opts out), but nothing is sent until they have agreed to the consent text (see <see cref="Training.UploadPolicy"/>);
-    /// the app asks once at start, and declining switches this off.
+    /// "Send mining data to the developer to improve the app": the checkbox on the Scan page. On by default while the app
+    /// is early; the tester opts out there (see <see cref="Training.UploadPolicy"/>).
     /// </summary>
     public bool SendFrames { get; set; } = true;
 
-    /// <summary>The consent text version the tester agreed to; 0 for none. Sending needs the current version.</summary>
-    public int SendFramesConsentVersion { get; set; }
-
     /// <summary>Whether sent frames wait for the tester's approval, or go by themselves.</summary>
     public Training.UploadMode SendFramesMode { get; set; } = Training.UploadMode.SendByItself;
-
-    /// <summary>The invite code, protected for this Windows user (DPAPI) and base64-encoded; null when none is saved.</summary>
-    public string? SendFramesCodeProtected { get; set; }
 
     /// <summary>The player's switch for sharing anonymous mining stats. Off until they agree to the text (see <see cref="Stats.StatsPolicy"/>); separate from <see cref="SendFrames"/>.</summary>
     public bool ShareStats { get; set; }

@@ -211,7 +211,7 @@ public class UiRenderTests
             ["Overlay"] = ["Opacity", "ShowTopLine", "ShowQualityRing", "ShowBreakPill", "BreakSolo", "BreakCrew", "CountActiveModules", "ShowSellValue", "PriceModes", "PriceModeIndex", "PriceAgeText", "MarketAgeText", "ShowRarityColour", "FollowPanelDrift", "ResetOverlayPositionsCommand", "ResetOverlayText"],
             ["Alerts"] = ["QualityThreshold", "QualityOverrideRows", "AddQualityOverrideCommand", "OverridableOres", "SoundsLabel", "SoundsOn", "SpeakQuality", "SoundVolumePercent", "TestTargetSoundCommand", "TestQualitySoundCommand", "TestCanMineSoundCommand", "TestCannotMineSoundCommand", "MaxMassText"],
             ["Reader"] = ["GameFolderText", "HealthText", "HealthDetail", "WarningText", "ShowRawRead", "MinReadableHeightText"],
-            ["Training"] = ["AutoTrainingCapture", "AutoCaptureText", "OpenAutoFolderCommand", "MakeAutoZipCommand", "AutoZipText", "SendFrames", "SendFramesByItself", "SendFramesAskFirst", "SaveUploadCodeCommand", "UploadCodeDraft", "UploadCodeLine", "UploadStatusText", "SendUploadNowCommand", "TrainingManufacturers", "TrainingManufacturer", "TrainingFovText", "TrainingManufacturerNote", "TrainingFolder", "TrainingNameText", "ShareStats", "ShowStatsPreviewCommand", "NewStatsIdCommand", "StatsIdLine", "ShareStatusText"],
+            ["Training"] = ["AutoTrainingCapture", "AutoCaptureText", "OpenAutoFolderCommand", "MakeAutoZipCommand", "AutoZipText", "SendFramesByItself", "SendFramesAskFirst", "UploadStatusText", "SendUploadNowCommand", "TrainingManufacturers", "TrainingManufacturer", "TrainingFovText", "TrainingManufacturerNote", "TrainingFolder", "TrainingNameText", "ShareStats", "ShowStatsPreviewCommand", "NewStatsIdCommand", "StatsIdLine", "ShareStatusText"],
         };
         Ui.Value.Invoke(() =>
         {
@@ -220,11 +220,20 @@ public class UiRenderTests
             var tabs = (TabControl)page.FindName("SettingsTabs");
             foreach (var tab in tabs.Items.Cast<TabItem>())
                 Assert.Subset(BindingPaths(tab).ToHashSet(), want[(string)tab.Header].ToHashSet());
+        });
+    }
 
-            // Content on a tab that is not selected still sees the view model (the consent hook needs it).
-            var send = Logical<CheckBox>(tabs.Items.Cast<TabItem>().Last())
+    [Fact]
+    public void The_scan_page_has_the_send_mining_data_checkbox_on_by_default()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var vm = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default);
+            var page = new ScanPage { DataContext = vm };
+            var send = Logical<CheckBox>(page)
                 .Single(c => BindingOperations.GetBinding(c, ToggleButton.IsCheckedProperty)?.Path.Path == "SendFrames");
-            Assert.Same(vm, send.DataContext);
+            Assert.Contains("improve the app", (string)send.Content);
+            Assert.True(vm.SendFrames);
         });
     }
 
