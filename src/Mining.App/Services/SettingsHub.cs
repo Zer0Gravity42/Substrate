@@ -51,7 +51,6 @@ public static class SettingsCopy
             CheckForUpdates = s.CheckForUpdates,
             IncludePrereleases = s.IncludePrereleases,
             MinReadableHeight = s.MinReadableHeight,
-            Layouts = new Dictionary<string, ElementLayout>(s.Layouts ?? []), // ElementLayout is an immutable record
             PanelPins = new Dictionary<string, PanelPin>(s.PanelPins ?? []), // so is PanelPin
             FarTagPins = new Dictionary<string, FarTagPin>(s.FarTagPins ?? []), // and FarTagPin
             ThatWasWrongHotkey = s.ThatWasWrongHotkey,
@@ -92,14 +91,6 @@ public static class SettingsValidation
         DropNonFinite(s.MethodBaseYields);
         foreach (var ores in s.StationModifierOverrides?.Values ?? Enumerable.Empty<Dictionary<string, double>>())
             DropNonFinite(ores);
-        foreach (var key in s.Layouts?.Keys.ToList() ?? [])
-        {
-            var layout = s.Layouts![key];
-            if (layout is null)
-                s.Layouts.Remove(key);
-            else if (!double.IsFinite(layout.Scale))
-                s.Layouts[key] = layout with { Scale = 1.0 };
-        }
         s.PanelPins ??= new Dictionary<string, PanelPin>();
         foreach (var key in s.PanelPins.Where(p => p.Value is not { IsUsable: true }).Select(p => p.Key).ToList())
             s.PanelPins.Remove(key);

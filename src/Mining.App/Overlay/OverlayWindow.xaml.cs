@@ -160,7 +160,7 @@ public partial class OverlayWindow : Window
         var offset = (game.ScreenRect.X - monitor.X, game.ScreenRect.Y - monitor.Y);
         var pin = _pins.Update(state, settings, key, info.FrameWidth, info.FrameHeight);
         var tagPin = _tagPins.Update(state, settings, key, info.FrameWidth, info.FrameHeight);
-        Render(OverlayPlanner.Plan(state, settings, info.FrameWidth, info.FrameHeight, info.Hud, _anchors, pin, tagPin), settings, key, offset,
+        Render(OverlayPlanner.Plan(state, settings, info.FrameWidth, info.FrameHeight, info.Hud, _anchors, pin, tagPin), settings, offset,
             game.DpiScale, info.UiScale);
         if (_follower is { } follower)
         {
@@ -252,7 +252,7 @@ public partial class OverlayWindow : Window
         var pin = _pins.Update(state, settings, key, info.FrameWidth, info.FrameHeight);
         var tagPin = _tagPins.Update(state, settings, key, info.FrameWidth, info.FrameHeight);
         var items = OverlayPlanner.Plan(state, settings, info.FrameWidth, info.FrameHeight, info.Hud, _anchors, pin, tagPin);
-        Render(items, settings, key, (0, 0), 1.0, info.UiScale);
+        Render(items, settings, (0, 0), 1.0, info.UiScale);
         Title = $"Mining Overlay (overlay debug): {state.Status}, {items.Count} items, frame {info.FrameWidth}x{info.FrameHeight}, UI scale {info.UiScale:0.###}";
 
         if (_shotsFolder is not null && info.Frame is { } shotFrame)
@@ -274,7 +274,7 @@ public partial class OverlayWindow : Window
             QueueShot(frame, _shotOrder[key], status, itemCount);
     }
 
-    private void Render(IReadOnlyList<OverlayItem> items, Settings settings, string layoutKey, (int X, int Y) offset, double dpi, double ui)
+    private void Render(IReadOnlyList<OverlayItem> items, Settings settings, (int X, int Y) offset, double dpi, double ui)
     {
         Scene.Children.Clear();
         PanelLayer.Children.Clear();
@@ -291,9 +291,9 @@ public partial class OverlayWindow : Window
         // Row notes are stacked: each clears the one above, so notes scaled up past the row spacing do not overlap.
         var notesBottom = double.NegativeInfinity;
 
-        Rect Place(FrameworkElement view, PixelRect anchor, string element, Placement placement)
+        Rect Place(FrameworkElement view, PixelRect anchor, string element, Placement placement, double textHeight)
         {
-            var rect = Add(element == OverlayElements.FarTag ? Scene : panelLayer, view, Shift(anchor), settings.LayoutFor(layoutKey, element), placement, dpi, ui);
+            var rect = Add(element == OverlayElements.FarTag ? Scene : panelLayer, view, Shift(anchor), OverlayDefaults.Sized(element, textHeight, ui), placement, dpi, ui);
             if (element == OverlayElements.CloseNotes)
             {
                 var top = OverlayMath.ClearOfPrevious(rect.Y, notesBottom);
@@ -315,17 +315,17 @@ public partial class OverlayWindow : Window
                 case FarTagItem tag:
                     var tagView = new FarTagView();
                     tagView.Show(tag.Style, tag.Raw);
-                    Place(tagView, tag.Anchor, OverlayElements.FarTag, Placement.CenteredAbove);
+                    Place(tagView, tag.Anchor, OverlayElements.FarTag, Placement.CenteredAbove, tag.TextHeight);
                     break;
                 case NoteItem note:
                     var noteView = new CloseNotesView();
                     noteView.Show(note.Scu, note.Value, note.Inert, note.Hit);
-                    Place(noteView, note.Anchor, OverlayElements.CloseNotes, Placement.RightOfRows);
+                    Place(noteView, note.Anchor, OverlayElements.CloseNotes, Placement.RightOfRows, note.TextHeight);
                     break;
                 case TopLineItem top:
                     var topView = new TopLineView();
                     topView.Show(top.Ore, top.Scu, top.Quality, top.Hud);
-                    topLine = Place(topView, top.Anchor, OverlayElements.TopLine, Placement.BelowAnchor);
+                    topLine = Place(topView, top.Anchor, OverlayElements.TopLine, Placement.BelowAnchor, top.TextHeight);
                     break;
                 case BreakPillItem breakPill:
                     var breakView = new BreakPillView();
@@ -336,16 +336,16 @@ public partial class OverlayWindow : Window
                         // (Place adds the game's offset back, so it comes out off by nothing).
                         var d = double.IsFinite(dpi) && dpi > 0 ? dpi : 1.0;
                         Place(breakView, new PixelRect((int)Math.Round(under.X * d) - offset.X, (int)Math.Round(under.Bottom * d) - offset.Y, 1, 1),
-                            OverlayElements.BreakPill, Placement.BelowAnchor);
+                            OverlayElements.BreakPill, Placement.BelowAnchor, breakPill.TextHeight);
                     }
                     else
-                        Place(breakView, breakPill.Anchor, OverlayElements.BreakPill, Placement.BelowAnchor);
+                        Place(breakView, breakPill.Anchor, OverlayElements.BreakPill, Placement.BelowAnchor, breakPill.TextHeight);
                     break;
                 case PanelNoteItem panelNote:
                     // Beside the panel, where the row notes go when the panel reads: it shares their layout.
                     var unreadView = new PanelNoteView();
                     unreadView.Show(panelNote.Text);
-                    Place(unreadView, panelNote.Anchor, OverlayElements.CloseNotes, Placement.RightOfRows);
+                    Place(unreadView, panelNote.Anchor, OverlayElements.CloseNotes, Placement.RightOfRows, panelNote.TextHeight);
                     break;
             }
         }

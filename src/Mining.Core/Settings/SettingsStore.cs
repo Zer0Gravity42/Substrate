@@ -179,14 +179,6 @@ public sealed class SettingsStore
         }
         s.QualityOverrides = overrides;
 
-        var layouts = new Dictionary<string, ElementLayout>();
-        foreach (var (key, layout) in s.Layouts ?? [])
-        {
-            if (layout is not null)
-                layouts[key] = layout.Clamped();
-        }
-        s.Layouts = layouts;
-
         var pins = new Dictionary<string, PanelPin>();
         foreach (var (key, pin) in s.PanelPins ?? [])
         {

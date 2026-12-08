@@ -220,14 +220,8 @@ public sealed class Settings
         return QualityThreshold;
     }
 
-    /// <summary>Key: <c>$"{monitorKey}|{element}"</c>, element from <see cref="OverlayElements"/>.</summary>
-    public Dictionary<string, ElementLayout> Layouts { get; set; } = new();
-
-    public static string LayoutKey(string monitorKey, string element) => $"{monitorKey}|{element}";
-
     /// <summary>
-    /// Where the overlay's scan-panel group is pinned, keyed by monitor key (the same key as <see cref="Layouts"/>
-    /// before the "|element" part). Set once by the first validated panel read on that monitor; cleared by
+    /// Where the overlay's scan-panel group is pinned, keyed by monitor key. Set once by the first validated panel read on that monitor; cleared by
     /// edit mode's reset of a panel element. Entries that are not usable are dropped on load.
     /// </summary>
     public Dictionary<string, PanelPin> PanelPins { get; set; } = new();
@@ -238,10 +232,4 @@ public sealed class Settings
     /// dropped on load.
     /// </summary>
     public Dictionary<string, FarTagPin> FarTagPins { get; set; } = new();
-
-    /// <summary>The stored layout (clamped), or the default <see cref="ElementLayout"/> if none.</summary>
-    public ElementLayout LayoutFor(string monitorKey, string element) =>
-        Layouts.TryGetValue(LayoutKey(monitorKey, element), out var layout) && layout is not null
-            ? layout.Clamped()
-            : new ElementLayout();
 }

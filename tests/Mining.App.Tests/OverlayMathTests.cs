@@ -148,4 +148,42 @@ public class OverlayMathTests
 
         Assert.Equal(expected, OverlayMath.Place(Anchor, new ElementLayout(), 0, Natural, Placement.CenteredAbove, double.NaN));
     }
+
+    [Fact]
+    public void DefaultsMatchTheOwnersLayout()
+    {
+        Assert.Equal(new ElementLayout(1.464, -6, 39), OverlayDefaults.For(OverlayElements.CloseNotes));
+        Assert.Equal(new ElementLayout(1.331, -19, 54), OverlayDefaults.For(OverlayElements.TopLine));
+        Assert.Equal(new ElementLayout(1.464, -5, 28), OverlayDefaults.For(OverlayElements.BreakPill));
+        Assert.Equal(new ElementLayout(1.0, -2, -3), OverlayDefaults.For(OverlayElements.FarTag));
+        Assert.Throws<ArgumentOutOfRangeException>(() => OverlayDefaults.For("badgePill"));
+    }
+
+    [Theory]
+    [InlineData(20, 10, 1.0, 2.0)] // 4K: game row text 20 px, overlay text 10 reference px
+    [InlineData(10, 10, 0.5, 2.0)] // 1080p: the same HUD, half the pixels
+    [InlineData(1000, 10, 1.0, 3.0)] // a bad measurement is held to the largest size
+    [InlineData(1, 10, 1.0, 0.75)] // and to the smallest
+    public void SizeMatchesTheGameText(double textHeight, double natural, double ui, double expected)
+    {
+        Assert.Equal(expected, OverlayMath.SizeFor(textHeight, natural, ui, fallback: 1.464), 9);
+    }
+
+    [Fact]
+    public void UnknownTextHeightUsesTheFallback()
+    {
+        Assert.Equal(1.464, OverlayMath.SizeFor(0, 10, 1.0, fallback: 1.464), 9);
+        Assert.Equal(1.464, OverlayMath.SizeFor(double.NaN, 10, 1.0, fallback: 1.464), 9);
+    }
+
+    [Fact]
+    public void SizedElementsFollowTheTextTheyAreBasedOn()
+    {
+        Assert.Equal(1.9, OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).Scale, 9);
+        Assert.Equal(1.9, OverlayDefaults.Sized(OverlayElements.BreakPill, 19, 1.0).Scale, 9);
+        Assert.Equal(1.9 * 1.331 / 1.464, OverlayDefaults.Sized(OverlayElements.TopLine, 19, 1.0).Scale, 9);
+        Assert.Equal(2.0, OverlayDefaults.Sized(OverlayElements.FarTag, 2 * HudSizes.TagHeight, 1.0).Scale, 9);
+        Assert.Equal((-6, 39), (OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).OffsetX, OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).OffsetY));
+        Assert.Equal(OverlayDefaults.For(OverlayElements.TopLine), OverlayDefaults.Sized(OverlayElements.TopLine, 0, 1.0));
+    }
 }

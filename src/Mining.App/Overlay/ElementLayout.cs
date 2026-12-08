@@ -1,6 +1,6 @@
-namespace Mining.Core.Config;
+namespace Mining.App.Overlay;
 
-/// <summary>User adjustment of one overlay element on one monitor: scale and pixel offsets.</summary>
+/// <summary>How one overlay element is drawn: its scale and its nudge in reference pixels.</summary>
 public sealed record ElementLayout(double Scale = 1.0, int OffsetX = 0, int OffsetY = 0)
 {
     public const double MinScale = 0.75;

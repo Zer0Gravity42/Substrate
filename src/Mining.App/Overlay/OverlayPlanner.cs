@@ -10,33 +10,33 @@ namespace Mining.App.Overlay;
 public abstract record OverlayItem;
 
 /// <summary>A far-scan tag above <paramref name="Anchor"/> (the game's tag, or a ship group's bounds). Raw is the read text when asked for.</summary>
-public sealed record FarTagItem(PixelRect Anchor, FarTagStyle Style, string? Raw) : OverlayItem;
+public sealed record FarTagItem(PixelRect Anchor, FarTagStyle Style, string? Raw, double TextHeight = 0) : OverlayItem;
 
 /// <summary>
 /// The SCU note of one composition row. Anchor spans the row's height and ends at the game's number
 /// column, so the note goes just right of it. Value is null for Inert, when prices are off, or unknown.
 /// </summary>
-public sealed record NoteItem(PixelRect Anchor, string Scu, string? Value, bool Inert, bool Hit) : OverlayItem;
+public sealed record NoteItem(PixelRect Anchor, string Scu, string? Value, bool Inert, bool Hit, double TextHeight = 0) : OverlayItem;
 
 /// <summary>
 /// "TOP: ORE  n SCU  QUALITY q" under the composition rows (Anchor = the rows' union). Hud is the opaque ship
 /// HUD colour of its rule: the sampled colour the far tags use, or the default.
 /// </summary>
-public sealed record TopLineItem(PixelRect Anchor, string Ore, string Scu, string Quality, System.Windows.Media.Color Hud) : OverlayItem;
+public sealed record TopLineItem(PixelRect Anchor, string Ore, string Scu, string Quality, System.Windows.Media.Color Hud, double TextHeight = 0) : OverlayItem;
 
 /// <summary>
 /// The pill under the game's badge: CANNOT MINE, or the CAN / NEEDS MULTIPLE LASER / CANNOT / UNSURE BREAK verdict from the saved rig
 /// against this rock (Text and Level as the verdict says them; Level "Multi" is the orange NEEDS MULTIPLE LASER).
 /// Hold, when the rig can break the rock, is the throttle that holds the break, e.g. "STABLE AT 63 % (EST.)".
 /// </summary>
-public sealed record BreakPillItem(PixelRect Anchor, string Text, string Level, string? Hold = null) : OverlayItem;
+public sealed record BreakPillItem(PixelRect Anchor, string Text, string Level, string? Hold = null, double TextHeight = 0) : OverlayItem;
 
 /// <summary>
 /// One grey pill beside a panel the overlay does not annotate (Anchor = <see cref="PanelReading.Bounds"/>):
 /// <see cref="OverlayPlanner.CantReadText"/> for an unclear panel, <see cref="OverlayPlanner.ReadingText"/>
 /// while a valid read waits for a second, agreeing one.
 /// </summary>
-public sealed record PanelNoteItem(PixelRect Anchor, string Text) : OverlayItem;
+public sealed record PanelNoteItem(PixelRect Anchor, string Text, double TextHeight = 0) : OverlayItem;
 
 /// <summary>
 /// Decides what the overlay draws for one reading: nothing unless the status is Active; one far-tag pop-up,
@@ -95,7 +95,7 @@ public static class OverlayPlanner
         if (ping is not null && FarTagStyle.For(ping.Tag, hud, settings.ShowRarityColour) is { } style && Clamp(tagPin ?? ping.Result.Bounds) is { } anchor)
         {
             var raw = settings.ShowRawRead && ping.Tag.Kind != Core.Overlay.TagKind.Ship ? ping.Result.Raw : null;
-            tag = new FarTagItem(anchor, style, string.IsNullOrWhiteSpace(raw) ? null : raw);
+            tag = new FarTagItem(anchor, style, string.IsNullOrWhiteSpace(raw) ? null : raw, anchor.Height);
         }
         if (stabilizer is not null)
             items.AddRange(stabilizer.HoldTag(ping, tag));
@@ -108,7 +108,7 @@ public static class OverlayPlanner
             if (view.Summary is { } summary)
                 PlanPanel(view, summary, at, settings, Clamp, panelItems, hud ?? OverlayPalette.DefaultHud);
             else if (Clamp(at.Bounds) is { } bounds)
-                panelItems.Add(new PanelNoteItem(bounds, view.Pending ? ReadingText : CantReadText));
+                panelItems.Add(new PanelNoteItem(bounds, view.Pending ? ReadingText : CantReadText, TextHeight(at)));
         }
         items.AddRange(stabilizer?.HoldPanel(panelItems) ?? panelItems);
         return items;
@@ -151,13 +151,13 @@ public static class OverlayPlanner
                 // "≈ 163K AUEC", or with a player-market figure "≈ 163K · ≈ MARKET 2.1M AUEC" (MarketOnly: "≈ MARKET 2.1M AUEC").
                 if (!row.IsInert && settings.ShowSellValue && panel.ValueText(i) is { Length: > 0 } v)
                     value = $"{v.ToUpperInvariant()} AUEC";
-                items.Add(new NoteItem(new PixelRect(b.X, b.Y, right - b.X, b.Height), Scu(row.Scu), value, row.IsInert, hit));
+                items.Add(new NoteItem(new PixelRect(b.X, b.Y, right - b.X, b.Height), Scu(row.Scu), value, row.IsInert, hit, TextHeight(at)));
             }
 
             if (settings.ShowTopLine && summary.Top is { } best)
             {
                 items.Add(new TopLineItem(new PixelRect(left, top, right - left, bottom - top), best.OreName.ToUpperInvariant(),
-                    $"{Scu(best.Scu)} SCU", $"QUALITY {best.Quality.ToString(Inv)}", hud));
+                    $"{Scu(best.Scu)} SCU", $"QUALITY {best.Quality.ToString(Inv)}", hud, TextHeight(at)));
             }
         }
 
@@ -166,10 +166,10 @@ public static class OverlayPlanner
         if (settings.ShowBreakPill && at.Badge is { } breakBadge && clamp(breakBadge) is { } breakAnchor)
         {
             if (panel.Reading.Badge == Badge.Impossible)
-                items.Add(new BreakPillItem(breakAnchor, BreakWording.CannotMine, "Bad"));
+                items.Add(new BreakPillItem(breakAnchor, BreakWording.CannotMine, "Bad", TextHeight: TextHeight(at)));
             else if (panel.Summary is not null && RockRig.Plan(panel.Reading, settings, GearCatalog.Default) is { } plan)
                 items.Add(PillFor(breakAnchor, plan, RockRig.AdviseGadget(panel.Reading, settings, GearCatalog.Default),
-                    RockRig.SeatLabels(settings, GearCatalog.Default)));
+                    RockRig.SeatLabels(settings, GearCatalog.Default)) with { TextHeight = TextHeight(at) });
         }
     }
 
@@ -192,6 +192,9 @@ public static class OverlayPlanner
             return slot;
         return slot with { Y = (int)Math.Round(middle - slot.Height / 2.0) };
     }
+
+    /// <summary>The height of the game's row text the panel group is drawn from (frame pixels), 0 when no row is known.</summary>
+    private static double TextHeight(PanelPin at) => at.FirstRow?.Height ?? 0;
 
     /// <summary>How far (frame pixels) a read's row may stand off its slot and still be taken as on it.</summary>
     internal const double RowJitter = 1.5;

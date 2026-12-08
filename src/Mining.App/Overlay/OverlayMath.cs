@@ -1,5 +1,4 @@
 using System.Windows;
-using Mining.Core.Config;
 using Mining.Core.Reading;
 
 namespace Mining.App.Overlay;
@@ -59,6 +58,18 @@ public static class OverlayMath
         x += l.OffsetX * ui;
         y += l.OffsetY * ui;
         return (x / dpi, y / dpi, scale / dpi);
+    }
+
+    /// <summary>
+    /// The scale that makes an element as tall as the game text it is based on: <paramref name="textHeight"/> (frame pixels)
+    /// over the element's own height <paramref name="natural"/> (reference pixels) at this UI scale, held to
+    /// <see cref="ElementLayout.MinScale"/>..<see cref="ElementLayout.MaxScale"/>. Without a measurement, <paramref name="fallback"/>.
+    /// </summary>
+    public static double SizeFor(double textHeight, double natural, double ui, double fallback)
+    {
+        if (!double.IsFinite(textHeight) || textHeight <= 0 || !(natural > 0))
+            return fallback;
+        return Math.Clamp(textHeight / (natural * Positive(ui)), ElementLayout.MinScale, ElementLayout.MaxScale);
     }
 
     /// <summary>The space left between two stacked row notes, as a share of the note's height.</summary>

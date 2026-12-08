@@ -376,6 +376,24 @@ public class OverlayPlannerTests
         Assert.Equal(new PixelRect(2400, 1000, 80, 14), Assert.Single(impossible.OfType<BreakPillItem>()).Anchor);
         Assert.Empty(easy.OfType<BreakPillItem>());
     }
+
+    [Fact]
+    public void PanelItemsCarryTheRowTextHeight()
+    {
+        var plan = OverlayPlanner.Plan(State(panel: Panel(true, Badge.Easy)), new Settings(), W, H);
+
+        Assert.All(plan.OfType<NoteItem>(), n => Assert.Equal(10, n.TextHeight));
+        Assert.Equal(10, Assert.Single(plan.OfType<TopLineItem>()).TextHeight);
+    }
+
+    [Fact]
+    public void FarTagCarriesTheTagHeight()
+    {
+        var tag = Assert.Single(OverlayPlanner.Plan(State(pings: [Ping(TagKind.Resource, "Iron", new PixelRect(1000, 400, 72, 36))]), new Settings(), W, H)
+            .OfType<FarTagItem>());
+
+        Assert.Equal(36, tag.TextHeight);
+    }
 }
 
 public class BreakPillTests

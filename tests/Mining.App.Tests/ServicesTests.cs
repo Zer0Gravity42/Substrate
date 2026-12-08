@@ -250,7 +250,6 @@ public class SettingsHubTests
         s.QualityOverrides["Gold"] = 500;
         s.MethodBaseYields["Dinyx Solventation"] = 91;
         s.StationModifierOverrides["ARC-L1"] = new(StringComparer.OrdinalIgnoreCase) { ["Gold"] = 3 };
-        s.Layouts[Settings.LayoutKey("m", "farTag")] = new ElementLayout(1.5, 10, -20);
         s.PanelPins["m"] = new PanelPin(new Mining.Core.Reading.PixelRect(1, 2, 300, 400), new Mining.Core.Reading.PixelRect(5, 6, 100, 10), 18,
             new Mining.Core.Reading.PixelRect(7, 8, 60, 12), 3840, 2160);
         return s;

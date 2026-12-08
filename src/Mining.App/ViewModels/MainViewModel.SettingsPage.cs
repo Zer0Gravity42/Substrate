@@ -128,7 +128,6 @@ public sealed partial class MainViewModel
     {
         Change(s =>
         {
-            s.Layouts?.Clear();
             s.PanelPins?.Clear();
             s.FarTagPins?.Clear();
         });

@@ -44,8 +44,6 @@ public sealed class SettingsTests : IDisposable
         s.QualityOverrides["Gold"] = 500;
         s.MethodBaseYields["Ferron Exchange"] = 96;
         s.StationModifierOverrides["Refinement Center - Levski"] = new() { ["Gold"] = -3 };
-        s.Layouts[$"DISPLAY1|{OverlayElements.FarTag}"] = new ElementLayout(1.5, 10, -20);
-        s.Layouts[$"DISPLAY2|{OverlayElements.BreakPill}"] = new ElementLayout(0.8, -5, 7);
 
         store.Save(s);
         var loaded = store.Load();
@@ -63,8 +61,6 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(1400, loaded.MinReadableHeight);
         Assert.Equal(new[] { "Bexalite", "Quantanium" }, loaded.TargetOres.Order(StringComparer.Ordinal));
         Assert.Equal(500, loaded.QualityOverrides["Gold"]);
-        Assert.Equal(new ElementLayout(1.5, 10, -20), loaded.LayoutFor("DISPLAY1", OverlayElements.FarTag));
-        Assert.Equal(new ElementLayout(0.8, -5, 7), loaded.LayoutFor("DISPLAY2", OverlayElements.BreakPill));
     }
 
     [Fact]
@@ -159,7 +155,6 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(2000, loaded.MinReadableHeight);
         Assert.Empty(loaded.TargetOres);
         Assert.Empty(loaded.QualityOverrides);
-        Assert.Empty(loaded.Layouts);
         Assert.False(File.Exists(_path));
     }
 
@@ -334,11 +329,9 @@ public sealed class SettingsTests : IDisposable
 
         Assert.Empty(loaded.TargetOres);
         Assert.Empty(loaded.QualityOverrides);
-        Assert.Empty(loaded.Layouts);
         Assert.Empty(loaded.MethodBaseYields);
         Assert.Empty(loaded.StationModifierOverrides);
         Assert.Equal("Refinement Center - Levski", loaded.RefineryStation);
-        Assert.Equal(new ElementLayout(), loaded.LayoutFor("DISPLAY1", OverlayElements.TopLine));
     }
 
     [Fact]
@@ -440,17 +433,6 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
-    public void Load_ClampsStoredLayouts()
-    {
-        var store = new SettingsStore(_path);
-        var s = new Settings();
-        s.Layouts[$"DISPLAY1|{OverlayElements.CloseNotes}"] = new ElementLayout(4.0, 5000, -5000);
-        store.Save(s);
-
-        Assert.Equal(new ElementLayout(3.0, 1200, -1200), store.Load().LayoutFor("DISPLAY1", OverlayElements.CloseNotes));
-    }
-
-    [Fact]
     public void Load_OverridesDifferingOnlyInCase_DoNotThrow()
     {
         File.WriteAllText(_path, "{ \"qualityOverrides\": { \"Gold\": 500, \"GOLD\": 600 } }");
@@ -479,54 +461,6 @@ public sealed class SettingsTests : IDisposable
         store.Save(new Settings { Version = 7 });
 
         Assert.Equal(7, store.Load().Version);
-    }
-
-    // ---- ElementLayout ----
-
-    [Fact]
-    public void Clamped_OutOfRange_IsPulledToLimits()
-    {
-        Assert.Equal(new ElementLayout(3.0, 1200, -1200), new ElementLayout(4.0, 5000, -5000).Clamped());
-    }
-
-    [Fact]
-    public void Clamped_SmallScale_Is075()
-    {
-        Assert.Equal(new ElementLayout(0.75, 0, 0), new ElementLayout(0.1, 0, 0).Clamped());
-    }
-
-    [Fact]
-    public void Clamped_InRange_IsUnchanged()
-    {
-        var layout = new ElementLayout(1.25, -150, 199);
-
-        Assert.Equal(layout, layout.Clamped());
-    }
-
-    [Fact]
-    public void Clamped_NaNScale_IsDefaultScale()
-    {
-        Assert.Equal(1.0, new ElementLayout(double.NaN, 0, 0).Clamped().Scale);
-    }
-
-    // ---- LayoutFor ----
-
-    [Fact]
-    public void LayoutFor_UnknownKey_ReturnsDefault()
-    {
-        var s = new Settings();
-
-        Assert.Equal(new ElementLayout(), s.LayoutFor("DISPLAY9", OverlayElements.TopLine));
-    }
-
-    [Fact]
-    public void LayoutFor_UsesMonitorPipeElementKey()
-    {
-        var s = new Settings();
-        s.Layouts["MON-A|farTag"] = new ElementLayout(1.2, 3, 4);
-
-        Assert.Equal(new ElementLayout(1.2, 3, 4), s.LayoutFor("MON-A", OverlayElements.FarTag));
-        Assert.Equal(new ElementLayout(), s.LayoutFor("MON-B", OverlayElements.FarTag));
     }
 
     // ---- Panel pins ----
@@ -583,7 +517,6 @@ public sealed class SettingsTests : IDisposable
         Assert.Null(store.LoadProblem);
         Assert.Empty(loaded.PanelPins);
         Assert.Equal(700, loaded.QualityThreshold);
-        Assert.Equal(1.5, loaded.LayoutFor("M", OverlayElements.FarTag).Scale);
     }
 
     [Fact]
@@ -655,15 +588,6 @@ public sealed class SettingsTests : IDisposable
         Assert.False((Pin with { FrameHeight = 0 }).IsUsable);
         Assert.False((Pin with { Bounds = new PixelRect(1, 1, 0, 4) }).IsUsable);
         Assert.False((Pin with { Badge = new PixelRect(1, 1, 4, -1) }).IsUsable);
-    }
-
-    [Fact]
-    public void OverlayElements_HaveExpectedKeys()
-    {
-        Assert.Equal("farTag", OverlayElements.FarTag);
-        Assert.Equal("closeNotes", OverlayElements.CloseNotes);
-        Assert.Equal("topLine", OverlayElements.TopLine);
-        Assert.Equal("breakPill", OverlayElements.BreakPill);
     }
 
     [Fact]
