@@ -107,6 +107,15 @@ public class OverlayMathTests
     }
 
     [Fact]
+    public void Notes_sized_from_the_game_text_stay_on_their_rows()
+    {
+        // Replay of both MOLE seats, 2026-12-08: a note's box (text and padding) is taller than the game's row spacing, so
+        // clearing the note above pushed each row's note a few px further down. Sized from the rows' own text they cannot overlap.
+        Assert.Equal(1292, OverlayMath.NoteTop(1292, previousBottom: 1297, textHeight: 17), 9);
+        Assert.Equal(1297, OverlayMath.NoteTop(1292, previousBottom: 1297, textHeight: 0), 9); // unmeasured: still cleared
+    }
+
+    [Fact]
     public void Scaled_up_row_notes_stack_without_overlapping()
     {
         // Three rows 58 px apart, each note 50 px tall at scale 1 and 150 px at x3, centred on its row.
@@ -152,11 +161,25 @@ public class OverlayMathTests
     [Fact]
     public void DefaultsMatchTheOwnersLayout()
     {
-        Assert.Equal(new ElementLayout(1.464, -6, 39), OverlayDefaults.For(OverlayElements.CloseNotes));
+        Assert.Equal(new ElementLayout(1.464, -6, 0), OverlayDefaults.For(OverlayElements.CloseNotes));
         Assert.Equal(new ElementLayout(1.331, -19, 54), OverlayDefaults.For(OverlayElements.TopLine));
         Assert.Equal(new ElementLayout(1.464, -5, 28), OverlayDefaults.For(OverlayElements.BreakPill));
         Assert.Equal(new ElementLayout(1.0, -2, -3), OverlayDefaults.For(OverlayElements.FarTag));
         Assert.Throws<ArgumentOutOfRangeException>(() => OverlayDefaults.For("badgePill"));
+    }
+
+    [Theory]
+    [InlineData(28, 1.0)] // pilot seat, 4K
+    [InlineData(36, 1.0)] // MOLE bottom seat, 4K
+    [InlineData(14, 0.5)] // 1080p
+    public void NotesSitCentredOnTheirRow(int rowHeight, double ui)
+    {
+        // Owner, 2026-12-08 replay of both seats: the old 39 px nudge put every note one row low.
+        var row = new PixelRect(2700, 1400, 300, rowHeight);
+        var layout = OverlayDefaults.Sized(OverlayElements.CloseNotes, rowHeight, ui);
+        var natural = new System.Windows.Size(120, 20);
+        var (_, y, scale) = OverlayMath.Place(row, layout, 1.0, natural, Placement.RightOfRows, ui);
+        Assert.Equal(row.Y + row.Height / 2.0, y + natural.Height * scale / 2, 0.5);
     }
 
     [Theory]
@@ -183,7 +206,7 @@ public class OverlayMathTests
         Assert.Equal(1.9, OverlayDefaults.Sized(OverlayElements.BreakPill, 19, 1.0).Scale, 9);
         Assert.Equal(1.9 * 1.331 / 1.464, OverlayDefaults.Sized(OverlayElements.TopLine, 19, 1.0).Scale, 9);
         Assert.Equal(2.0, OverlayDefaults.Sized(OverlayElements.FarTag, 2 * HudSizes.TagHeight, 1.0).Scale, 9);
-        Assert.Equal((-6, 39), (OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).OffsetX, OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).OffsetY));
+        Assert.Equal((-6, 0), (OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).OffsetX, OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).OffsetY));
         Assert.Equal(OverlayDefaults.For(OverlayElements.TopLine), OverlayDefaults.Sized(OverlayElements.TopLine, 0, 1.0));
     }
 }

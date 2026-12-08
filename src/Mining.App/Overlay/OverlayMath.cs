@@ -83,6 +83,14 @@ public static class OverlayMath
     public static double ClearOfPrevious(double top, double previousBottom) =>
         double.IsFinite(previousBottom) && top < previousBottom ? previousBottom : top;
 
+    /// <summary>
+    /// Where a row note's top goes. Sized from the game's row text (<paramref name="textHeight"/> over 0) it stays centred on its
+    /// row: its text is no taller than the game's, so it cannot overlap the next note, and only its padding would. Without a
+    /// measurement it clears the note above (<see cref="ClearOfPrevious"/>).
+    /// </summary>
+    public static double NoteTop(double top, double previousBottom, double textHeight) =>
+        double.IsFinite(textHeight) && textHeight > 0 ? top : ClearOfPrevious(top, previousBottom);
+
     /// <summary>The UI scale of a game frame: its height over the 2160 px reference (1 for a non-positive height).</summary>
     public static double UiScaleFor(int frameHeight) => frameHeight > 0 ? frameHeight / ReferenceHeight : 1.0;
 

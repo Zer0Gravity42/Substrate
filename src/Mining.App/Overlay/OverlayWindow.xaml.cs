@@ -282,7 +282,7 @@ public partial class OverlayWindow : Window
 
         PixelRect Shift(PixelRect r) => new(r.X + offset.X, r.Y + offset.Y, r.Width, r.Height);
 
-        // Row notes are stacked: each clears the one above, so notes scaled up past the row spacing do not overlap.
+        // Row notes without a measured text height are stacked: each clears the one above, so they do not overlap.
         var notesBottom = double.NegativeInfinity;
 
         Rect Place(FrameworkElement view, PixelRect anchor, string element, Placement placement, double textHeight)
@@ -290,7 +290,7 @@ public partial class OverlayWindow : Window
             var rect = Add(element == OverlayElements.FarTag ? Scene : panelLayer, view, Shift(anchor), OverlayDefaults.Sized(element, textHeight, ui), placement, dpi, ui);
             if (element == OverlayElements.CloseNotes)
             {
-                var top = OverlayMath.ClearOfPrevious(rect.Y, notesBottom);
+                var top = OverlayMath.NoteTop(rect.Y, notesBottom, textHeight);
                 if (top != rect.Y)
                 {
                     Canvas.SetTop(view, top);

@@ -12,7 +12,7 @@ public static class OverlayDefaults
     /// <summary>The owner's tuned size and nudge for <paramref name="element"/>.</summary>
     public static ElementLayout For(string element) => element switch
     {
-        OverlayElements.CloseNotes => new ElementLayout(1.464, -6, 39),
+        OverlayElements.CloseNotes => new ElementLayout(1.464, -6, 0), // was 39, which put each note a row low (owner, 2026-12-08)
         OverlayElements.TopLine => new ElementLayout(1.331, -19, 54),
         OverlayElements.BreakPill => new ElementLayout(1.464, -5, 28),
         OverlayElements.FarTag => new ElementLayout(1.0, -2, -3),
