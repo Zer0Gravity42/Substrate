@@ -10,7 +10,7 @@ namespace Mining.Core.Pipeline;
 /// two looks were seen (one, when a look's size was pinned). A new rock starts the sums again: a figure's shape changes
 /// ("DDDD" to "DDDDD"), or one look is sure (lead <see cref="Changed"/>) of a digit the sums are sure (0.045) is another.
 /// A look at another size is ignored unless pinned or five come in a row; more than 25 % off is a new size at once.
-/// Looks without likeness (the line model's) stand when one panel was read twice in the last five. Rows of other ores
+/// Looks without likeness (the line model's) stand at once, each figure the middle of the rock's last five. Rows of other ores
 /// start a new rock. The volume is the median of the last five, the rows the latest look's.
 /// </summary>
 public sealed class PanelSteadier
@@ -155,18 +155,71 @@ public sealed class PanelSteadier
     }
 
     /// <summary>
-    /// A line-model look (no likeness) stands when the same panel, figures and rows alike, was read twice in the last
-    /// five looks: never a blend of looks, never a single misread. Rows of other ores start a new rock at once.
+    /// A line-model look (no likeness) stands at once, each figure the middle of this rock's last five looks (the reference
+    /// method: a look that read is shown, and a misread among the five is outvoted). Another rock starts the five again
+    /// rather than blend two rocks: rows of other ores, or a mass more than one numeral off with another figure off as well
+    /// (<see cref="AnotherRock"/>). A mass one numeral off the one shown waits for a second look (<see cref="MassCheck"/>).
     /// </summary>
     private PanelReading? AddLine(PanelReading look)
     {
-        if (_lines.Count > 0 && OtherOres(look.Rows, _lines[^1].Rows)) _lines.Clear();
+        if (_lines.Count > 0 && (OtherOres(look.Rows, _lines[^1].Rows) || AnotherRock(Middle(_lines, _lines[^1]), look))) _lines.Clear();
         _lines.Add(look);
         if (_lines.Count > Window) _lines.RemoveAt(0);
-        var key = PanelKeys.Content(look);
-        if (_lines.Count(l => PanelKeys.Content(l) == key) >= 2) return look;
-        // Else the latest panel read twice in the window, when this look is one of its misreads.
-        return _lines.AsEnumerable().Reverse().FirstOrDefault(l => _lines.Count(o => PanelKeys.Content(o) == PanelKeys.Content(l)) >= 2);
+        return Middle(_lines, look);
+    }
+
+    /// <summary>The look with each figure the middle of the window's (the rows the look's own, else the latest that has rows).</summary>
+    private static PanelReading Middle(List<PanelReading> window, PanelReading look)
+    {
+        double? Mid(Func<PanelReading, double?> field)
+        {
+            var seen = window.Select(field).OfType<double>().ToList();
+            seen.Sort();
+            return seen.Count == 0 ? null : seen[seen.Count / 2]; // the reference's middle: the upper one of two
+        }
+        var rows = look.Rows.Count > 0 ? look.Rows : window.LastOrDefault(l => l.Rows.Count > 0)?.Rows ?? look.Rows;
+        return look with
+        {
+            MassKg = Mid(l => l.MassKg),
+            ResistancePct = Mid(l => l.ResistancePct),
+            Instability = Mid(l => l.Instability),
+            TotalScu = Mid(l => l.TotalScu),
+            Rows = rows,
+        };
+    }
+
+    /// <summary>
+    /// Whether a look is of another rock than the one held (the reference's test): its mass off by more than a kilogram and more
+    /// than one numeral, and another figure off as well (volume, instability or resistance, each beyond one numeral); with
+    /// none of those to compare, a mass more than a quarter off.
+    /// </summary>
+    public static bool AnotherRock(PanelReading held, PanelReading look)
+    {
+        ArgumentNullException.ThrowIfNull(held);
+        ArgumentNullException.ThrowIfNull(look);
+        if (held.MassKg is not > 0 || look.MassKg is not > 0) return false;
+        var (hm, lm) = (held.MassKg.Value, look.MassKg.Value);
+        if (Math.Abs(hm - lm) <= 1 || OneNumeralApart(hm, lm, 0)) return false;
+        var scus = held.TotalScu is > 0 && look.TotalScu is > 0;
+        var instabilities = held.Instability is > 0 && look.Instability is > 0;
+        var resistances = held.ResistancePct is >= 0 && look.ResistancePct is >= 0;
+        if (scus && Math.Abs(held.TotalScu!.Value - look.TotalScu!.Value) > 0.011 && !OneNumeralApart(held.TotalScu.Value, look.TotalScu.Value, 2)) return true;
+        if (instabilities && Math.Abs(held.Instability!.Value - look.Instability!.Value) > 0.011
+            && !OneNumeralApart(held.Instability.Value, look.Instability.Value, 2)) return true;
+        // (a resistance of 0 is a reading: one numeral off it is 1 to 9)
+        if (resistances && Math.Abs(held.ResistancePct!.Value - look.ResistancePct!.Value) > 0.5
+            && !OneNumeralApart(held.ResistancePct.Value + 1000, look.ResistancePct.Value + 1000, 0)) return true;
+        if (scus || instabilities || resistances) return false;
+        return Math.Abs(lm - hm) > hm * 0.25;
+    }
+
+    /// <summary>Written to <paramref name="places"/> places, the two are the same length and differ in at most one character.</summary>
+    public static bool OneNumeralApart(double a, double b, int places)
+    {
+        if (a <= 0 || b <= 0) return false;
+        var x = a.ToString("F" + places, CultureInfo.InvariantCulture);
+        var y = b.ToString("F" + places, CultureInfo.InvariantCulture);
+        return x.Length == y.Length && x.Zip(y).Count(p => p.First != p.Second) <= 1;
     }
     private static string Shape(PanelFigureLook f) => string.Concat(f.Text.Select(c => char.IsDigit(c) ? 'D' : c));
 
