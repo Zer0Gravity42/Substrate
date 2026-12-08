@@ -43,7 +43,6 @@ public static class SettingsCopy
             Theme = s.Theme,
             ShowTopLine = s.ShowTopLine,
             ShowRarityColour = s.ShowRarityColour,
-            ShowQualityRing = s.ShowQualityRing,
             ShowBreakPill = s.ShowBreakPill,
             ReadRefineryTerminal = s.ReadRefineryTerminal,
             ScanIncludesHead = s.ScanIncludesHead,

@@ -310,7 +310,6 @@ public class OverlayPlannerTests
         Assert.Equal(("3.00", "≈ 1K AUEC", false, false), (notes[1].Scu, notes[1].Value, notes[1].Inert, notes[1].Hit));
         Assert.Equal(("5.00", null, true, false), (notes[2].Scu, notes[2].Value, notes[2].Inert, notes[2].Hit));
 
-        Assert.Single(plan.OfType<QualityHighlightItem>());
         var top = Assert.Single(plan.OfType<TopLineItem>());
         Assert.Equal(("IRON", "3.00 SCU", "QUALITY 300"), (top.Ore, top.Scu, top.Quality));
         Assert.Equal(new PixelRect(2400, 1100, 182, 50), top.Anchor);
@@ -347,19 +346,6 @@ public class OverlayPlannerTests
 
         notes = OverlayPlanner.Plan(State(panel: withMarket), new Settings { ShowSellValue = false }, W, H).OfType<NoteItem>().ToList();
         Assert.All(notes, n => Assert.Null(n.Value));
-    }
-
-    [Fact]
-    public void Quality_highlight_surrounds_the_figure_at_the_right_end_of_the_row()
-    {
-        // Rows end at x 2582 (the number column: the right-most row edge), 1100..1110 (10 px caps, as measured on the
-        // game's rows), quality 850 (3 digits).
-        var highlight = Assert.Single(OverlayPlanner.Plan(State(panel: Panel(true)), new Settings { QualityThreshold = 800 }, W, H)
-            .OfType<QualityHighlightItem>()).Rect;
-
-        Assert.Equal(new PixelRect(2554, 1096, 34, 19), highlight);
-        Assert.True(highlight.X + highlight.Width > 2580, "the wash reaches past the figure's right edge");
-        Assert.True(highlight.Y < 1100 && highlight.Y + highlight.Height > 1110, "the wash covers the row's caps");
     }
 
     [Fact]

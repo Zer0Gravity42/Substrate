@@ -69,7 +69,7 @@ public class PanelPinnerTests
     private enum Kind { Valid, Pending, Unclear }
 
     private static IReadOnlyList<OverlayItem> PanelGroup(IReadOnlyList<OverlayItem> plan) =>
-        plan.Where(i => i is NoteItem or QualityHighlightItem or TopLineItem or BreakPillItem or PanelNoteItem).ToList();
+        plan.Where(i => i is NoteItem or TopLineItem or BreakPillItem or PanelNoteItem).ToList();
 
     [Theory]
     [InlineData(1, 0)]
@@ -83,7 +83,6 @@ public class PanelPinnerTests
         var h = new Harness();
         var first = PanelGroup(h.Read(Panel(Kind.Valid)));
         Assert.Contains(first, i => i is NoteItem);
-        Assert.Contains(first, i => i is QualityHighlightItem);
         Assert.Contains(first, i => i is TopLineItem);
         Assert.Contains(first, i => i is BreakPillItem);
         Assert.Equal(1, h.Saves);

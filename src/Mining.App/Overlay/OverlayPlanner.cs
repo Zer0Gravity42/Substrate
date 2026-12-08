@@ -18,9 +18,6 @@ public sealed record FarTagItem(PixelRect Anchor, FarTagStyle Style, string? Raw
 /// </summary>
 public sealed record NoteItem(PixelRect Anchor, string Scu, string? Value, bool Inert, bool Hit) : OverlayItem;
 
-/// <summary>The gold wash around a row's quality figure (at or over its threshold).</summary>
-public sealed record QualityHighlightItem(PixelRect Rect) : OverlayItem;
-
 /// <summary>
 /// "TOP: ORE  n SCU  QUALITY q" under the composition rows (Anchor = the rows' union). Hud is the opaque ship
 /// HUD colour of its rule: the sampled colour the far tags use, or the default.
@@ -46,7 +43,7 @@ public sealed record PanelNoteItem(PixelRect Anchor, string Text) : OverlayItem;
 /// for the first ping with a tag (<see cref="FarTagPinner.Pick"/>: nearest the centre; none for
 /// <see cref="Mining.Core.Overlay.TagKind.None"/>; a grey "Reading…" for a tag found but not read yet), drawn
 /// at its pin once a read number set one (<see cref="FarTagPinner"/>), never where the game's tag is this read;
-/// panel notes, the quality highlight, the top line and the badge pill only for a valid panel
+/// panel notes, the top line and the badge pill only for a valid panel
 /// (<see cref="PanelView.Summary"/> set); and for a panel that is unclear or pending, one grey
 /// <see cref="PanelNoteItem"/> instead, so the overlay is never silent when a panel is on screen. The panel
 /// group is placed from a <see cref="PanelPin"/> (see <see cref="PanelPinner"/>), never from where this read
@@ -61,12 +58,6 @@ public static class OverlayPlanner
     public const string ReadingText = "Reading…";
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-
-    // The quality highlight is drawn round the row's last figures (the right-aligned quality column).
-    // The game's digits advance about 0.75 cap heights; the wash reaches half a cap height past them.
-    private const double DigitAdvance = 0.75;
-    private const double HighlightPad = 0.55;
-    private const double HighlightHeight = 1.9;
 
     /// <param name="hud">The ship HUD colour (opaque) for resource tags and the top line's rule; null = the default.</param>
     /// <param name="stabilizer">
@@ -161,8 +152,6 @@ public static class OverlayPlanner
                 if (!row.IsInert && settings.ShowSellValue && panel.ValueText(i) is { Length: > 0 } v)
                     value = $"{v.ToUpperInvariant()} AUEC";
                 items.Add(new NoteItem(new PixelRect(b.X, b.Y, right - b.X, b.Height), Scu(row.Scu), value, row.IsInert, hit));
-                if (hit && settings.ShowQualityRing && clamp(HighlightRect(b, row.Quality)) is { } h)
-                    items.Add(new QualityHighlightItem(h));
             }
 
             if (settings.ShowTopLine && summary.Top is { } best)
@@ -239,19 +228,4 @@ public static class OverlayPlanner
         BreakVerdict.No => "Bad",
         _ => "Unsure",
     };
-
-    /// <summary>Round the quality figure at the right end of the row.</summary>
-    private static PixelRect HighlightRect(PixelRect row, int quality)
-    {
-        var cap = Math.Max(1, row.Height);
-        var digits = Math.Max(1, quality.ToString(Inv).Length);
-        var figure = digits * DigitAdvance * cap;
-        var pad = HighlightPad * cap;
-        var width = figure + 2 * pad;
-        var height = HighlightHeight * cap;
-        var right = row.X + row.Width;
-        var x = right + pad - width;
-        var y = row.Y + cap / 2.0 - height / 2;
-        return new PixelRect((int)Math.Round(x), (int)Math.Round(y), (int)Math.Round(width), (int)Math.Round(height));
-    }
 }

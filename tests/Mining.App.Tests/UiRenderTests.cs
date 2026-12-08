@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Mining.App.ViewModels;
+using Mining.App.Overlay.Views;
 using Mining.App.Views;
 using Mining.Core.Config;
 using Mining.Core.Ores;
@@ -208,7 +209,7 @@ public class UiRenderTests
         var want = new Dictionary<string, string[]>
         {
             ["General"] = ["ThemeSwatches", "EditModeHotkeyText", "ThatWasWrongHotkeyText", "MuteHotkeyText", "TrainingCaptureHotkeyText", "VersionText", "OpenDataFolderCommand", "YourStats"],
-            ["Overlay"] = ["Opacity", "ShowTopLine", "ShowQualityRing", "ShowBreakPill", "BreakSolo", "BreakCrew", "CountActiveModules", "ShowSellValue", "PriceModes", "PriceModeIndex", "PriceAgeText", "MarketAgeText", "ShowRarityColour", "FollowPanelDrift", "ResetOverlayPositionsCommand", "ResetOverlayText"],
+            ["Overlay"] = ["Opacity", "ShowTopLine", "ShowBreakPill", "BreakSolo", "BreakCrew", "CountActiveModules", "ShowSellValue", "PriceModes", "PriceModeIndex", "PriceAgeText", "MarketAgeText", "ShowRarityColour", "FollowPanelDrift", "ResetOverlayPositionsCommand", "ResetOverlayText"],
             ["Alerts"] = ["QualityThreshold", "QualityOverrideRows", "AddQualityOverrideCommand", "OverridableOres", "SoundsLabel", "SoundsOn", "SpeakQuality", "SoundVolumePercent", "TestTargetSoundCommand", "TestQualitySoundCommand", "TestCanMineSoundCommand", "TestCannotMineSoundCommand"],
             ["Reader"] = ["GameFolderText", "HealthText", "HealthDetail", "WarningText", "ShowRawRead", "MinReadableHeightText", "ReadRefineryTerminal"],
             ["Training"] = ["AutoTrainingCapture", "AutoCaptureText", "OpenAutoFolderCommand", "MakeAutoZipCommand", "AutoZipText", "SendFramesByItself", "SendFramesAskFirst", "UploadStatusText", "SendUploadNowCommand", "TrainingManufacturers", "TrainingManufacturer", "TrainingFovText", "TrainingManufacturerNote", "TrainingFolder", "TrainingNameText", "ShareStats", "ShowStatsPreviewCommand", "NewStatsIdCommand", "StatsIdLine", "ShareStatusText"],
@@ -476,6 +477,10 @@ public class UiRenderTests
         return count;
     }
 
+    /// <summary>The text of a TextBlock's runs (its Text property is empty when the runs are set directly).</summary>
+    private static string RunText(TextBlock block) =>
+        string.Concat(block.Inlines.OfType<System.Windows.Documents.Run>().Select(r => r.Text));
+
     /// <summary>Mean lightness (0-255) of an element drawn on its own.</summary>
     private static double Lightness(FrameworkElement element)
     {
@@ -509,6 +514,23 @@ public class UiRenderTests
         encoder.Frames.Add(BitmapFrame.Create(Alone(element)));
         using var stream = File.Create(Path.Combine(OutDir(), file));
         encoder.Save(stream);
+    }
+
+    [Fact]
+    public void A_hit_row_says_high_quality_after_its_value_and_other_rows_do_not()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var view = new CloseNotesView();
+            view.Show("2.00", "≈ 163K AUEC", false, true);
+            Draw(view, 640, 90, "note-high-quality.png");
+            var text = RunText(VisualDescendants<TextBlock>(view).Single());
+            Assert.Contains("HIGH QUALITY", text);
+            Assert.True(text.IndexOf("AUEC", StringComparison.Ordinal) < text.IndexOf("HIGH QUALITY", StringComparison.Ordinal));
+
+            view.Show("2.00", "≈ 163K AUEC", false, false);
+            Assert.DoesNotContain("HIGH QUALITY", RunText(VisualDescendants<TextBlock>(view).Single()));
+        });
     }
 
     [Fact]

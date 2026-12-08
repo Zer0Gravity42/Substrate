@@ -236,7 +236,6 @@ public class SettingsHubTests
             PriceMode = Mining.Core.Pricing.PriceMode.MarketOnly,
             FollowPanelDrift = false,
             ShowTopLine = false,
-            ShowQualityRing = false,
             ShowBreakPill = false,
             AutoTrainingCapture = true,
             ReadRefineryTerminal = true,

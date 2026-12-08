@@ -973,12 +973,6 @@ public sealed partial class MainViewModel : ObservableObject
         set { Change(s => s.ShowRarityColour = value); Raise(); }
     }
 
-    public bool ShowQualityRing
-    {
-        get => _get().ShowQualityRing;
-        set { Change(s => s.ShowQualityRing = value); Raise(); }
-    }
-
     public bool ShowBreakPill
     {
         get => _get().ShowBreakPill;

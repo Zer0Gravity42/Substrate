@@ -135,7 +135,6 @@
                             </DockPanel>
                             <TextBlock Text="On a scanned rock" Style="{StaticResource SubHead}" Margin="0,0,0,4" />
                             <CheckBox Content="Show the most profitable ore" IsChecked="{Binding ShowTopLine}" />
-                            <CheckBox Content="Ring the quality figure of a hit" IsChecked="{Binding ShowQualityRing}" />
                             <CheckBox Content="Show the break pill: CAN BREAK, NEEDS MULTIPLE LASER or CANNOT MINE" IsChecked="{Binding ShowBreakPill}" />
                             <StackPanel Style="{StaticResource Indent}" IsEnabled="{Binding ShowBreakPill}">
                                 <RadioButton Content="One head (solo)" GroupName="BreakMode" IsChecked="{Binding BreakSolo}" />

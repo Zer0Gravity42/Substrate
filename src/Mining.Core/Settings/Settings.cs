@@ -103,9 +103,6 @@ public sealed class Settings
     /// <summary>Colours the ore icon on the far-scan tag by the ore's rarity (Legendary, Epic, Rare, Uncommon, Common).</summary>
     public bool ShowRarityColour { get; set; } = true;
 
-    /// <summary>Rings the quality figure of a row that meets its threshold.</summary>
-    public bool ShowQualityRing { get; set; } = true;
-
     /// <summary>The CAN / CANNOT BREAK pill beside a read rock panel, from the saved rig (Loadout).</summary>
     public bool ShowBreakPill { get; set; } = true;
 

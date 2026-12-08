@@ -283,7 +283,6 @@ public class PanelGroupSwitchTests
     {
         var plan = Plan(new Settings());
         Assert.NotEmpty(plan.OfType<TopLineItem>());
-        Assert.NotEmpty(plan.OfType<QualityHighlightItem>());
         Assert.NotEmpty(plan.OfType<BreakPillItem>());
     }
 
@@ -293,14 +292,6 @@ public class PanelGroupSwitchTests
         var plan = Plan(new Settings { ShowTopLine = false });
         Assert.Empty(plan.OfType<TopLineItem>());
         Assert.NotEmpty(plan.OfType<NoteItem>());
-    }
-
-    [Fact]
-    public void The_quality_ring_can_be_switched_off()
-    {
-        var plan = Plan(new Settings { ShowQualityRing = false });
-        Assert.Empty(plan.OfType<QualityHighlightItem>());
-        Assert.True(plan.OfType<NoteItem>().Any(n => n.Hit)); // the row is still marked as a hit
     }
 
     [Fact]

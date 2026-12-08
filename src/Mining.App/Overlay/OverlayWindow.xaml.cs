@@ -476,10 +476,6 @@ public partial class OverlayWindow : Window
             return rect;
         }
 
-        // The quality washes sit under everything else.
-        foreach (var highlight in items.OfType<QualityHighlightItem>())
-            AddHighlight(panelLayer, Shift(highlight.Rect), dpi, ui);
-
         Rect? topLine = null; // where the TOP line was placed this pass: the break pill sits under it
         foreach (var item in items)
         {
@@ -538,27 +534,6 @@ public partial class OverlayWindow : Window
         Canvas.SetLeft(view, x);
         Canvas.SetTop(view, y);
         return new Rect(x, y, view.DesiredSize.Width * scale, view.DesiredSize.Height * scale);
-    }
-
-    /// <summary>The gold wash with rounded gold ends round a quality figure; drawn on the game's figure, so no layout offset.</summary>
-    private static void AddHighlight(Canvas target, PixelRect rect, double dpi, double ui)
-    {
-        var d = double.IsFinite(dpi) && dpi > 0 ? dpi : 1.0;
-        var u = double.IsFinite(ui) && ui > 0 ? ui : 1.0;
-        var edge = HudSizes.HighlightEdge * u / d;
-        var wash = new Border
-        {
-            Width = rect.Width / d,
-            Height = rect.Height / d,
-            Background = OverlayPalette.Brush(OverlayPalette.GoldWash),
-            BorderBrush = OverlayPalette.Brush(OverlayPalette.Gold),
-            BorderThickness = new Thickness(edge, 0, edge, 0),
-            CornerRadius = new CornerRadius(HudSizes.HighlightCornerRadius * u / d),
-            IsHitTestVisible = false,
-        };
-        Canvas.SetLeft(wash, rect.X / d);
-        Canvas.SetTop(wash, rect.Y / d);
-        target.Children.Add(wash);
     }
 
     // ------------------------------------------------------------------ edit mode
