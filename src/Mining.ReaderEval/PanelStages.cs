@@ -39,6 +39,11 @@ internal static partial class PanelStages
         var brief = Flag("--brief");
         var useOcr = Flag("--ocr");
         var noPin = Flag("--no-pin");
+        // --stages: what each stage costs a look; --warm: each frame looked at a second time with the first look kept, as the
+        // live loop's next look at a panel that stayed (timed apart; its result must match the first look's)
+        var stages = Flag("--stages");
+        var warm = Flag("--warm");
+        StageClock.On = stages && !warm; // with --warm, the warm looks only
         var files = rest.SelectMany(PanelLabelBoot.Expand).ToList();
         if (files.Count == 0)
         {
@@ -70,6 +75,8 @@ internal static partial class PanelStages
         int panels = 0, full = 0, expected = 0, right = 0, oldFull = 0, oldRight = 0, wrongValues = 0, oldWrong = 0;
         var perSeat = new Dictionary<char, int>();
         var times = new List<double>();
+        var warmTimes = new List<double>();
+        var warmDiffer = 0;
         foreach (var file in files)
         {
             var name = Path.GetFileName(file);
@@ -83,6 +90,23 @@ internal static partial class PanelStages
             clock.Stop();
             times.Add(clock.Elapsed.TotalMilliseconds);
             var t = reader.LastStages;
+            if (warm)
+            {
+                StageClock.On = stages;
+                var again = System.Diagnostics.Stopwatch.StartNew();
+                var second = reader.Read(frame);
+                again.Stop();
+                StageClock.On = false;
+                warmTimes.Add(again.Elapsed.TotalMilliseconds);
+                if (Describe(second) != Describe(reading))
+                {
+                    warmDiffer++;
+                    Console.WriteLine($"  WARM LOOK DIFFERS: {Describe(second)}");
+                }
+                reader.Forget();
+                reader.Read(frame); // the stage trace below is the first look's again
+                t = reader.LastStages;
+            }
             if (t.Column is { } col)
             {
                 panels++;
@@ -128,6 +152,16 @@ internal static partial class PanelStages
         Console.WriteLine();
         Console.WriteLine($"frames {files.Count}; panels found {panels} ({string.Join(", ", perSeat.OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value}"))}); read in full {full}"
             + (old ? $" (old reader: {oldFull})" : "") + $"; median {times[times.Count / 2]:0} ms, max {times[^1]:0} ms");
+        if (warm && warmTimes.Count > 0)
+        {
+            warmTimes.Sort();
+            Console.WriteLine($"warm looks (second look, first kept): median {warmTimes[warmTimes.Count / 2]:0} ms, 90th {warmTimes[warmTimes.Count * 9 / 10]:0} ms, max {warmTimes[^1]:0} ms; differ from the first look {warmDiffer}");
+        }
+        if (stages)
+        {
+            Console.WriteLine($"stages over {files.Count} {(warm ? "warm" : "first")} looks:");
+            foreach (var line in StageClock.Report(files.Count)) Console.WriteLine(line);
+        }
         if (expected > 0)
             Console.WriteLine($"expected {expected}: all fields right {right}" + (old ? $" (old reader: {oldRight})" : "")
                 + $"; wrong values shown {wrongValues}" + (old ? $" (old reader: {oldWrong})" : ""));

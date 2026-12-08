@@ -73,10 +73,10 @@ public sealed class GreyPlane
         ArgumentNullException.ThrowIfNull(f);
         var plane = new GreyPlane(Math.Max(1, w), Math.Max(1, h));
         var px = f.Bgra;
-        for (var y = 0; y < h; y++)
+        void Row(int y)
         {
             var fy = y0 + y;
-            if (fy < 0 || fy >= f.Height) continue;
+            if (fy < 0 || fy >= f.Height) return;
             var row = y * w;
             for (var x = 0; x < w; x++)
             {
@@ -86,6 +86,12 @@ public sealed class GreyPlane
                 plane.Data[row + x] = InkOf(ink, px[i], px[i + 1], px[i + 2]);
             }
         }
+        // A HUD band's worth (millions of pixels) in rows shared out like a match's; a panel's piece on this thread.
+        if ((long)w * h < 200_000)
+            for (var y = 0; y < h; y++) Row(y);
+        else
+            Parallel.For(0, h, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Ncc.Threads) }, () => ReaderThreads.Lowered(),
+                (y, _, lowered) => { Row(y); return lowered; }, lowered => lowered.Dispose());
         return plane;
     }
 
