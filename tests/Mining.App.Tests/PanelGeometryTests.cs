@@ -123,7 +123,33 @@ public class PanelGeometryTests
         geometry.Update(State(Panel(2657, 974, seat: 'Q', scale: 1.47)), W, H);
         var second = geometry.Update(State(Panel(3021, 836, seat: 'W', scale: 1.47, badge: false)), W, H)!;
 
-        Assert.Null(second.Badge);
+        Assert.True(second.BadgeGuessed);
+        Assert.NotEqual(new PixelRect(3021 + BadgeDx, 836 + BadgeDy, 80, 14), second.Badge);
+    }
+
+    [Fact]
+    public void AnUnreadBadgeIsPlacedWhereTheGameDrawsItInThePanel()
+    {
+        // Replay of both MOLE seats, 2026-12-08: no badge band was found, so no break pill was drawn at all. The game's badge bar
+        // stands at 0.313 of the panel's height, 0.015 of its width in, 0.82 wide and 0.042 high (bottom seat: panel 477x641 at
+        // 3021,836, bar 392x27 at 3028,1037).
+        var panel = Panel(3021, 836, badge: false);
+        var pin = new PanelGeometry().Update(State(panel), W, H)!;
+
+        Assert.True(pin.BadgeGuessed);
+        Assert.Equal(new PixelRect(3028, 1037, 391, 27), pin.Badge);
+    }
+
+    [Fact]
+    public void AGuessedBadgeNeverReplacesARealOne()
+    {
+        var geometry = new PanelGeometry();
+        geometry.Update(State(Panel(3021, 836)), W, H);
+        geometry.Update(State(Panel(3021, 836, badge: false)), W, H);
+        var third = geometry.Update(State(Panel(3021, 836, badge: false)), W, H)!;
+
+        Assert.False(third.BadgeGuessed);
+        Assert.Equal(new PixelRect(3021 + BadgeDx, 836 + BadgeDy, 80, 14), third.Badge);
     }
 
     [Fact]
@@ -133,7 +159,7 @@ public class PanelGeometryTests
         geometry.Update(State(Panel(3021, 836, scale: 1.9)), W, H);
         var second = geometry.Update(State(Panel(3021, 836, scale: 1.5, badge: false)), W, H)!;
 
-        Assert.Null(second.Badge);
+        Assert.True(second.BadgeGuessed); // no remembered badge: the game's own place
     }
 
     [Fact]
@@ -155,7 +181,7 @@ public class PanelGeometryTests
         geometry.Update(State(Panel(3021, 836, seat: seat, scale: scale)), W, H);
         var second = geometry.Update(State(Panel(3021, 836, seat: seat, scale: scale, badge: false)), W, H)!;
 
-        Assert.Null(second.Badge);
+        Assert.True(second.BadgeGuessed);
     }
 
     [Fact]
@@ -165,7 +191,7 @@ public class PanelGeometryTests
         geometry.Update(State(Panel(3021, 836)), W, H);
         var second = geometry.Update(State(Panel(2014, 557, badge: false)), 2560, 1440)!;
 
-        Assert.Null(second.Badge);
+        Assert.True(second.BadgeGuessed);
     }
 
     [Fact]
@@ -192,7 +218,7 @@ public class PanelGeometryTests
             Assert.Null(geometry.Update(State(null), W, H));
         var last = geometry.Update(State(Panel(3021, 836, badge: false)), W, H)!;
 
-        Assert.Equal(kept, last.Badge is not null);
+        Assert.Equal(kept, !last.BadgeGuessed);
     }
 
     [Fact]

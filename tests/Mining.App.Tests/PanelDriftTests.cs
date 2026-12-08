@@ -148,6 +148,18 @@ public class PanelDriftTests
     }
 
     [Fact]
+    public void An_impossible_rock_gets_its_pill_even_when_no_badge_bounds_were_read()
+    {
+        // Live, 2026-12-08: the can / cannot mine capsule and its stable-at line were missing: the badge band was not found, so
+        // there was no place to put them. The game's own place for the badge is used then.
+        var read = Panel();
+        var unplaced = read with { Reading = read.Reading with { BadgeBounds = default } };
+
+        var pill = Assert.Single(new Harness().Read(unplaced).OfType<BreakPillItem>());
+        Assert.Equal(Mining.Core.Loadout.BreakWording.CannotMine, pill.Text);
+    }
+
+    [Fact]
     public void A_detected_row_follows_the_panel_where_the_group_is_drawn()
     {
         // The panel has drifted 9 px down; its third row is still 6 px off the grid. The note is on that row, drift included.

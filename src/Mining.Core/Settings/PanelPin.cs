@@ -8,9 +8,10 @@ namespace Mining.Core.Config;
 /// composition row (from the left-most row edge to the right-most, i.e. to the game's number column; row i
 /// is it moved down by i x <see cref="RowPitch"/>), and the difficulty badge (null = not read). Never saved.
 /// <see cref="PitchGuessed"/>: taken from a one-row panel, so the pitch is an estimate from the row height.
+/// <see cref="BadgeGuessed"/>: no badge was read, so <see cref="Badge"/> is where the game draws it in a panel this size.
 /// </summary>
 public sealed record PanelPin(PixelRect Bounds, PixelRect? FirstRow, int RowPitch, PixelRect? Badge, int FrameWidth, int FrameHeight,
-    bool PitchGuessed = false)
+    bool PitchGuessed = false, bool BadgeGuessed = false)
 {
     /// <summary>Real rectangles, a row and a positive pitch, a frame size.</summary>
     public bool IsUsable =>

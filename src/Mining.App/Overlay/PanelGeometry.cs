@@ -92,7 +92,7 @@ public sealed class PanelGeometry
         var row = _row is { } keptRow ? On(keptRow) : measured.FirstRow is { } r ? Shift(r) : (PixelRect?)null;
         var (pitch, guessed) = _pitch > 0 ? (_pitch, _pitchGuessed) : (measured.RowPitch, measured.PitchGuessed);
         var badge = _badge is { } keptBadge ? On(keptBadge) : measured.Badge is { } b ? Shift(b) : (PixelRect?)null;
-        return new PanelPin(bounds, row, pitch, badge, frameWidth, frameHeight, guessed);
+        return new PanelPin(bounds, row, pitch, badge, frameWidth, frameHeight, guessed, _badge is null && measured.BadgeGuessed);
     }
 
     /// <summary>How far (frame pixels) a read's panel at <paramref name="readBounds"/> stands from where the group was last drawn.</summary>
@@ -140,7 +140,7 @@ public sealed class PanelGeometry
                 (_pitch, _pitchGuessed) = (MostCommon(_pitches), false);
             }
         }
-        if (measured.Badge is { } badge && Moved(_badge, Rel(badge)))
+        if (!measured.BadgeGuessed && measured.Badge is { } badge && Moved(_badge, Rel(badge)))
             _badge = Rel(badge);
     }
 
@@ -182,9 +182,19 @@ public sealed class PanelGeometry
                 guessed = true;
             }
         }
-        return new PanelPin(reading.Bounds, first, pitch, Real(reading.BadgeBounds) ? reading.BadgeBounds : null, frameWidth, frameHeight,
-            guessed);
+        var badgeRead = Real(reading.BadgeBounds);
+        return new PanelPin(reading.Bounds, first, pitch, badgeRead ? reading.BadgeBounds : EstimateBadge(reading.Bounds), frameWidth, frameHeight,
+            guessed, !badgeRead);
     }
+
+    /// <summary>
+    /// Where the game's difficulty badge stands in a panel when none was read (the break pill sits under it): 0.313 of the panel's
+    /// height down, 0.015 of its width in, 0.82 wide, 0.042 high. Measured on the MOLE bottom seat (panel 477x641, bar 392x27 at 7, 201),
+    /// and the gap between the instability and composition lines of the pilot seat's panel fits the same shares.
+    /// </summary>
+    private static PixelRect EstimateBadge(PixelRect panel) => new(
+        panel.X + (int)Math.Round(panel.Width * 0.015), panel.Y + (int)Math.Round(panel.Height * 0.313),
+        (int)Math.Round(panel.Width * 0.82), (int)Math.Round(panel.Height * 0.042));
 
     private static bool Real(PixelRect r) => r.Width > 0 && r.Height > 0;
 }
