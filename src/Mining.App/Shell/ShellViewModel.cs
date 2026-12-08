@@ -74,6 +74,9 @@ public sealed class ShellViewModel : ObservableObject
 
     public RailItem Current => _current!;
 
+    /// <summary>The reader's status line ("Game not focused") is about scanning, so only the Scan page shows it.</summary>
+    public bool ShowsReaderStatus => _current?.Id == "scan";
+
     /// <summary>The showing module's view.</summary>
     public FrameworkElement View => ViewOf(Current);
 
@@ -84,7 +87,7 @@ public sealed class ShellViewModel : ObservableObject
         if (_current is not null) _current.IsSelected = false;
         _current = item;
         item.IsSelected = true;
-        Raise(nameof(Current), nameof(View));
+        Raise(nameof(Current), nameof(View), nameof(ShowsReaderStatus));
     }
 
     public bool Select(string id)

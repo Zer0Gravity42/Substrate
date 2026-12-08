@@ -256,6 +256,13 @@
                             <TextBlock Text="Shorter game windows are not read: the text is too small." Style="{StaticResource Hint}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="REFINERY TERMINAL" Style="{StaticResource Label}" />
+                            <CheckBox Content="Read orders off the refinery terminal (experimental)" IsChecked="{Binding ReadRefineryTerminal}" />
+                            <TextBlock Text="Looks for the terminal's work-order panels while you are not mining and adds what it reads to the Refinery page, tagged from terminal. Orders the game log reports completed are marked ready either way." Style="{StaticResource Hint}" Margin="26,4,0,0" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>

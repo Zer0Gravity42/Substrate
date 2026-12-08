@@ -210,7 +210,7 @@ public class UiRenderTests
             ["General"] = ["ThemeSwatches", "EditModeHotkeyText", "ThatWasWrongHotkeyText", "MuteHotkeyText", "TrainingCaptureHotkeyText", "VersionText", "OpenDataFolderCommand", "YourStats"],
             ["Overlay"] = ["Opacity", "ShowTopLine", "ShowQualityRing", "ShowBreakPill", "BreakSolo", "BreakCrew", "CountActiveModules", "ShowSellValue", "PriceModes", "PriceModeIndex", "PriceAgeText", "MarketAgeText", "ShowRarityColour", "FollowPanelDrift", "ResetOverlayPositionsCommand", "ResetOverlayText"],
             ["Alerts"] = ["QualityThreshold", "QualityOverrideRows", "AddQualityOverrideCommand", "OverridableOres", "SoundsLabel", "SoundsOn", "SpeakQuality", "SoundVolumePercent", "TestTargetSoundCommand", "TestQualitySoundCommand", "TestCanMineSoundCommand", "TestCannotMineSoundCommand", "MaxMassText"],
-            ["Reader"] = ["GameFolderText", "HealthText", "HealthDetail", "WarningText", "ShowRawRead", "MinReadableHeightText"],
+            ["Reader"] = ["GameFolderText", "HealthText", "HealthDetail", "WarningText", "ShowRawRead", "MinReadableHeightText", "ReadRefineryTerminal"],
             ["Training"] = ["AutoTrainingCapture", "AutoCaptureText", "OpenAutoFolderCommand", "MakeAutoZipCommand", "AutoZipText", "SendFramesByItself", "SendFramesAskFirst", "UploadStatusText", "SendUploadNowCommand", "TrainingManufacturers", "TrainingManufacturer", "TrainingFovText", "TrainingManufacturerNote", "TrainingFolder", "TrainingNameText", "ShareStats", "ShowStatsPreviewCommand", "NewStatsIdCommand", "StatsIdLine", "ShareStatusText"],
         };
         Ui.Value.Invoke(() =>
@@ -319,11 +319,12 @@ public class UiRenderTests
             Assert.InRange(centre.X, stage.ActualWidth / 2 - 2, stage.ActualWidth / 2 + 2);
             Assert.InRange(centre.Y, stage.ActualHeight / 2 - 2, stage.ActualHeight / 2 + 2);
 
-            // Only a very short window makes the page scroll.
+            // The page never needs to scroll: at the smallest height the window allows it still fits (the reader's
+            // status line, which used to take room above it, shows on the Scan page only).
             StageBottom(900);
             Assert.Equal(0, scroll.ScrollableHeight, 1);
             StageBottom(380);
-            Assert.True(scroll.ScrollableHeight > 0, "a very short window should scroll");
+            Assert.Equal(0, scroll.ScrollableHeight, 1);
             window.Close();
         });
     }
@@ -565,9 +566,12 @@ public class UiRenderTests
         {
             var now = new DateTimeOffset(2026, 12, 4, 20, 0, 0, TimeSpan.Zero);
             var vm = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default) { Clock = () => now };
+            vm.Prices = Mining.Core.Pricing.PriceBook.FromUexJson(
+                """{"status":"ok","data":[ {"name":"Gold","price_sell":10000}, {"name":"Bexalite","price_sell":2500} ]}""", now);
             var book = new Mining.Core.Refining.RefineryBook();
             book.Add("ARC-L1 Wide Forest Station", "Quantainium, Taranite", 32, now.AddHours(-3), TimeSpan.FromHours(2));
             book.Add("CRU-L1 Ambitious Dream Station", "Bexalite", 12.5, now, TimeSpan.FromMinutes(83));
+            book.Add("Levski", "Gold", 6.6, now.AddHours(-1), TimeSpan.FromMinutes(40));
             vm.RefineryOrders = book;
             var window = new MainWindow(vm, (_, _) => false)
             {
@@ -579,7 +583,7 @@ public class UiRenderTests
             window.Shell.RefreshBadges();
             Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "window-refinery-orders.png");
             window.Close();
-            Assert.Equal(1, vm.RefineryDoneCount);
+            Assert.Equal(2, vm.RefineryDoneCount);
         });
     }
 

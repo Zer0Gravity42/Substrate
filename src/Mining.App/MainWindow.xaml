@@ -77,7 +77,16 @@
             </Grid.RowDefinitions>
 
             <!-- Always there: what the reader is doing, in a line -->
-            <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10">
+            <Border Grid.Row="0" Padding="12,8" Margin="0,0,0,10">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource CardBorder}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Shell.ShowsReaderStatus, ElementName=Root}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Move overlay" Command="{Binding MoveOverlayCommand}" Padding="10,2" Margin="12,0,0,0" VerticalAlignment="Center">
                         <Button.ToolTip>

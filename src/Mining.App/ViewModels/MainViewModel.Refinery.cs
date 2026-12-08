@@ -11,7 +11,11 @@ namespace Mining.App.ViewModels;
 /// method, cost), empty for typed ones.
 /// </summary>
 public sealed record RefineryOrderRow(string Id, string Station, string Contents, string ScuText, string LeftText, string DoneAtText, bool IsDone, ICommand Collect,
-    bool IsAuto = false, string Detail = "", double Progress = 0, string StatusText = "", string ActionText = "", string ValueText = "");
+    bool IsAuto = false, string Detail = "", double Progress = 0, string StatusText = "", string ActionText = "", string ValueText = "")
+{
+    /// <summary>Where the order came from, so it is clear whether the reader or the player put it on the list.</summary>
+    public string SourceText => IsAuto ? "from terminal" : "typed";
+}
 
 /// <summary>The Refinery page's order book: the player notes each work order they start, and the rail shows a badge when one is done.</summary>
 public sealed partial class MainViewModel
@@ -172,7 +176,7 @@ public sealed partial class MainViewModel
                 progress,
                 done ? "READY" : "REFINING",
                 done ? "Collect" : "Cancel",
-                OrderValue(o) is { } v ? "≈ " + SellValue.Format(v) + " aUEC" : "");
+                OrderValue(o) is { } v ? "≈ " + SellValue.FormatExact(v) + " aUEC" : "");
         }).ToList();
         _anyOrderDone = _orders.All.Any(o => o.Auto && o.IsDone(now));
         Raise(nameof(OrderRows), nameof(HasOrders), nameof(RefineryDoneCount), nameof(ReadyCountText), nameof(RefiningCountText),
@@ -210,7 +214,7 @@ public sealed partial class MainViewModel
         get
         {
             var values = _orders.All.Select(OrderValue).Where(v => v is not null).Select(v => v!.Value).ToList();
-            return values.Count == 0 ? "" : "≈ " + SellValue.Format(values.Sum()) + " aUEC";
+            return values.Count == 0 ? "" : "≈ " + SellValue.FormatExact(values.Sum()) + " aUEC";
         }
     }
 
@@ -255,7 +259,8 @@ public sealed partial class MainViewModel
         var parts = new List<string>();
         if (o.Number >= 0) parts.Add($"work order {o.Number.ToString(CultureInfo.InvariantCulture)}");
         if (o.Method.Length > 0) parts.Add(o.Method);
-        if (o.Cost >= 0) parts.Add(o.Cost.ToString("#,0.##", CultureInfo.InvariantCulture) + " aUEC");
+        if (o.Cost >= 0) parts.Add("cost " + o.Cost.ToString("#,0.##", CultureInfo.InvariantCulture) + " aUEC");
+        else parts.Add("no quote read");
         return string.Join(" · ", parts);
     }
 
