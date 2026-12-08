@@ -338,10 +338,9 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <!-- Sends the frames of this read to the developer; on by default while the app is early. Shares the ore rows' line. -->
+                        <!-- Sends the frames of this read to the developer; on by default while the app is early. Shares the ore rows' line; no sub-text. -->
                         <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="16,0,0,8" Width="345">
                             <CheckBox Content="Send mining data to the developer to improve the app" IsChecked="{Binding SendFrames}" />
-                            <TextBlock Text="Cut-outs of scans, pings and refinery screens, never the whole screen. Switch off any time." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="26,2,0,0" />
                         </StackPanel>
                         </Grid>
                     </StackPanel>
