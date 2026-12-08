@@ -156,16 +156,22 @@ public class AnchorStabilizerTests
     public void A_read_value_stays_drawn_while_its_number_alternates_with_reading_and_misses()
     {
         var (s, c) = Make();
-        var value = Assert.IsType<FarTagItem>(Assert.Single(PlanAt(s, c, Active([Number(3200, "Gold", TagA)]))));
+        var tags = new FarTagPlacer(); // as the overlay window does: a pixel of jitter keeps the place
+        IReadOnlyList<OverlayItem> Step(OverlayState state)
+        {
+            c.Advance(Tick);
+            return OverlayPlanner.Plan(state, new Settings(), W, H, stabilizer: s, tagAt: tags.Place(FarTagPlacer.Pick(state), W, H));
+        }
+        var value = Assert.IsType<FarTagItem>(Assert.Single(Step(Active([Number(3200, "Gold", TagA)]))));
         Assert.Equal("Gold", value.Style.Text);
 
         var ticks = new[] { true, false, true, false, true }; // Unsure near the number, then a finder miss, ...
         foreach (var (unsure, i) in ticks.Select((u, i) => (u, i)))
         {
             var near = TagA with { X = TagA.X + i % 3 - 1, Y = TagA.Y + 1 };
-            Assert.Equal(value, Assert.Single(PlanAt(s, c, Active(unsure ? [Unclear(near)] : []))));
+            Assert.Equal(value, Assert.Single(Step(Active(unsure ? [Unclear(near)] : []))));
         }
-        Assert.Equal(value, Assert.Single(PlanAt(s, c, Active([Number(3200, "Gold", TagA)]))));
+        Assert.Equal(value, Assert.Single(Step(Active([Number(3200, "Gold", TagA)]))));
     }
 
     [Fact]

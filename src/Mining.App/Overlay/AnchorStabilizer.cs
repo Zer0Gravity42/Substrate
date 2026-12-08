@@ -84,7 +84,7 @@ public sealed class AnchorStabilizer
         }
     }
 
-    /// <summary>Forgets every held element and the held far-tag value (the overlay went inactive, or edit mode toggled).</summary>
+    /// <summary>Forgets every held element and the held far-tag value (the overlay went inactive).</summary>
     public void Reset()
     {
         _tag.Drawn = [];
@@ -120,8 +120,10 @@ public sealed class AnchorStabilizer
         if (ping.Tag?.Kind == TagKind.Unsure && _value is { } value && ReadConfirmer.Near(value.Bounds, ping.Result.Bounds)
             && _now - value.Read <= FarTagHold)
         {
-            _value = value with { Bounds = ping.Result.Bounds, Seen = _now };
-            return [value.Drawn];
+            // The value stays, drawn where the ping is now placed (live placement: the ping may have moved).
+            var moved = value.Drawn with { Anchor = drawn.Anchor };
+            _value = value with { Drawn = moved, Bounds = ping.Result.Bounds, Seen = _now };
+            return [moved];
         }
 
         _value = null; // unread elsewhere, past the hold, or another kind of tag: never the old value

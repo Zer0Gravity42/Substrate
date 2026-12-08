@@ -16,13 +16,14 @@ public class PanelGeometryTests
     /// (badgeDx, badgeDy) from its top-left unless <paramref name="badge"/> is false.
     /// </summary>
     private static PanelView Panel(int x, int y, char seat = 'W', double scale = 1.9, bool badge = true, bool valid = true,
-        int badgeDx = BadgeDx, int badgeDy = BadgeDy)
+        int badgeDx = BadgeDx, int badgeDy = BadgeDy, int[]? rowTops = null)
     {
+        rowTops ??= [0, 30, 60];
         var composition = new List<CompositionRow>();
         var scu = new List<ScuRow>();
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < rowTops.Length; i++)
         {
-            var b = new PixelRect(x + 20, y + 200 + i * 30, 300, 12);
+            var b = new PixelRect(x + 20, y + 200 + rowTops[i], 300, 12);
             composition.Add(new(30, "BEXALITE (RAW)", 850, b));
             scu.Add(new("Bexalite", false, 30, 850, 2.0, b));
         }
@@ -40,6 +41,31 @@ public class PanelGeometryTests
         Make.State(status, pings: [], panel: panel);
 
     private static PixelRect Moved(PixelRect r, int dx, int dy) => r with { X = r.X + dx, Y = r.Y + dy };
+
+    [Fact]
+    public void PitchIsTheSmallerOfTwoUnevenGaps()
+    {
+        // Final review, 2026-12-08: rows at 0/20/46 measured 26 (the larger gap), a row low by the fourth row.
+        Assert.Equal(20, PanelGeometry.Measure(Panel(3021, 836, rowTops: [0, 20, 46]), W, H)!.RowPitch);
+    }
+
+    [Fact]
+    public void AnOddFirstPitchIsCorrectedByLaterReads()
+    {
+        var g = new PanelGeometry();
+        g.Update(State(Panel(3021, 836, rowTops: [0, 26, 52])), W, H);
+        g.Update(State(Panel(3021, 836)), W, H);
+        Assert.Equal(30, g.Update(State(Panel(3021, 836)), W, H)!.RowPitch);
+    }
+
+    [Fact]
+    public void OneOddReadDoesNotMoveTheGrid()
+    {
+        var g = new PanelGeometry();
+        g.Update(State(Panel(3021, 836)), W, H);
+        g.Update(State(Panel(3021, 836)), W, H);
+        Assert.Equal(30, g.Update(State(Panel(3021, 836, rowTops: [0, 26, 52])), W, H)!.RowPitch);
+    }
 
     [Fact]
     public void PlacesFromThisRead()

@@ -22,6 +22,9 @@ public sealed class PanelGeometry
     /// <summary>Frame pixels a move must reach on an axis to count; smaller ones are the reader's own jitter.</summary>
     public const int DriftDeadband = 2;
 
+    /// <summary>How many measured row pitches the grid's pitch is taken from.</summary>
+    public const int PitchReads = 5;
+
     /// <summary>Reads without a panel after which the memory is dropped (the rock view's own hold).</summary>
     public const int GoneReads = RockViewHold.Misses;
 
@@ -42,6 +45,7 @@ public sealed class PanelGeometry
     private PixelRect? _row;
     private int _pitch;
     private bool _pitchGuessed;
+    private readonly List<int> _pitches = []; // the last PitchReads measured pitches, oldest first
     private PixelRect? _badge;
 
     // Where the panel was last drawn, for the dead band and Unapplied.
@@ -109,6 +113,7 @@ public sealed class PanelGeometry
         _row = null;
         _pitch = 0;
         _pitchGuessed = false;
+        _pitches.Clear();
         _badge = null;
     }
 
@@ -120,14 +125,27 @@ public sealed class PanelGeometry
             _row = Rel(row);
         if (measured.FirstRow is not null && measured.RowPitch > 0)
         {
-            // The first pitch is kept: a later read's rows off the grid are drawn where they were read, never moving the grid.
-            // Only a measured pitch replaces a guessed one.
-            if (_pitch <= 0 || (_pitchGuessed && !measured.PitchGuessed))
-                (_pitch, _pitchGuessed) = (measured.RowPitch, measured.PitchGuessed);
+            // The grid's pitch is the one most of the last few reads measured (the oldest on a tie), so one odd read neither
+            // sets nor moves it and later good reads correct an odd first one. A guessed pitch is used only until one is measured.
+            if (measured.PitchGuessed)
+            {
+                if (_pitch <= 0)
+                    (_pitch, _pitchGuessed) = (measured.RowPitch, true);
+            }
+            else
+            {
+                _pitches.Add(measured.RowPitch);
+                if (_pitches.Count > PitchReads)
+                    _pitches.RemoveAt(0);
+                (_pitch, _pitchGuessed) = (MostCommon(_pitches), false);
+            }
         }
         if (measured.Badge is { } badge && Moved(_badge, Rel(badge)))
             _badge = Rel(badge);
     }
+
+    private static int MostCommon(List<int> values) =>
+        values.Select((v, i) => (v, i)).GroupBy(p => p.v).OrderByDescending(g => g.Count()).ThenBy(g => g.Min(p => p.i)).First().Key;
 
     private static bool Moved(PixelRect? kept, PixelRect now) =>
         kept is not { } k || Math.Abs(k.X - now.X) >= DriftDeadband || Math.Abs(k.Y - now.Y) >= DriftDeadband
@@ -157,7 +175,7 @@ public sealed class PanelGeometry
             var right = rows.Max(r => (long)r.X + r.Width);
             first = new PixelRect(left, rows[0].Y, (int)Math.Min(int.MaxValue, right - left), rows[0].Height);
             var gaps = rows.Zip(rows.Skip(1), (a, b) => b.Y - a.Y).Where(g => g > 0).Order().ToList();
-            pitch = gaps.Count > 0 ? gaps[gaps.Count / 2] : 0;
+            pitch = gaps.Count > 0 ? gaps[(gaps.Count - 1) / 2] : 0; // the lower middle of the gaps
             if (pitch < 1)
             {
                 pitch = Math.Max(rows[0].Height + 1, (int)Math.Round(rows[0].Height * 1.85));

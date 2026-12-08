@@ -420,6 +420,31 @@ public class OverlayPlannerTests
     }
 
     [Fact]
+    public void A_held_value_follows_its_ping_while_it_reads_as_Reading()
+    {
+        // Final review, 2026-12-08: the held value stayed at its old place for up to 3 s while the ping, still "Reading…",
+        // had moved 20 px; with live placement it must sit on the ping.
+        var now = new DateTime(2026, 12, 8, 2, 0, 0, DateTimeKind.Utc);
+        var stabilizer = new AnchorStabilizer(() => now);
+        var placer = new FarTagPlacer();
+        var a = new PixelRect(1800, 1000, 72, 36);
+        List<FarTagItem> Tick(PingView ping)
+        {
+            now = now.AddMilliseconds(200);
+            var state = State(pings: [ping]);
+            return OverlayPlanner.Plan(state, new Settings(), W, H, stabilizer: stabilizer, tagAt: placer.Place(FarTagPlacer.Pick(state), W, H))
+                .OfType<FarTagItem>().ToList();
+        }
+
+        var value = Assert.Single(Tick(new(new PingResult(PingState.Match, a, 4500, [], "4500"), new TagView(TagKind.Resource, "Iron"))));
+        var held = Assert.Single(Tick(new(new PingResult(PingState.Unclear, a with { X = a.X + 20 }, null, [], null), new TagView(TagKind.Unsure, "Reading…"))));
+        Assert.Equal(value.Style, held.Style);
+        Assert.Equal(a.X + 20, held.Anchor.X);
+        var missed = Assert.Single(Tick(new(null, null)));
+        Assert.Equal(a.X + 20, missed.Anchor.X);
+    }
+
+    [Fact]
     public void ShipAndUnclearDrawNoTag()
     {
         var at = new PixelRect(1800, 1000, 72, 36);
