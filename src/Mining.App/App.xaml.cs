@@ -16,10 +16,24 @@ public partial class App : Application
 {
     private AppHost? _host;
     private MediaSoundSink? _sounds;
+    private SingleInstance? _instance;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        var options = AppOptions.Parse(e.Args);
+        if (options.ReplayFolder is null)
+        {
+            // One live copy: a second one would answer the same hotkeys and draw a second overlay.
+            _instance = SingleInstance.TryClaim(SingleInstance.LiveName);
+            if (_instance is null)
+            {
+                if (!SingleInstance.ShowOther())
+                    MessageBox.Show("Substrate is already running.", "Substrate", MessageBoxButton.OK, MessageBoxImage.Information);
+                Shutdown(0);
+                return;
+            }
+        }
         Themes.ThemeManager.Apply(Resources, null); // the default look until the settings are read
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         TaskScheduler.UnobservedTaskException += (_, args) => args.SetObserved();
@@ -30,7 +44,6 @@ public partial class App : Application
 
         try
         {
-            var options = AppOptions.Parse(e.Args);
             _host = new AppHost(options, paths, Dispatcher);
             Themes.ThemeManager.Apply(Resources, _host.Settings.Theme);
 
@@ -205,6 +218,7 @@ public partial class App : Application
     {
         _sounds?.Dispose();
         _host?.Dispose();
+        _instance?.Dispose();
         base.OnExit(e);
     }
 
