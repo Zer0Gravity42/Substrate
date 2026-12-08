@@ -118,9 +118,9 @@ public class ShellTests
 public class IconSetTests
 {
     [Fact]
-    public void The_whole_set_is_here_the_34_icons_and_the_logo()
+    public void The_whole_set_is_here_the_35_icons_and_the_logo()
     {
-        Assert.Equal(35, IconData.All.Count);
+        Assert.Equal(36, IconData.All.Count);
         Assert.Contains("substrate-mark", IconData.All.Keys);
         Assert.Contains("settings-gear", IconData.All.Keys);
     }
