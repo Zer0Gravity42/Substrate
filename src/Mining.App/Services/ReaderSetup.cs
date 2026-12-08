@@ -225,8 +225,11 @@ public sealed class ReaderSetup : IDisposable
             // owner's frames. Without them the header-located template reader above stays.
             var columns = Mining.Reader.Panel.Shape.LabelColumnShape.LoadFolder(Path.Combine(models, "panel-columns"));
             var numerals = Mining.Reader.Panel.Shape.NumeralShapes.LoadFolder(Path.Combine(models, "panel-numerals"));
+            // True when the shape reader names the rows with the line model or text recognition, not the template letters.
+            var namesNotByLetters = false;
             if (columns.Count > 0 && numerals.Count > 0)
             {
+                namesNotByLetters = lineModel is not null || ocr is { Available: true };
                 var lineSeats = Mining.Reader.Panel.Shape.ShapePanelReader.LineSeats.ToHashSet();
                 var otherSeats = Mining.Reader.Panel.Shape.PanelLayouts.Default.ByLetter.Keys.Where(k => !lineSeats.Contains(k)).ToHashSet();
                 // The seats of the ship in use are looked for first (the Loadout page's ship until the game log names it).
@@ -247,7 +250,8 @@ public sealed class ReaderSetup : IDisposable
             text.Append(reader.MissingCharacters.Count == 0 ? "" : $" (missing {string.Join(" ", reader.MissingCharacters)})");
             if (reader.IncompleteWarning is { } panelWarning)
                 warnings.Add($"{panelWarning}: every panel reads unclear");
-            if (reader.LetterWarning is { } letters)
+            // Missing letters only matter when the template letters read the names.
+            if (!namesNotByLetters && reader.LetterWarning is { } letters)
                 warnings.Add(letters);
         }
         status.Add($"Panel templates read from {panelFolder}");
