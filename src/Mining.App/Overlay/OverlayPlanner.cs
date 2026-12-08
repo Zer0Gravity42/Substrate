@@ -40,7 +40,7 @@ public sealed record PanelNoteItem(PixelRect Anchor, string Text) : OverlayItem;
 
 /// <summary>
 /// Decides what the overlay draws for one reading: nothing unless the status is Active; one far-tag pop-up,
-/// for the first ping with a tag (<see cref="FarTagPinner.Pick"/>: nearest the centre; none for
+/// for the first ping with a tag (<see cref="FarTagPlacer.Pick"/>: nearest the centre; none for
 /// <see cref="Mining.Core.Overlay.TagKind.None"/>; a grey "Reading…" for a tag found but not read yet), drawn
 /// at its pin once a read number set one (<see cref="FarTagPinner"/>), never where the game's tag is this read;
 /// panel notes, the top line and the badge pill only for a valid panel
@@ -90,7 +90,7 @@ public static class OverlayPlanner
 
         // One pop-up: the first ping with a drawn tag (nearest the centre), at the pin; its look comes from this read
         // (or, with a stabiliser, from the read value it holds steady while its number stays on screen).
-        var ping = FarTagPinner.Pick(state);
+        var ping = FarTagPlacer.Pick(state);
         FarTagItem? tag = null;
         if (ping is not null && FarTagStyle.For(ping.Tag, hud, settings.ShowRarityColour) is { } style && Clamp(tagPin ?? ping.Result.Bounds) is { } anchor)
         {

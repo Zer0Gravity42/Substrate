@@ -95,7 +95,7 @@ public sealed class AnchorStabilizer
 
     /// <summary>
     /// The far tag to draw (see the class summary). <paramref name="ping"/> is this read's ping for the slot
-    /// (<see cref="FarTagPinner.Pick"/>) and <paramref name="drawn"/> the tag drawn for it as read; either null
+    /// (<see cref="FarTagPlacer.Pick"/>) and <paramref name="drawn"/> the tag drawn for it as read; either null
     /// = no tag this read.
     /// </summary>
     public IReadOnlyList<OverlayItem> HoldTag(PingView? ping, FarTagItem? drawn)
@@ -111,7 +111,7 @@ public sealed class AnchorStabilizer
             return Hold(_tag, []);
         }
 
-        if (FarTagPinner.IsNumberRead(ping))
+        if (FarTagPlacer.IsNumberRead(ping))
         {
             _value = new Value(drawn, ping.Result.Bounds, _now, _now);
             _tag.Drawn = []; // a held "Reading…" or SHIP never comes back over a value

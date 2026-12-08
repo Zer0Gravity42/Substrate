@@ -32,7 +32,7 @@ public sealed class HudAnchorMemory
 
         // Pings come nearest the frame centre first: the first drawn one is the tag the player is looking at
         // (the one the overlay's pop-up is drawn for; an unclear ping is never it).
-        var tag = FarTagPinner.Pick(state);
+        var tag = FarTagPlacer.Pick(state);
         var panel = state.Panel is { } view && (view.Summary is not null || view.Pending) ? PanelOf(view.Reading) : null;
 
         lock (_gate)
