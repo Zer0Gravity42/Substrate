@@ -208,7 +208,7 @@ public class UiRenderTests
     {
         var want = new Dictionary<string, string[]>
         {
-            ["General"] = ["ThemeSwatches", "EditModeHotkeyText", "ThatWasWrongHotkeyText", "MuteHotkeyText", "TrainingCaptureHotkeyText", "VersionText", "OpenDataFolderCommand", "YourStats"],
+            ["General"] = ["ThemeSwatches", "ThatWasWrongHotkeyText", "MuteHotkeyText", "TrainingCaptureHotkeyText", "VersionText", "OpenDataFolderCommand", "YourStats"],
             ["Overlay"] = ["Opacity", "ShowTopLine", "ShowBreakPill", "BreakSolo", "BreakCrew", "CountActiveModules", "ShowSellValue", "PriceModes", "PriceModeIndex", "PriceAgeText", "MarketAgeText", "ShowRarityColour", "FollowPanelDrift", "ResetOverlayPositionsCommand", "ResetOverlayText"],
             ["Alerts"] = ["QualityThreshold", "QualityOverrideRows", "AddQualityOverrideCommand", "OverridableOres", "SoundsLabel", "SoundsOn", "SpeakQuality", "SoundVolumePercent", "TestTargetSoundCommand", "TestQualitySoundCommand", "TestCanMineSoundCommand", "TestCannotMineSoundCommand"],
             ["Reader"] = ["GameFolderText", "HealthText", "HealthDetail", "WarningText", "ShowRawRead", "MinReadableHeightText", "ReadRefineryTerminal"],
@@ -387,13 +387,8 @@ public class UiRenderTests
             window.Shell.Select("scan");
             Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "window-move-overlay.png");
 
-            // The button is in the strip, on its right-hand end, and the strip's text stays on the left.
-            var button = Logical<Button>(window).Single(b => Equals(b.Content, "Move overlay"));
-            Assert.True(button.IsVisible);
-            Assert.Same(vm.MoveOverlayCommand, button.Command);
-            var strip = (FrameworkElement)button.Parent is DockPanel dock ? dock : throw new Xunit.Sdk.XunitException("the button is not in the status strip");
-            var right = button.TranslatePoint(new Point(button.ActualWidth, 0), strip).X;
-            Assert.InRange(right, strip.ActualWidth - 2, strip.ActualWidth + 1);
+            // The overlay places itself: there is no Move overlay button.
+            Assert.DoesNotContain(Logical<Button>(window), b => Equals(b.Content, "Move overlay"));
 
             // The plus button's middle is the middle of the chip row's first line.
             var page = (FrameworkElement)window.Shell.View;

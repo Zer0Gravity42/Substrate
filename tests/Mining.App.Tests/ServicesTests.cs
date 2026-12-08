@@ -239,7 +239,7 @@ public class SettingsHubTests
             ShowBreakPill = false,
             AutoTrainingCapture = true,
             ReadRefineryTerminal = true,
-            EditModeHotkey = "Ctrl+Shift+F5",
+            ThatWasWrongHotkey = "Ctrl+Shift+F5",
             MuteHotkey = "Alt+F9",
             ShareStats = true,
             ShareStatsConsentVersion = 1,
@@ -531,9 +531,9 @@ public class HotkeysTests
     }
 
     [Fact]
-    public void Defaults_are_alt_shift_e_w_m_t()
+    public void Defaults_are_alt_shift_w_m_t()
     {
-        Assert.Equal(["Alt+Shift+E", "Alt+Shift+W", "Alt+Shift+M", "Alt+Shift+T"], Hotkeys.Defaults.Select(d => d.Text));
+        Assert.Equal(["Alt+Shift+W", "Alt+Shift+M", "Alt+Shift+T"], Hotkeys.Defaults.Select(d => d.Text));
     }
 
     [Fact]
@@ -541,7 +541,7 @@ public class HotkeysTests
     {
         using var hotkeys = new Hotkeys(new IntPtr(0x7FFF_FFF0)); // not a window
         var failures = hotkeys.RegisterDefaults();
-        Assert.Equal(4, failures.Count);
+        Assert.Equal(3, failures.Count);
         Assert.All(failures, f => Assert.Contains("Alt+Shift+", f.ToString()));
     }
 

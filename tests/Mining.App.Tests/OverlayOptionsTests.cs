@@ -59,4 +59,13 @@ public class OverlayOptionsTests
         Assert.False(o.OverlayDebug);
         Assert.Null(o.ReplayFolder);
     }
+
+    [Fact]
+    public void EditDemoIsNotAnOption()
+    {
+        var o = AppOptions.Parse(["--replay", "x", "--edit-demo"]);
+
+        Assert.NotNull(o.Error);
+        Assert.Contains("usage:", o.Error);
+    }
 }

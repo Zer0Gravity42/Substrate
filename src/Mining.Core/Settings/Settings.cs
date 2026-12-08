@@ -142,16 +142,13 @@ public sealed class Settings
     public const int DefaultMinReadableHeight = 2000;
 
     /// <summary>
-    /// Global hotkeys as text such as "Alt+Shift+E" (Ctrl is avoided: held in the game it makes the ship go down): at least one of Ctrl/Alt/Shift/Win plus one key, no
+    /// Global hotkeys as text such as "Alt+Shift+W" (Ctrl is avoided: held in the game it makes the ship go down): at least one of Ctrl/Alt/Shift/Win plus one key, no
     /// two the same. The app checks them (an invalid or duplicate value falls back to the defaults).
     /// </summary>
-    public string EditModeHotkey { get; set; } = DefaultEditModeHotkey;
-
     public string ThatWasWrongHotkey { get; set; } = DefaultThatWasWrongHotkey;
 
     public string MuteHotkey { get; set; } = DefaultMuteHotkey;
 
-    public const string DefaultEditModeHotkey = "Alt+Shift+E";
     public const string DefaultThatWasWrongHotkey = "Alt+Shift+W";
     public const string DefaultMuteHotkey = "Alt+Shift+M";
 

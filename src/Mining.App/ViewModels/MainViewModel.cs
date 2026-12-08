@@ -643,13 +643,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>A hotkey changed and was saved; the app re-registers both hotkey paths.</summary>
     public event Action? HotkeysChanged;
 
-    /// <summary>The edit-overlay hotkey as text, e.g. "Ctrl+Alt+E". Invalid or duplicate input is refused with a notice.</summary>
-    public string EditModeHotkeyText
-    {
-        get => _get().EditModeHotkey;
-        set => ChangeHotkey(HotkeyAction.EditMode, value);
-    }
-
     public string ThatWasWrongHotkeyText
     {
         get => _get().ThatWasWrongHotkey;
@@ -700,7 +693,7 @@ public sealed partial class MainViewModel : ObservableObject
             Change(x => HotkeySettings.TryChange(x, action, text));
             HotkeysChanged?.Invoke();
         }
-        Raise(nameof(EditModeHotkeyText), nameof(ThatWasWrongHotkeyText), nameof(MuteHotkeyText), nameof(TrainingCaptureHotkeyText),
+        Raise(nameof(ThatWasWrongHotkeyText), nameof(MuteHotkeyText), nameof(TrainingCaptureHotkeyText),
             nameof(HotkeyHintText), nameof(SoundsLabel), nameof(TrainingNameText));
     }
 

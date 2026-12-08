@@ -368,20 +368,4 @@ public class PanelPinnerTests
         Assert.Equal(tag, Assert.Single(OverlayPlanner.Plan(state, h.Settings, W, H, pin: pin).OfType<FarTagItem>()).Anchor);
     }
 
-    [Fact]
-    public void Edit_mode_offsets_still_move_the_pinned_items()
-    {
-        var h = new Harness();
-        h.Read(Panel(Kind.Valid));
-        var note = h.Read(Panel(Kind.Valid, 50, 50)).OfType<NoteItem>().First();
-        var size = new Size(100, 20);
-
-        var plain = OverlayMath.Place(note.Anchor, h.Settings.LayoutFor(Mon, OverlayElements.CloseNotes), 1, size, Placement.RightOfRows);
-        var edit = new EditMode(() => h.Settings, _ => { }, Mon);
-        edit.Drag(OverlayElements.CloseNotes, 30, -12);
-        var moved = OverlayMath.Place(note.Anchor, h.Settings.LayoutFor(Mon, OverlayElements.CloseNotes), 1, size, Placement.RightOfRows);
-
-        Assert.Equal((plain.X + 30, plain.Y - 12), (moved.X, moved.Y));
-        Assert.True(h.Settings.PanelPins.ContainsKey(Mon), "moving an element keeps the pin");
-    }
 }

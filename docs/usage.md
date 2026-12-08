@@ -31,8 +31,7 @@ Replay options: `--ui-height <px>` (replay assumes a 2160 px UI; set another) or
 (use each screenshot's own height); `--overlay-debug` (overlay in a normal window over the replayed
 frame); `--overlay-shots <folder>` (also saves one composite PNG per distinct frame);
 `--settings <file>` (use that settings file); `--fonts <folder>` (read the Blender Pro fonts from
-that folder, e.g. `tools/webfonts`, instead of the app's fonts folder); `--edit-demo` (scripted
-edit-mode check). These only apply with `--replay`. A bad argument starts live mode and shows the
+that folder, e.g. `tools/webfonts`, instead of the app's fonts folder). These only apply with `--replay`. A bad argument starts live mode and shows the
 error in the app window.
 
 Replay reads each screenshot twice (values show only when two reads agree, see Reader state), so it
@@ -120,7 +119,6 @@ section):
 
 | Keys | Action |
 |---|---|
-| Alt+Shift+E | Enter or leave overlay edit mode. |
 | Alt+Shift+W | "That was wrong": save the current frame and what was read. |
 | Alt+Shift+M | Mute or unmute sounds. |
 | Alt+Shift+T | Training capture: save the last frame read, numbered, in the training folder. |
@@ -146,40 +144,23 @@ Windows or everyday programs already use are refused, because the keys still rea
 Ctrl+V, Ctrl+X, Ctrl+Z, Ctrl+Y, Ctrl+A, Ctrl+S, Alt+F4, Alt+Tab, Ctrl+Esc, Win+L and any
 Ctrl+Alt+Delete. Invalid input keeps the old hotkey and the
 status area says why. The change applies at once and is saved in `settings.json`
-(`editModeHotkey`, `thatWasWrongHotkey`, `muteHotkey`, `trainingCaptureHotkey`); an invalid value there falls back to the
+(`thatWasWrongHotkey`, `muteHotkey`, `trainingCaptureHotkey`); an invalid value there falls back to the
 default. An older `settings.json` that already gives Alt+Shift+T to another action keeps it; the training
 capture then takes Alt+Shift+F8 (or Alt+Shift+F9). A settings file that still has the old Ctrl+Alt
-defaults (Ctrl+Alt+E, W, M and T) moves to the Alt+Shift ones once, when it is loaded.
+defaults (Ctrl+Alt+W, M and T) moves to the Alt+Shift ones once, when it is loaded.
 
 If another program already holds a combination, the app window shows a warning for it. The keyboard
 listener still catches it, so the action works, but the other program reacts to the keys too: choose another
 combination. If Alt+Shift+M is taken by another program, set the mute hotkey to something
 else, or untick **Sounds** in the Alerts section, which does the same thing.
 
-## Edit mode
-
-The **Move overlay** button at the right end of the status bar at the top of the app window does the same as
-Alt+Shift+E (with the game not running it tells you to start the game first). Edit mode greys the screen and makes the overlay elements movable: drag to move, mouse wheel to
-scale, right-click to reset an element. Sizes and offsets are limited so each note stays near what
-it labels. The layout is saved per monitor. The far tag and the panel notes stay where they were first
-placed and move only when you drag them here; right-click reset also clears that place, so the next
-read number (far tag) or scan panel read (panel notes) places it again.
-
-Edit mode ends and saves when you:
-
-- click **DONE**,
-- press Esc (click the dimmed screen first if Esc does nothing; that gives the overlay focus),
-- press Alt+Shift+E again,
-- or it leaves by itself: when the game window has been gone for 3 seconds (live only) or nothing
-  was dragged, scaled or reset for 10 minutes.
-
 ## "That was wrong"
 
 Press Alt+Shift+W when the overlay shows something wrong. The app saves the frame (`frame.png`) and
 what it read (`reading.json`) into a new folder
 `%LOCALAPPDATA%\MiningOverlay\misreads\<yyyyMMdd-HHmmss-fff>\`. These are the material for new
-labelled fixtures and templates. (Alt+Shift+E and Alt+Shift+W here are the defaults; the configured
-hotkeys apply.)
+labelled fixtures and templates. (Alt+Shift+W is the default; the configured
+hotkey applies.)
 
 ## Training captures
 

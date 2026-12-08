@@ -30,7 +30,7 @@ public sealed partial class MainViewModel
     private const string NotSet = "Not set";
 
     private string? _locationNote;
-    private ICommand? _removeTargetCommand, _editShipCommand, _applyGadgetCommand, _moveOverlayCommand;
+    private ICommand? _removeTargetCommand, _editShipCommand, _applyGadgetCommand;
 
     /// <summary>Set by the window: shows the page with this id (e.g. "loadout").</summary>
     public Action<string>? OpenPage { get; set; }
@@ -69,21 +69,6 @@ public sealed partial class MainViewModel
     // ---------------------------------------------------------------- ship and targets
 
     public ICommand EditShipCommand => _editShipCommand ??= new RelayCommand(() => OpenPage?.Invoke("ships"));
-
-    /// <summary>Set by the host: enters or leaves the overlay's edit mode, as the edit hotkey does.</summary>
-    public Action? MoveOverlay { get; set; }
-
-    /// <summary>
-    /// The "Move overlay" button. Edit mode closes by itself a few seconds after the game window is gone, so with no game
-    /// running it says what to do instead of opening for a moment.
-    /// </summary>
-    public ICommand MoveOverlayCommand => _moveOverlayCommand ??= new RelayCommand(() =>
-    {
-        if (_latest is { Status: EngineStatus.GameNotFocused } s && s.StatusDetail == ReadingPipeline.GameNotRunningText)
-            Notify($"Start Star Citizen first, then use Move overlay or {EditModeHotkeyText} to place the overlay.");
-        else
-            MoveOverlay?.Invoke();
-    });
 
     /// <summary>The chip's cross: drops that ore from the targets.</summary>
     public ICommand RemoveTargetCommand => _removeTargetCommand ??= new RelayCommand<string>(name =>

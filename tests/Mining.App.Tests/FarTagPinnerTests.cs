@@ -218,37 +218,7 @@ public class FarTagPinnerTests
         Assert.True(h.Settings.FarTagPins[Mon].IsUsable);
     }
 
-    [Fact]
-    public void Forgetting_lets_the_next_read_tag_pin_again()
-    {
-        var h = new Harness();
-        h.Read([Ping(TagKind.Resource, "Iron", At)]);
-        var edit = new EditMode(() => h.Settings, _ => { }, Mon);
 
-        Assert.True(edit.Reset(OverlayElements.FarTag));
-        h.Pinner.Forget(Mon);
-        var next = new PixelRect(700, 700, 36, 14);
-
-        Assert.Equal(next, Assert.Single(h.Read([Ping(TagKind.Resource, "Iron", next)])).Anchor);
-        Assert.Equal(next, h.Settings.FarTagPins[Mon].Anchor);
-    }
-
-    [Fact]
-    public void Edit_mode_offsets_and_scale_still_apply_on_top_of_the_pin()
-    {
-        var h = new Harness();
-        h.Read([Ping(TagKind.Resource, "Iron", At)]);
-        var tag = Assert.Single(h.Read([Ping(TagKind.Resource, "Iron", At with { X = 3000 })]));
-        var size = new Size(60, 21);
-        var plain = OverlayMath.Place(tag.Anchor, h.Settings.LayoutFor(Mon, OverlayElements.FarTag), 1, size, Placement.CenteredAbove);
-
-        var edit = new EditMode(() => h.Settings, _ => { }, Mon);
-        edit.Drag(OverlayElements.FarTag, -40, 25);
-        var moved = OverlayMath.Place(tag.Anchor, h.Settings.LayoutFor(Mon, OverlayElements.FarTag), 1, size, Placement.CenteredAbove);
-
-        Assert.Equal((plain.X - 40, plain.Y + 25), (moved.X, moved.Y));
-        Assert.True(h.Settings.FarTagPins.ContainsKey(Mon), "moving the tag keeps the pin");
-    }
 
     [Fact]
     public void Without_saving_pins_live_for_the_session_only()
@@ -301,17 +271,4 @@ public class FarTagPinnerTests
         Assert.Empty(h.Settings.FarTagPins);
     }
 
-    [Fact]
-    public void Edit_mode_sample_draws_the_far_tag_at_the_pin()
-    {
-        var h = new Harness();
-        h.Read([Ping(TagKind.Resource, "Iron", At)]);
-        var memory = new HudAnchorMemory();
-        memory.Remember(Make.State(EngineStatus.Active, pings: [Ping(TagKind.Resource, "Iron", new PixelRect(3000, 300, 36, 14))]), W, H);
-        var sample = SampleOverlayState.Create(W, H, 1.0, memory);
-
-        var tag = Assert.Single(OverlayPlanner.Plan(sample, h.Settings, W, H, tagPin: h.Pinner.Current(h.Settings, Mon, W, H)).OfType<FarTagItem>());
-
-        Assert.Equal(At, tag.Anchor);
-    }
 }

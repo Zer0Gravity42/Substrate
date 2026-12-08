@@ -417,14 +417,14 @@ public static class HotkeyTime
 /// <summary>The hotkeys in <see cref="Settings"/>: defaults, labels, checking and changing.</summary>
 public static class HotkeySettings
 {
-    public static IReadOnlyList<HotkeyAction> Actions { get; } = [HotkeyAction.EditMode, HotkeyAction.ThatWasWrong, HotkeyAction.Mute, HotkeyAction.TrainingCapture];
+    public static IReadOnlyList<HotkeyAction> Actions { get; } = [HotkeyAction.ThatWasWrong, HotkeyAction.Mute, HotkeyAction.TrainingCapture];
 
     /// <summary>Where the training-capture hotkey moves when another action already holds it (first free one).</summary>
     public static IReadOnlyList<string> TrainingFallbacks { get; } = [Settings.DefaultTrainingCaptureHotkey, "Alt+Shift+F8", "Alt+Shift+F9"];
 
     private static readonly (HotkeyAction Action, string Old)[] OldDefaults =
     [
-        (HotkeyAction.EditMode, "Ctrl+Alt+E"), (HotkeyAction.ThatWasWrong, "Ctrl+Alt+W"),
+        (HotkeyAction.ThatWasWrong, "Ctrl+Alt+W"),
         (HotkeyAction.Mute, "Ctrl+Alt+M"), (HotkeyAction.TrainingCapture, "Ctrl+Alt+T"),
     ];
 
@@ -444,7 +444,6 @@ public static class HotkeySettings
 
     public static string Default(HotkeyAction action) => action switch
     {
-        HotkeyAction.EditMode => Settings.DefaultEditModeHotkey,
         HotkeyAction.ThatWasWrong => Settings.DefaultThatWasWrongHotkey,
         HotkeyAction.Mute => Settings.DefaultMuteHotkey,
         HotkeyAction.TrainingCapture => Settings.DefaultTrainingCaptureHotkey,
@@ -454,7 +453,6 @@ public static class HotkeySettings
     /// <summary>How the app window names the action, lower case.</summary>
     public static string Label(HotkeyAction action) => action switch
     {
-        HotkeyAction.EditMode => "edit overlay",
         HotkeyAction.ThatWasWrong => "that was wrong",
         HotkeyAction.Mute => "mute",
         HotkeyAction.TrainingCapture => "training capture",
@@ -466,7 +464,6 @@ public static class HotkeySettings
         ArgumentNullException.ThrowIfNull(s);
         return action switch
         {
-            HotkeyAction.EditMode => s.EditModeHotkey,
             HotkeyAction.ThatWasWrong => s.ThatWasWrongHotkey,
             HotkeyAction.Mute => s.MuteHotkey,
             HotkeyAction.TrainingCapture => s.TrainingCaptureHotkey,
@@ -478,9 +475,6 @@ public static class HotkeySettings
     {
         switch (action)
         {
-            case HotkeyAction.EditMode:
-                s.EditModeHotkey = text;
-                break;
             case HotkeyAction.ThatWasWrong:
                 s.ThatWasWrongHotkey = text;
                 break;
@@ -549,7 +543,7 @@ public static class HotkeySettings
 
     /// <summary>The app window's one-line summary.</summary>
     public static string HintText(Settings s) =>
-        $"Hotkeys: {ComboFor(s, HotkeyAction.EditMode)} edit overlay, {ComboFor(s, HotkeyAction.ThatWasWrong)} that was wrong (saves the frame), "
+        $"Hotkeys: {ComboFor(s, HotkeyAction.ThatWasWrong)} that was wrong (saves the frame), "
         + $"{ComboFor(s, HotkeyAction.Mute)} mute, {ComboFor(s, HotkeyAction.TrainingCapture)} training capture.";
 
     private static HotkeyCombo Parse(string text) =>

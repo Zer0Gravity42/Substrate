@@ -14,7 +14,7 @@ namespace Mining.App.Overlay;
 /// pin (for the grey pill) that the first validated read replaces. After that nothing read moves it; a pin
 /// without a badge takes the first badge read, once, and a pin taken from a one-row panel (pitch guessed)
 /// takes the measured pitch of the first validated read with two or more rows, once. Edit mode's reset of a panel element clears it
-/// (<see cref="EditMode.Reset"/> in settings, <see cref="Forget"/> here). Pins are in the frame pixels they
+/// (the old edit mode reset in settings, <see cref="Forget"/> here). Pins are in the frame pixels they
 /// were read at and are mapped to the current frame size like <see cref="HudAnchorMemory.Map"/>.
 /// </para>
 /// A save that throws is reported through <see cref="SaveFailed"/>; the pin stays in memory. UI thread only.
@@ -158,7 +158,7 @@ public sealed class PanelPinner
         return pin with { Bounds = S(pin.Bounds), FirstRow = pin.FirstRow is { } row ? S(row) : null, Badge = pin.Badge is { } b ? S(b) : null };
     }
 
-    /// <summary>Forgets the session pins of one monitor (edit mode's reset; the saved one is cleared by <see cref="EditMode.Reset"/>).</summary>
+    /// <summary>Forgets the session pins of one monitor (edit mode's reset; the saved one is cleared by the old edit mode reset).</summary>
     public void Forget(string monitor)
     {
         if (monitor is null)

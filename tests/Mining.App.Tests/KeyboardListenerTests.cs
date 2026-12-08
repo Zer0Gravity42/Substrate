@@ -86,12 +86,12 @@ public class RawKeyboardTests
         fired.Clear();
         Key(0x11, 0x1D, E0); // right Ctrl
         Key(0x12, 0x38, E0); // right Alt
-        Key(0x45, 0x12, 0); // E down
-        Key(0x45, 0x12, 0); // auto-repeat
-        Key(0x45, 0x12, Up);
+        Key(0x54, 0x14, 0); // T down
+        Key(0x54, 0x14, 0); // auto-repeat
+        Key(0x54, 0x14, Up);
         Key(0x12, 0x38, (ushort)(Up | E0));
         Key(0x11, 0x1D, (ushort)(Up | E0));
-        Assert.Equal([HotkeyAction.EditMode], fired);
+        Assert.Equal([HotkeyAction.TrainingCapture], fired);
     }
 
     /// <summary>A RAWINPUT for a keyboard in this process's layout (RAWINPUTHEADER, then RAWKEYBOARD).</summary>

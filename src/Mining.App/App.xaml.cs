@@ -158,52 +158,9 @@ public partial class App : Application
             overlay.Warning += host.ViewModel.AddReaderWarning;
             overlay.ShotSaved += host.ViewModel.Notify;
             host.OverlayUpdated += (state, info) => overlay.Update(state, host.Settings, info);
-            overlay.DraggingChanged += dragging =>
-            {
-                host.ReadsPaused = dragging; // no reads while an element is dragged
-                host.MarkStall(dragging ? "drag start" : "drag end");
-            };
-            overlay.DragTimed += host.LogDragTiming;
             overlay.FollowTimed += host.LogFollowTiming;
             if (host.CaptureRegion is { } capture)
                 overlay.AttachFollower(capture); // the panel group follows the game's panel every display frame
-
-            // Edit mode (Alt+Shift+E): the layout is saved per monitor through the app's settings store.
-            var edit = overlay.AttachEditMode(() => host.Settings, host.SaveSettings);
-            edit.SaveFailed += host.ViewModel.AddReaderWarning;
-            overlay.EditNotice += host.ViewModel.Notify;
-            edit.ActiveChanged += active => host.ViewModel.Notify(active
-                ? $"Edit overlay: drag to move, wheel to scale, right-click to reset; Esc or {host.ViewModel.EditModeHotkeyText} saves and leaves"
-                : "Edit overlay: layout saved");
-            host.EditModeRequested += () =>
-            {
-                try
-                {
-                    overlay.ToggleEdit();
-                }
-                catch (Exception ex)
-                {
-                    host.ViewModel.Notify($"Edit mode failed: {ex.Message}");
-                }
-            };
-
-            if (options.EditDemo)
-            {
-                // Replay check: edit mode on the first frame that shows a read scan panel (so the sample sits on the
-                // remembered real anchors), or on the 400th frame drawn when none does (the fallback sample).
-                Action<Mining.Core.Pipeline.OverlayState, OverlayFrameInfo>? once = null;
-                var framesSeen = 0;
-                once = (state, info) =>
-                {
-                    if (info.Frame is null)
-                        return;
-                    if (state.Panel is not { Summary: not null } and not { Pending: true } && ++framesSeen < 400)
-                        return;
-                    host.OverlayUpdated -= once;
-                    Dispatcher.BeginInvoke(DispatcherPriority.Background, overlay.RunEditDemo);
-                };
-                host.OverlayUpdated += once;
-            }
 
             if (overlay.IsDebug)
                 overlay.Show();

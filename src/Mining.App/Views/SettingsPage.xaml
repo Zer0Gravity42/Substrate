@@ -62,18 +62,15 @@
                             <TextBlock Text="HOTKEYS" Style="{StaticResource Label}" />
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="200" /></Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="Edit the overlay" VerticalAlignment="Center" />
-                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding EditModeHotkeyText}" svc:HotkeyRecorder.Records="True" Margin="0,0,0,6"
-                                         AutomationProperties.Name="Edit the overlay hotkey" />
-                                <TextBlock Grid.Row="1" Text="That was wrong (save the frame)" VerticalAlignment="Center" />
-                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ThatWasWrongHotkeyText}" svc:HotkeyRecorder.Records="True" Margin="0,0,0,6"
+                                <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="That was wrong (save the frame)" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ThatWasWrongHotkeyText}" svc:HotkeyRecorder.Records="True" Margin="0,0,0,6"
                                          AutomationProperties.Name="That was wrong hotkey" />
-                                <TextBlock Grid.Row="2" Text="Mute sounds" VerticalAlignment="Center" />
-                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding MuteHotkeyText}" svc:HotkeyRecorder.Records="True" Margin="0,0,0,6"
+                                <TextBlock Grid.Row="1" Text="Mute sounds" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MuteHotkeyText}" svc:HotkeyRecorder.Records="True" Margin="0,0,0,6"
                                          AutomationProperties.Name="Mute hotkey" />
-                                <TextBlock Grid.Row="3" Text="Training capture" VerticalAlignment="Center" />
-                                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding TrainingCaptureHotkeyText}" svc:HotkeyRecorder.Records="True"
+                                <TextBlock Grid.Row="2" Text="Training capture" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding TrainingCaptureHotkeyText}" svc:HotkeyRecorder.Records="True"
                                          AutomationProperties.Name="Training capture hotkey" />
                             </Grid>
                             <TextBlock Text="Click a box and press the keys: Ctrl, Alt or Win plus one key." Style="{StaticResource Hint}" Margin="0,8,0,0" />

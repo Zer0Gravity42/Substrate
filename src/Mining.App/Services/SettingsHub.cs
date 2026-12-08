@@ -54,7 +54,6 @@ public static class SettingsCopy
             Layouts = new Dictionary<string, ElementLayout>(s.Layouts ?? []), // ElementLayout is an immutable record
             PanelPins = new Dictionary<string, PanelPin>(s.PanelPins ?? []), // so is PanelPin
             FarTagPins = new Dictionary<string, FarTagPin>(s.FarTagPins ?? []), // and FarTagPin
-            EditModeHotkey = s.EditModeHotkey,
             ThatWasWrongHotkey = s.ThatWasWrongHotkey,
             MuteHotkey = s.MuteHotkey,
             TrainingCaptureHotkey = s.TrainingCaptureHotkey,

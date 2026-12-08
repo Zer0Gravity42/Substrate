@@ -14,7 +14,7 @@ namespace Mining.App.Overlay;
 /// (<see cref="FarTagPlacer.IsNumberRead"/>; never a SHIP group or Salvage marker) on a monitor without a pin, its game
 /// rectangle becomes the pin, once, and is saved in <see cref="Settings.FarTagPins"/>.
 /// After that nothing read moves it; the text and colour still come from each read. Edit mode moves and scales
-/// it (the farTag layout) and its reset clears the pin (<see cref="EditMode.Reset"/> in settings,
+/// it (the farTag layout) and its reset clears the pin (the old edit mode reset in settings,
 /// <see cref="Forget"/> here). Pins are mapped to the current frame size like <see cref="HudAnchorMemory.Map"/>.
 /// </para>
 /// A save that throws is reported through <see cref="SaveFailed"/>; the pin stays in memory. UI thread only.
@@ -55,7 +55,7 @@ public sealed class FarTagPinner
         return HudAnchorMemory.Map(pin.Anchor, pin.FrameWidth, pin.FrameHeight, frameWidth, frameHeight);
     }
 
-    /// <summary>Forgets the session pin of one monitor (edit mode's reset; the saved one is cleared by <see cref="EditMode.Reset"/>).</summary>
+    /// <summary>Forgets the session pin of one monitor (edit mode's reset; the saved one is cleared by the old edit mode reset).</summary>
     public void Forget(string monitor)
     {
         if (monitor is not null)

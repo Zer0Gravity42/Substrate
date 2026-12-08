@@ -106,7 +106,6 @@ public sealed class AppHost : IDisposable
         _upload = new UploadService(_http, _settings.Snapshot);
         _upload.StatusChanged += () => Post(() => ViewModel.UploadStatusText = _upload.Status);
         ViewModel.SendUploadNow = _upload.SendNow;
-        ViewModel.MoveOverlay = () => EditModeRequested?.Invoke();
         _upload.Start();
         if (!IsReplay)
         {
@@ -302,12 +301,6 @@ public sealed class AppHost : IDisposable
     public Settings Settings => _settings.Live;
 
     /// <summary>
-    /// Sanitises, publishes and writes <see cref="Settings"/> through the same store as the app window
-    /// (the overlay's edit mode saves its layout here). Throws when the write fails; the change still applies.
-    /// </summary>
-    public void SaveSettings(Settings s) => _settings.Save(s);
-
-    /// <summary>
     /// Every reading, on the UI thread, with what the overlay needs to place it: the frame size, the UI
     /// scale (UI height / 2160) and, live, where the game window is.
     /// </summary>
@@ -316,22 +309,10 @@ public sealed class AppHost : IDisposable
     /// <summary>A reading's new alerts (never empty), on the UI thread. The alert player subscribes here.</summary>
     public event Action<IReadOnlyList<Alert>>? AlertsRaised;
 
-    /// <summary>The edit hotkey (default Alt+Shift+E). The overlay's edit mode subscribes here.</summary>
-    public event Action? EditModeRequested;
-
-    /// <summary>
-    /// While true no read starts (one already running finishes). Set while an overlay element is dragged: a read's screen capture
-    /// and the UI work it posts made the drag stutter while the game had focus, and edit mode draws a sample, not the read.
-    /// </summary>
-    public bool ReadsPaused { get; set; }
-
     private UiStallWatch? _stalls;
 
     /// <summary>Notes something for the UI-stall log (UI thread).</summary>
     public void MarkStall(string what) => _stalls?.Mark(what);
-
-    /// <summary>Appends one drag's timing to drag-timing.txt in the app's folder (never throws).</summary>
-    public void LogDragTiming(string line) => AppendLine("drag-timing.txt", line);
 
     /// <summary>Appends the panel follower's timing to follow-timing.txt in the app's folder (never throws).</summary>
     public void LogFollowTiming(string line) => AppendLine("follow-timing.txt", line);
@@ -354,8 +335,7 @@ public sealed class AppHost : IDisposable
         _stalls = new UiStallWatch(System.Windows.Threading.Dispatcher.CurrentDispatcher, Path.Combine(_paths.Root, "ui-stalls.txt"));
         _tickTimer.Tick += (_, _) =>
         {
-            if (!ReadsPaused)
-                _loop?.Pump();
+            _loop?.Pump();
         };
         _tickTimer.Start();
         _priceTimer.Tick += async (_, _) => await RefreshPricesAsync();
@@ -442,11 +422,6 @@ public sealed class AppHost : IDisposable
             return;
         switch (action)
         {
-            case HotkeyAction.EditMode:
-                if (EditModeRequested is null)
-                    ViewModel.Notify("Edit mode: no overlay in this mode (replay needs --overlay-debug)");
-                EditModeRequested?.Invoke();
-                break;
             case HotkeyAction.ThatWasWrong:
                 SaveMisread();
                 break;

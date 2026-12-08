@@ -17,7 +17,7 @@ public class TrainingHotkeyTests
         Assert.Equal("Alt+Shift+T", HotkeySettings.Default(HotkeyAction.TrainingCapture));
         Assert.Equal("Alt+Shift+T", new Settings().TrainingCaptureHotkey);
         var bindings = HotkeySettings.Bindings(new Settings());
-        Assert.Equal([HotkeyAction.EditMode, HotkeyAction.ThatWasWrong, HotkeyAction.Mute, HotkeyAction.TrainingCapture],
+        Assert.Equal([HotkeyAction.ThatWasWrong, HotkeyAction.Mute, HotkeyAction.TrainingCapture],
             bindings.Select(b => b.Action));
         Assert.Equal(bindings.Count, bindings.Select(b => b.Combo).Distinct().Count());
         Assert.Contains("Alt+Shift+T training capture", HotkeySettings.HintText(new Settings()));
@@ -67,10 +67,10 @@ public class TrainingHotkeyTests
     [Fact]
     public void An_older_settings_file_that_uses_ctrl_alt_t_keeps_its_hotkeys_and_training_moves()
     {
-        var s = new Settings { MuteHotkey = "Alt+Shift+T", EditModeHotkey = "Alt+Shift+F8" };
+        var s = new Settings { MuteHotkey = "Alt+Shift+T", ThatWasWrongHotkey = "Alt+Shift+F8" };
         HotkeySettings.Sanitize(s);
         Assert.Equal("Alt+Shift+T", s.MuteHotkey);
-        Assert.Equal("Alt+Shift+F8", s.EditModeHotkey);
+        Assert.Equal("Alt+Shift+F8", s.ThatWasWrongHotkey);
         Assert.Equal("Alt+Shift+F9", s.TrainingCaptureHotkey);
     }
 
@@ -89,7 +89,6 @@ public class TrainingHotkeyTests
     [InlineData("Ctrl+C")] // reserved
     [InlineData("Shift+T")] // Shift alone
     [InlineData("T")]
-    [InlineData("Alt+Shift+E")] // edit overlay
     public void View_model_refuses_bad_training_hotkeys(string text)
     {
         var settings = new Settings();
