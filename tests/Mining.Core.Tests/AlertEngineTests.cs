@@ -425,30 +425,11 @@ public class AlertEngineTests
     }
 
     [Fact]
-    public void MassAboveMaxMass_FiresCannotMine_EvenWithEasyBadge()
-    {
-        var engine = Engine(new Settings { QualityThreshold = 1000, MaxMassKg = 20000 });
-
-        var alerts = engine.OnPanel(IronRock(Badge.Easy), Valid, null);
-
-        Assert.Equal([new Alert(AlertKind.CannotMine, "Cannot mine this", null)], alerts);
-    }
-
-    [Fact]
-    public void MassAtMaxMass_DoesNotFireCannotMine()
-    {
-        var engine = Engine(new Settings { QualityThreshold = 1000, MaxMassKg = 21832 });
-
-        Assert.Empty(engine.OnPanel(IronRock(Badge.Easy), Valid, null));
-    }
-
-    [Fact]
     public void InvalidPanel_FiresNothing()
     {
         var engine = Engine(new Settings
         {
             QualityThreshold = 0,
-            MaxMassKg = 1,
             TargetOres = new HashSet<string> { "Iron" },
         });
 

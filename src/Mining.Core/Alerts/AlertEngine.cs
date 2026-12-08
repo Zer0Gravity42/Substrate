@@ -100,8 +100,7 @@ public sealed class AlertEngine
         var settings = _settings() ?? throw new InvalidOperationException("Settings provider returned null.");
         var alerts = new List<Alert>();
 
-        var tooHeavy = settings.MaxMassKg is int max && panel.MassKg is double mass && mass > max;
-        var cannotMine = panel.Badge == Badge.Impossible || tooHeavy;
+        var cannotMine = panel.Badge == Badge.Impossible;
         if (cannotMine && !rock.CannotMineFired)
         {
             rock.CannotMineFired = true;

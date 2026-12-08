@@ -114,7 +114,6 @@
                         <StackPanel>
                             <TextBlock Text="ABOUT" Style="{StaticResource Label}" />
                             <TextBlock Text="{Binding VersionText}" />
-                            <TextBlock Text="Reads screen pixels only. It never touches the game's memory or files, apart from reading Game.log. Prices come from UEX." Style="{StaticResource Hint}" Margin="0,4,0,0" />
                             <Button Content="Open the app's folder" Command="{Binding OpenDataFolderCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
                         </StackPanel>
                     </Border>
@@ -218,13 +217,6 @@
                                     <Button Content="▶ Cannot mine" Command="{Binding TestCannotMineSoundCommand}" Margin="0,0,6,6" />
                                 </WrapPanel>
                             </StackPanel>
-
-                            <TextBlock Text="MAX MASS" Style="{StaticResource Caption}" Margin="0,10,0,4" />
-                            <StackPanel Orientation="Horizontal">
-                                <TextBox Text="{Binding MaxMassText}" Width="110" AutomationProperties.Name="Max mass in kilograms" />
-                                <TextBlock Text="kg" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="8,0,0,0" />
-                            </StackPanel>
-                            <TextBlock Text="Warns when a rock is heavier. Leave it blank for no warning." Style="{StaticResource Hint}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

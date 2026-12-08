@@ -38,7 +38,6 @@ public sealed partial class MainViewModel : ObservableObject
     private PanelView? _lastPanel;
     private DateTimeOffset _lastPanelAt;
     private string _oreSearch = "";
-    private string _maxMassText;
     private PriceBook? _prices;
     private MarketBook? _market;
     private StationModifiers? _yields;
@@ -59,7 +58,6 @@ public sealed partial class MainViewModel : ObservableObject
             .OrderByDescending(o => o.Rarity).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase)
             .Select(o => new OreChoice(o.Name, s.TargetOres.Contains(o.Name), OnOreToggled, o.Rarity))
             .ToList();
-        _maxMassText = MassText(s.MaxMassKg);
         ExportLogCommand = new RelayCommand(ExportLog);
         OpenAutoFolderCommand = new RelayCommand(OpenAutoFolder);
         MakeAutoZipCommand = new RelayCommand(MakeAutoZip);
@@ -853,34 +851,6 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
-
-    /// <summary>Blank = off; otherwise a whole number of kg above 0.</summary>
-    public string MaxMassText
-    {
-        get => _maxMassText;
-        set
-        {
-            var text = (value ?? "").Trim();
-            if (text.Length == 0)
-            {
-                Change(s => s.MaxMassKg = null);
-                _maxMassText = "";
-            }
-            else if (int.TryParse(text, NumberStyles.Integer | NumberStyles.AllowThousands, Inv, out var kg) && kg > 0)
-            {
-                Change(s => s.MaxMassKg = kg);
-                _maxMassText = MassText(kg);
-            }
-            else
-            {
-                Notify($"Max mass \"{text}\" is not a whole number of kg above 0; not changed");
-                _maxMassText = MassText(_get().MaxMassKg);
-            }
-            Raise();
-        }
-    }
-
-    private static string MassText(int? kg) => kg?.ToString(Inv) ?? "";
 
     public bool ShowSellValue
     {

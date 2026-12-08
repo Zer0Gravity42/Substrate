@@ -33,7 +33,6 @@ public sealed class SettingsTests : IDisposable
             QualityThreshold = 650,
             SoundsOn = false,
             SpeakQuality = true,
-            MaxMassKg = 25000,
             ShowSellValue = false,
             ShowRawRead = true,
             RefineryStation = "Refinement Processing - MIC-L5",
@@ -55,7 +54,6 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(650, loaded.QualityThreshold);
         Assert.False(loaded.SoundsOn);
         Assert.True(loaded.SpeakQuality);
-        Assert.Equal(25000, loaded.MaxMassKg);
         Assert.False(loaded.ShowSellValue);
         Assert.True(loaded.ShowRawRead);
         Assert.Equal("Refinement Processing - MIC-L5", loaded.RefineryStation);
@@ -86,12 +84,13 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
-    public void Load_NullMaxMass_StaysNull()
+    public void An_old_max_mass_setting_in_the_file_is_ignored()
     {
-        var store = new SettingsStore(_path);
-        store.Save(new Settings());
+        File.WriteAllText(_path, """{ "qualityThreshold": 650, "maxMassKg": 5000 }""");
 
-        Assert.Null(store.Load().MaxMassKg);
+        var loaded = new SettingsStore(_path).Load();
+
+        Assert.Equal(650, loaded.QualityThreshold);
     }
 
     [Fact]
@@ -151,7 +150,6 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(800, loaded.QualityThreshold);
         Assert.True(loaded.SoundsOn);
         Assert.False(loaded.SpeakQuality);
-        Assert.Null(loaded.MaxMassKg);
         Assert.True(loaded.ShowSellValue);
         Assert.False(loaded.ShowRawRead);
         Assert.Equal("Refinement Center - Levski", loaded.RefineryStation);

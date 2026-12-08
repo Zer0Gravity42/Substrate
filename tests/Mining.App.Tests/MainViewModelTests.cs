@@ -181,34 +181,6 @@ public class MainViewModelTests
     }
 
     [Theory]
-    [InlineData("abc")]
-    [InlineData("-5")]
-    [InlineData("NaN")]
-    [InlineData("1e400")]
-    public void Invalid_max_mass_is_rejected(string text)
-    {
-        _settings.MaxMassKg = 5000;
-        var vm = Vm();
-        vm.MaxMassText = text;
-
-        Assert.Equal(5000, _settings.MaxMassKg);
-        Assert.Empty(_saved);
-        Assert.NotEmpty(vm.Notices);
-        Assert.Equal("5000", vm.MaxMassText);
-    }
-
-    [Fact]
-    public void Max_mass_blank_turns_it_off_and_a_number_sets_it()
-    {
-        var vm = Vm();
-        vm.MaxMassText = "12000";
-        Assert.Equal(12000, _settings.MaxMassKg);
-        vm.MaxMassText = " ";
-        Assert.Null(_settings.MaxMassKg);
-        Assert.Equal(2, _saved.Count);
-    }
-
-    [Theory]
     [InlineData(double.NaN, 1.0)]
     [InlineData(double.PositiveInfinity, 1.0)]
     [InlineData(0.1, Settings.MinOpacity)]

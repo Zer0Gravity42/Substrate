@@ -228,7 +228,6 @@ public class SettingsHubTests
             IncludePrereleases = true,
             SoundsOn = false,
             SpeakQuality = true,
-            MaxMassKg = 9000,
             ShowSellValue = false,
             ShowRawRead = true,
             RefineryStation = "ARC-L1",

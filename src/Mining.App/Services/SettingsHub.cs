@@ -27,7 +27,6 @@ public static class SettingsCopy
             SoundsOn = s.SoundsOn,
             SpeakQuality = s.SpeakQuality,
             SoundVolume = s.SoundVolume,
-            MaxMassKg = s.MaxMassKg,
             ShowSellValue = s.ShowSellValue,
             ShowRawRead = s.ShowRawRead,
             PriceMode = s.PriceMode,
@@ -86,8 +85,6 @@ public static class SettingsValidation
             s.OverlayOpacity = Settings.MaxOpacity;
         s.OverlayOpacity = Math.Clamp(s.OverlayOpacity, Settings.MinOpacity, Settings.MaxOpacity);
         s.QualityThreshold = Math.Clamp(s.QualityThreshold, 0, 1000);
-        if (s.MaxMassKg is <= 0)
-            s.MaxMassKg = null;
         s.MinReadableHeight = Math.Max(0, s.MinReadableHeight);
         if (!Enum.IsDefined(s.PriceMode))
             s.PriceMode = PriceMode.InGamePlusMarketWhenHigher;

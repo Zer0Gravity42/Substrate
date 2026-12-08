@@ -46,9 +46,6 @@ public sealed class Settings
     public static double ClampSoundVolume(double volume) =>
         double.IsNaN(volume) ? DefaultSoundVolume : Math.Clamp(volume, 0.0, MaxSoundVolume);
 
-    /// <summary>Optional second "can I mine this" check; null means off.</summary>
-    public int? MaxMassKg { get; set; }
-
     public bool ShowSellValue { get; set; } = true;
     public bool ShowRawRead { get; set; } = false;
 
