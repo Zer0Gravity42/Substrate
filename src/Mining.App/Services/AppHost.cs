@@ -71,7 +71,8 @@ public sealed class AppHost : IDisposable
     private bool _listenerStopped; // the listener started, then its loop failed (_listenerProblem says why)
     private IReadOnlyList<HotkeyFailure> _hotkeyFailures = [];
     private readonly HotkeyRouter _hotkeyRouter = new();
-    private readonly GdiFrameSource? _gdi;
+    private readonly ReaderCapture? _capture;
+    private WgcFrameSource? _wgc;
     private readonly Mining.Core.Training.AutoCaptureGate _autoCapture = new(); // read thread only
     private readonly UploadService _upload; // its own task; never the read thread
     private readonly RefineryLookGate _refineryGate = new(); // read thread only
@@ -209,8 +210,8 @@ public sealed class AppHost : IDisposable
             // Outermost: remembers the ping reader's own output (with reasons) for the training capture's sidecar.
             pingReader = _recordedPings = new RecordingPingReader(pingReader);
 
-            var (source, probe) = IsReplay ? Replay(options.ReplayFolder!) : (new GdiFrameSource(), new Win32ForegroundProbe());
-            _gdi = source as GdiFrameSource; // where the game is, for placing the overlay (live only)
+            var (source, probe) = IsReplay ? Replay(options.ReplayFolder!) : (LiveCapture(), new Win32ForegroundProbe());
+            _capture = source as ReaderCapture; // where the game is, for placing the overlay (live only)
             _frames = new LastFrameSource(source);
             _log = OpenLog(IsReplay ? paths.ReplaySessions : paths.Sessions);
             if (_log is not null)
@@ -278,7 +279,10 @@ public sealed class AppHost : IDisposable
     public bool IsReplay { get; }
 
     /// <summary>Copies a piece of the game's client area (client pixels) from the screen; null in replay (no game window).</summary>
-    public Func<Mining.Core.Reading.PixelRect, Mining.Core.Pipeline.Frame?>? CaptureRegion => _gdi is { } gdi ? gdi.CaptureRegion : null;
+    public Func<Mining.Core.Reading.PixelRect, Mining.Core.Pipeline.Frame?>? CaptureRegion => _capture is { } capture ? capture.CaptureRegion : null;
+
+    /// <summary>Excludes (true) or shows (false) the overlay in screen captures; set once the overlay exists (see <see cref="ReaderCapture"/>).</summary>
+    public Func<bool, bool>? OverlayCaptureExclusion { get; set; }
 
     /// <summary>On the UI thread, once the readers have loaded (or failed to): their status, templates and warnings.</summary>
     private void OnReadersLoaded(Task<ReaderSetup> loaded)
@@ -472,7 +476,7 @@ public sealed class AppHost : IDisposable
         }
         var s = _settings.Live;
         var request = new TrainingCaptureRequest(last, latest, _recordedPings?.ReadingsFor(last.Frame), s.TrainingFolder, Mining.Core.Training.TrainingCapture.ManufacturerFor(s.LoadoutShip, s.TrainingManufacturer),
-            s.TrainingFov, OverlayMath.UiScaleFor(last.Frame.Height), _gdi?.GameWindow?.MonitorDeviceName);
+            s.TrainingFov, OverlayMath.UiScaleFor(last.Frame.Height), _capture?.GameWindow?.MonitorDeviceName);
         Task.Run(() => _training.Capture(request)).ContinueWith(t =>
         {
             var result = t.IsFaulted
@@ -499,7 +503,7 @@ public sealed class AppHost : IDisposable
             var ship = Mining.Core.Training.ShipForCapture.Decide(state.Doubt?.Look.Seat ?? '\0', _logShipClass, s.LoadoutShip, s.TrainingManufacturer);
             var request = new TrainingCaptureRequest(caught, state, _recordedPings?.ReadingsFor(caught.Frame),
                 Path.Combine(s.TrainingFolder, "auto"), ship.Manufacturer, s.TrainingFov, OverlayMath.UiScaleFor(caught.Frame.Height),
-                _gdi?.GameWindow?.MonitorDeviceName, ship.Source, decision.Why);
+                _capture?.GameWindow?.MonitorDeviceName, ship.Source, decision.Why);
             var full = _autoCapture.Full;
             Task.Run(() => _training.Capture(request)).ContinueWith(t =>
             {
@@ -587,7 +591,7 @@ public sealed class AppHost : IDisposable
         try
         {
             var hud = OverlayPalette.ToColor(_hud?.Current ?? KnownShipColours.Default);
-            handler(state, new OverlayFrameInfo(_frameWidth, _frameHeight, uiScale, _gdi?.GameWindow, frame, hud));
+            handler(state, new OverlayFrameInfo(_frameWidth, _frameHeight, uiScale, _capture?.GameWindow, frame, hud));
         }
         catch (Exception ex)
         {
@@ -750,7 +754,7 @@ public sealed class AppHost : IDisposable
             var why = Mining.Core.Training.RefineryCaptureGate.Why;
             var request = new TrainingCaptureRequest(caught, state, _recordedPings?.ReadingsFor(caught.Frame),
                 Path.Combine(s.TrainingFolder, "auto"), ship.Manufacturer, s.TrainingFov, OverlayMath.UiScaleFor(caught.Frame.Height),
-                _gdi?.GameWindow?.MonitorDeviceName, ship.Source, why, bars);
+                _capture?.GameWindow?.MonitorDeviceName, ship.Source, why, bars);
             var full = _refineryCapture.Full;
             Task.Run(() => _training.Capture(request)).ContinueWith(t =>
             {
@@ -827,6 +831,17 @@ public sealed class AppHost : IDisposable
             stats.Checkpoint(DateTime.UtcNow);
             stats.SaveIfChanged();
         }
+        _wgc?.Dispose();
         _http.Dispose();
+    }
+
+    /// <summary>
+    /// The live frame source: the game window through Windows.Graphics.Capture, with the screen copy as the fallback.
+    /// The overlay is shown in captures only while the game window supplies the frames (see <see cref="ReaderCapture"/>).
+    /// </summary>
+    private IFrameSource LiveCapture()
+    {
+        var window = _wgc = new WgcFrameSource();
+        return new ReaderCapture(window, new GdiFrameSource(), excluded => OverlayCaptureExclusion?.Invoke(excluded) ?? true);
     }
 }

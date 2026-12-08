@@ -51,6 +51,8 @@ public partial class OverlayWindow : Window
     private readonly Dictionary<string, int> _shotSightings = [];
     private readonly Dictionary<string, int> _shotOrder = [];
     private nint _hwnd;
+    private readonly object _captureLock = new();
+    private bool _captureExcluded = true; // hidden from screen captures until the reader's game-window capture takes over
     private Frame? _backdropFrame;
     private int _shotCount;
 
@@ -111,13 +113,19 @@ public partial class OverlayWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        _hwnd = new WindowInteropHelper(this).Handle;
+        bool excluded;
+        lock (_captureLock)
+        {
+            _hwnd = new WindowInteropHelper(this).Handle;
+            excluded = _captureExcluded;
+        }
         if (!_debug)
         {
             OverlayNative.AddExStyle(_hwnd, OverlayNative.WS_EX_TRANSPARENT | OverlayNative.WS_EX_LAYERED
                 | OverlayNative.WS_EX_NOACTIVATE | OverlayNative.WS_EX_TOOLWINDOW);
         }
 
+        if (!excluded) return;
         try
         {
             if (!OverlayNative.SetWindowDisplayAffinity(_hwnd, OverlayNative.WDA_EXCLUDEFROMCAPTURE))
@@ -129,6 +137,28 @@ public partial class OverlayWindow : Window
         catch (Exception ex)
         {
             Warn($"Overlay could not be excluded from screen capture ({ex.Message}): the reader may see the overlay's own tags");
+        }
+    }
+
+    /// <summary>
+    /// Excludes the overlay from screen captures (true) or lets them show it (false). The wanted state is kept and
+    /// applied when the window exists, so the answer is true before the window is shown. False means the window exists
+    /// and Windows refused the change: the reader must then not copy the screen.
+    /// </summary>
+    public bool SetCaptureExcluded(bool excluded)
+    {
+        lock (_captureLock)
+        {
+            _captureExcluded = excluded;
+            if (_hwnd == 0) return true;
+            try
+            {
+                return OverlayNative.SetWindowDisplayAffinity(_hwnd, excluded ? OverlayNative.WDA_EXCLUDEFROMCAPTURE : OverlayNative.WDA_NONE);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
     }
 

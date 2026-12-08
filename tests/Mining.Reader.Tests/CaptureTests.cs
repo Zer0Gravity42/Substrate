@@ -7,6 +7,7 @@ using Mining.Reader.Frames;
 
 namespace Mining.Reader.Tests;
 
+[Collection("Desktop windows")] // shares the screen with the on-screen test windows of WgcFrameSourceTests: never in parallel
 public sealed class CaptureTests : IDisposable
 {
     private const string NoSuchProcess = "NoSuchProcessXyz";

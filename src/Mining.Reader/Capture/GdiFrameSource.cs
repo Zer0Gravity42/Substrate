@@ -19,7 +19,7 @@ public sealed record GameWindowInfo(PixelRect ScreenRect, string MonitorDeviceNa
 /// <see cref="Capture"/>, so the game may be moved or resized mid-session.
 /// Borderless windowed works; exclusive fullscreen may come back black (then Capture returns null).
 /// </summary>
-public sealed class GdiFrameSource : IFrameSource
+public sealed class GdiFrameSource : IGameFrames
 {
     private volatile GameWindowInfo? _gameWindow;
     private readonly Func<nint> _findWindow;
@@ -129,7 +129,7 @@ public sealed class GdiFrameSource : IFrameSource
     public static double DpiToScale(uint dpi) => dpi == 0 ? 1.0 : dpi / 96.0;
 
     /// <summary>The client area in screen pixels (physical, as the thread is per-monitor aware), or null.</summary>
-    private static PixelRect? LocateClient(nint hwnd)
+    internal static PixelRect? LocateClient(nint hwnd)
     {
         if (!GetClientRect(hwnd, out var c))
             return null;
@@ -139,14 +139,14 @@ public sealed class GdiFrameSource : IFrameSource
         return ClientRectToScreen(new PixelRect(c.Left, c.Top, c.Right - c.Left, c.Bottom - c.Top), origin.X, origin.Y);
     }
 
-    private static string MonitorName(nint hwnd)
+    internal static string MonitorName(nint hwnd)
     {
         var monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
         var info = new MONITORINFOEX { cbSize = (uint)Marshal.SizeOf<MONITORINFOEX>(), szDevice = "" };
         return monitor != 0 && GetMonitorInfo(monitor, ref info) ? info.szDevice ?? "" : "";
     }
 
-    private static double MonitorScale(nint hwnd)
+    internal static double MonitorScale(nint hwnd)
     {
         var monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
         if (monitor == 0) return 1.0;

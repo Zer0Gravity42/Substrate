@@ -155,6 +155,7 @@ public partial class App : Application
         try
         {
             var overlay = new OverlayWindow(options.OverlayDebug, options.OverlayShots);
+            host.OverlayCaptureExclusion = overlay.SetCaptureExcluded; // the reader copies the screen only with the overlay excluded
             overlay.Warning += host.ViewModel.AddReaderWarning;
             overlay.ShotSaved += host.ViewModel.Notify;
             host.OverlayUpdated += (state, info) => overlay.Update(state, host.Settings, info);

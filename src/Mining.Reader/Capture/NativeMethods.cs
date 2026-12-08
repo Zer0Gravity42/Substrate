@@ -56,6 +56,12 @@ internal static class NativeMethods
 
     public delegate bool EnumWindowsProc(nint hwnd, nint lParam);
 
+    /// <summary>DWMWA_EXTENDED_FRAME_BOUNDS: the window's visible frame in screen pixels (what Windows.Graphics.Capture copies).</summary>
+    public const uint DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+
+    [DllImport("dwmapi.dll")]
+    public static extern int DwmGetWindowAttribute(nint hwnd, uint attribute, out RECT value, uint valueSize);
+
     // ---- user32 ----
 
     [DllImport("user32.dll")]
