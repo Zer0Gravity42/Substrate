@@ -115,6 +115,24 @@ public class ReaderModeTests
     }
 
     [Fact]
+    public void A_fresh_install_with_the_glyph_network_warns_about_nothing_the_network_reads()
+    {
+        // A new player's data folder: no harvested digits, no icons, no fonts. Pings come from the shipped network, so
+        // "no ping can be read" and the font and digit warnings are not true for them and must not show.
+        using var dir = new TempDir();
+        var paths = new AppPaths(dir.Path);
+        var fonts = Path.Combine(dir.Path, "no-fonts");
+        using var setup = ReaderSetup.Load(paths, new ReaderHealth(), OreCatalog.Default, null,
+            new ReaderSetupOptions(fonts, () => new FakeOcr(true), _ => new TemplateSet(), ZeroNetFile(dir)));
+
+        Assert.DoesNotContain(setup.Warnings, w => w.StartsWith("fonts not found", StringComparison.Ordinal));
+        Assert.DoesNotContain(setup.Warnings, w => w.StartsWith("digit set incomplete", StringComparison.Ordinal));
+        Assert.DoesNotContain(setup.Warnings, w => w.StartsWith("no icon templates", StringComparison.Ordinal));
+        // The status lines still say what is missing, for anyone looking.
+        Assert.Contains(setup.StatusLines, l => l == $"Fonts: not found in {fonts}");
+    }
+
+    [Fact]
     public void Without_the_weights_the_plate_tag_reader_is_off_with_the_reason_and_nothing_else_changes()
     {
         using var dir = new TempDir();

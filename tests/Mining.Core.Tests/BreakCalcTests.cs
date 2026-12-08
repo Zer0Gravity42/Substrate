@@ -113,6 +113,31 @@ public class BreakCalcTests
     [Fact]
     public void The_default_gear_catalog_loads() => Assert.NotNull(GearCatalog.Default);
 
+    /// <summary>The table in git (made from the game files by scripts/Update-Gear.ps1) carries every mining ship and its heads.</summary>
+    [Fact]
+    public void The_shipped_gear_table_has_the_mining_ships_and_their_default_heads()
+    {
+        using var stream = typeof(GearCatalog).Assembly.GetManifestResourceStream("Mining.Core.Data.mining-gear.json")!;
+        var gear = GearCatalog.Load(stream);
+
+        Assert.False(gear.IsEmpty);
+        Assert.Contains("Cloud Imperium Games", gear.Source);
+        Assert.Equal(["Argo MOLE", "Drake Golem", "Gatac Hyūn", "MISC Prospector"], gear.Ships.Select(s => s.Name).Order());
+        foreach (var seat in gear.Ships.SelectMany(s => s.Seats))
+            Assert.Contains(gear.FindHead(seat.DefaultHead), gear.HeadsFor(seat));
+        Assert.Equal(3, gear.FindShip("Argo MOLE")!.Seats.Count);
+        Assert.Equal(4930, gear.FindHead("Helix II Mining Laser")!.MaxPower);
+    }
+
+    [Fact]
+    public void A_ship_is_found_whatever_its_accents()
+    {
+        var gear = new GearCatalog(null, [], [], [], [new MiningShip("Gatac Hyūn", [new ShipSeat("Head", 1, true, null)])]);
+        Assert.Equal("Gatac Hyūn", gear.FindShip("Gatac Hyun")?.Name);
+        Assert.Equal("Gatac Hyūn", gear.FindShip("gatac hyūn")?.Name);
+        Assert.Null(gear.FindShip("Gatac"));
+    }
+
     [Fact]
     public void Bonus_multiplies_power_after_the_modules()
     {

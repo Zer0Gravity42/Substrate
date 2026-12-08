@@ -5,9 +5,9 @@ namespace Mining.Core.Ores;
 
 /// <summary>
 /// The qualities each ore comes in: since 4.8 an ore spawns with one of a few set values (seven, and a rare perfect 1000),
-/// so a quality that is none of its ore's values is a misread, or a patch that changed them. The table is third-party
-/// data kept out of the repository (<c>Data/ore-quality.local.json</c>, built from the public wiki's "Ore quality" page by
-/// <c>build_ore_quality.ps1</c>); without it every quality fits and nothing is checked.
+/// so a quality that is none of its ore's values is a misread, or a patch that changed them. The table ships with the app
+/// (<c>Data/ore-quality.json</c>, from the Star Citizen Wiki's "Ore quality" page, CC BY-SA 4.0); a local
+/// <c>Data/ore-quality.local.json</c> adds to it. Without any table every quality fits and nothing is checked.
 /// </summary>
 public sealed class OreQualities
 {

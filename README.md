@@ -118,8 +118,9 @@ These stay out on purpose. Please do not commit them in a pull request.
   The Hyun's text recogniser (`models/textline`) ships with releases.
 - Screenshots and training captures. Full frames can show other players' names.
 - The HUD font, Blender Pro, which is commercial. The app falls back to a Windows font.
-- Third-party game data from SCMDB, UEX and similar. Tables stay local
-  (`src/Mining.Core/Data/*.local.json`) or are fetched at run time.
+- Third-party data whose licence doesn't allow sharing, such as SCMDB's ore locations. Those tables stay local
+  (`src/Mining.Core/Data/*.local.json`), and UEX prices are fetched at run time. The gear table is built from the
+  game files and the ore quality table comes from the Star Citizen Wiki; see [NOTICE](NOTICE).
 
 ## Licence
 

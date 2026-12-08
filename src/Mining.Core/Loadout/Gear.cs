@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 
 namespace Mining.Core.Loadout;
@@ -26,13 +28,12 @@ public sealed record ShipSeat(string Name, int Size, bool Swappable, string? Def
 public sealed record MiningShip(string Name, IReadOnlyList<ShipSeat> Seats);
 
 /// <summary>
-/// The mining gear tables: heads, modules, gadgets and ships. The app's own table is empty; a build made with the game-data
-/// table (Data/mining-gear.local.json, git-ignored like the ore atlas) carries the real one.
+/// The mining gear tables: heads, modules, gadgets and ships. Data/mining-gear.json is made from Star Citizen's own game files by
+/// scripts/Update-Gear.ps1 (the figures belong to Cloud Imperium Games).
 /// </summary>
 public sealed class GearCatalog
 {
     private const string ResourceName = "Mining.Core.Data.mining-gear.json";
-    private const string LocalResourceName = "Mining.Core.Data.mining-gear.local.json";
     private static readonly Lazy<GearCatalog> DefaultCatalog = new(LoadDefault);
 
     private static readonly JsonSerializerOptions Json = new()
@@ -67,7 +68,20 @@ public sealed class GearCatalog
     public LaserHead? FindHead(string? name) => Heads.FirstOrDefault(h => string.Equals(h.Name, name, StringComparison.OrdinalIgnoreCase));
     public MiningModule? FindModule(string? name) => Modules.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
     public Gadget? FindGadget(string? name) => Gadgets.FirstOrDefault(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase));
-    public MiningShip? FindShip(string? name) => Ships.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+    /// <summary>The ship of that name, ignoring case and accents: "Gatac Hyun" finds the "Gatac Hyūn".</summary>
+    public MiningShip? FindShip(string? name) => Ships.FirstOrDefault(s => SameName(s.Name, name));
+
+    /// <summary>Whether two gear names are the same once case and accents are set aside.</summary>
+    public static bool SameName(string? a, string? b) =>
+        a is not null && b is not null && string.Equals(Plain(a), Plain(b), StringComparison.OrdinalIgnoreCase);
+
+    private static string Plain(string s)
+    {
+        var sb = new StringBuilder(s.Length);
+        foreach (var c in s.Trim().Normalize(NormalizationForm.FormD))
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) sb.Append(c);
+        return sb.ToString();
+    }
 
     /// <summary>The heads a seat takes: its own size (a fixed seat only its default).</summary>
     public IReadOnlyList<LaserHead> HeadsFor(ShipSeat seat) =>
@@ -88,7 +102,7 @@ public sealed class GearCatalog
     private static GearCatalog LoadDefault()
     {
         var assembly = typeof(GearCatalog).Assembly;
-        using var stream = assembly.GetManifestResourceStream(LocalResourceName) ?? assembly.GetManifestResourceStream(ResourceName);
+        using var stream = assembly.GetManifestResourceStream(ResourceName);
         return stream is null ? Empty : Load(stream);
     }
 

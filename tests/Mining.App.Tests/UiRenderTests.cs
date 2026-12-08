@@ -135,7 +135,6 @@ public class UiRenderTests
     [Fact]
     public void The_ships_page_draws_each_ship_from_above_with_its_markers()
     {
-        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the game-data gear table is not in this build
         Ui.Value.Invoke(() =>
         {
             var settings = new Settings();
@@ -271,7 +270,6 @@ public class UiRenderTests
     [Fact]
     public void The_ships_stage_fits_the_window_grows_with_it_and_keeps_the_ship_centred()
     {
-        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the game-data gear table is not in this build
         Ui.Value.Invoke(() =>
         {
             var settings = new Settings();
@@ -324,7 +322,6 @@ public class UiRenderTests
     [Fact]
     public void On_the_ships_page_only_the_parts_list_scrolls_the_head_card_and_tabs_stay()
     {
-        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the game-data gear table is not in this build
         Ui.Value.Invoke(() =>
         {
             var settings = new Settings();

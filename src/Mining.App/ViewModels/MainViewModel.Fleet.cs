@@ -26,10 +26,15 @@ public sealed partial class MainViewModel
     ];
 
     /// <summary>
-    /// Makes sure there is a fleet: the saved Loadout (or the first ship in the gear tables) becomes the first ship. Only the
-    /// settings in memory change; it is saved with the next real change, and found the same way again if that never comes.
+    /// Makes sure there is a fleet: the saved Loadout (or the first ship in the gear tables) becomes the first ship, and saved ship
+    /// types take the gear table's spelling. Only the settings in memory change; it is saved with the next real change, and found
+    /// the same way again if that never comes.
     /// </summary>
-    private void EnsureFleet() => Fleet.Migrate(_get(), _gear.Ships.FirstOrDefault()?.Name);
+    private void EnsureFleet()
+    {
+        Fleet.MatchTypes(_get(), t => _gear.FindShip(t)?.Name);
+        Fleet.Migrate(_get(), _gear.Ships.FirstOrDefault()?.Name);
+    }
 
     public IReadOnlyList<FleetShipVm> FleetShips =>
         (_get().Fleet ?? []).Select(f => new FleetShipVm(f.Id, Fleet.DisplayName(f), f.ShipType, f.Id == _get().ActiveShipId)).ToList();

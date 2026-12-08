@@ -417,7 +417,6 @@ public class BreakPillTests
     [Fact]
     public void A_read_rock_shows_the_rigs_verdict_under_the_badge()
     {
-        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the gear tables are local data, not in git
         var pill = Assert.Single(OverlayPlanner.Plan(OverlayPlannerTests.State(panel: Rock(95129, 86)), Rig(), W, H).OfType<BreakPillItem>());
         Assert.Equal("CANNOT BREAK", pill.Text);
         Assert.Equal("Bad", pill.Level);
@@ -433,7 +432,6 @@ public class BreakPillTests
     [Fact]
     public void A_rock_the_rig_can_break_also_says_where_to_hold_the_laser()
     {
-        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the gear tables are local data, not in git
         var pill = Assert.Single(OverlayPlanner.Plan(OverlayPlannerTests.State(panel: Rock(11053, 6)), Rig(), W, H).OfType<BreakPillItem>());
         Assert.Equal("CAN BREAK · MIDDLE", pill.Text); // solo: the middle head breaks it alone
         Assert.Matches(@"^(NEEDS ACTIVE MODULE · )?STABLE AT \d{1,3} % \(EST\.\)$", pill.Hold);
@@ -465,7 +463,6 @@ public class BreakPillMergeTests
     [Fact]
     public void A_break_that_needs_several_heads_is_the_orange_multiple_laser_pill()
     {
-        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the gear tables are local data, not in git
         var found = false;
         var seen = new SortedSet<string>();
         for (var mass = 5_000; mass <= 60_000 && !found; mass += 250)

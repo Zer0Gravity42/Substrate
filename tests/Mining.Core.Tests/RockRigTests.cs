@@ -20,7 +20,6 @@ public class RockRigTests
     public void The_saved_ship_gets_one_setup_per_seat_with_its_heads_and_modules()
     {
         var gear = GearCatalog.Default;
-        if (gear.IsEmpty) return; // the gear tables are local data, not in git
         var s = new Settings { LoadoutShip = "Argo MOLE", LoadoutHeads = [.. Helix2] };
 
         var setups = RockRig.Setups(s, gear);
@@ -35,7 +34,6 @@ public class RockRigTests
     public void A_seat_with_no_saved_head_takes_its_default_and_no_modules()
     {
         var gear = GearCatalog.Default;
-        if (gear.IsEmpty) return;
         var setups = RockRig.Setups(new Settings { LoadoutShip = "Argo MOLE" }, gear);
         Assert.Equal(3, setups.Count);
         Assert.All(setups, h => Assert.All(h.Modules, _ => Assert.Fail("no modules were saved")));
@@ -53,7 +51,6 @@ public class RockRigTests
     public void The_reference_rig_cannot_break_the_reference_rock()
     {
         var gear = GearCatalog.Default;
-        if (gear.IsEmpty) return;
         var verdict = RockRig.Verdict(Rock(95129, 86), new Settings { LoadoutShip = "Argo MOLE", LoadoutHeads = [.. Helix2] }, gear)!;
         Assert.Equal(BreakVerdict.No, verdict.Verdict);
         Assert.InRange(verdict.Drain, 19025, 19027);
@@ -63,7 +60,6 @@ public class RockRigTests
     public void A_scanner_resistance_that_includes_the_laser_is_divided_back_out_first()
     {
         var gear = GearCatalog.Default;
-        if (gear.IsEmpty) return;
         var plain = new Settings { LoadoutShip = "Argo MOLE", LoadoutHeads = [.. Helix2] };
         var includes = new Settings { LoadoutShip = "Argo MOLE", LoadoutHeads = [.. Helix2], ScanIncludesHead = true };
 

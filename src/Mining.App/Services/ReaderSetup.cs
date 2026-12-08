@@ -113,6 +113,13 @@ public sealed class ReaderSetup : IDisposable
         var untrained = TemplatePingReader.RequiredCharacters
             .Where(c => c != "," && !digits.TrainedNames.Contains(c)).Select(c => c[0]).ToList();
 
+        // The plate tag reader (Argo marker at the default FOV, read by the glyph network) goes first when its weights are
+        // there (models\glyphnet.bin beside the app, not in the repository); the readers below stay as its fallback. With it
+        // loaded, missing fonts, digits or icons only weaken that fallback: they are listed in the status, not warned about
+        // (a new install has none of them and still reads pings).
+        var net = GlyphNet.TryLoad(options.GlyphNetPath ?? DefaultGlyphNetPath(paths), out var netProblem);
+        var fallbackWarnings = net is null ? warnings : [];
+
         // Fonts first: without them there is nothing for text recognition to agree with, so it is not started.
         // LoadDigits throws for fonts that are there but cannot be read, so they are reported as such, not as "not found".
         var font = SynthesiseDigits(options.SynthesiseDigits ?? FontGlyphSynth.LoadDigits, fontsFolder, out var fontProblem);
@@ -121,7 +128,7 @@ public sealed class ReaderSetup : IDisposable
         if (font.Templates.Count == 0)
         {
             mode = fontProblem is null ? "v1 mode: fonts not found" : "v1 mode: fonts could not be read";
-            warnings.Add(fontProblem is null
+            fallbackWarnings.Add(fontProblem is null
                 ? $"fonts not found in {fontsFolder}: Hyun and other ships will not read until they are copied there"
                 : $"fonts in {fontsFolder} could not be read ({fontProblem}): Hyun and other ships will not read until they are fixed");
             status.Add(fontProblem is null ? $"Fonts: not found in {fontsFolder}" : $"Fonts: could not be read in {fontsFolder} ({fontProblem})");
@@ -146,9 +153,6 @@ public sealed class ReaderSetup : IDisposable
         }
         var twoReader = mode == "two-reader mode";
 
-        // The plate tag reader (Argo marker at the default FOV, read by the glyph network) goes first when its weights are
-        // there (models\glyphnet.bin beside the app, not in the repository); the readers below stay as its fallback.
-        var net = GlyphNet.TryLoad(options.GlyphNetPath ?? DefaultGlyphNetPath(paths), out var netProblem);
         if (net is not null && ocr is null)
             ocr = CreateOcr(options.CreateOcr, out _);   // for its veto only; the mode text above is about the older readers
 
@@ -179,7 +183,7 @@ public sealed class ReaderSetup : IDisposable
             text.Append("Ping digits: ").Append(Trained(digits));
             text.Append(v1.MissingCharacters.Count == 0 ? " (complete)" : $" (missing {string.Join(" ", v1.MissingCharacters)})");
             if (v1.IncompleteWarning is { } pingWarning)
-                warnings.Add($"{pingWarning}: every numeric ping reads \"Reading…\" until those digits have templates");
+                fallbackWarnings.Add($"{pingWarning}: every numeric ping reads \"Reading…\" until those digits have templates");
             status.Add($"Digits from your screenshots: {Trained(digits)}"
                 + (v1.MissingCharacters.Count == 0 ? " (complete)" : $" (missing {string.Join(" ", v1.MissingCharacters)})"));
         }
@@ -193,7 +197,7 @@ public sealed class ReaderSetup : IDisposable
             ping = new FallbackPingReader(new PlateTagReader(net, ocr is { Available: true } ? ocr : null), ping);
         text.Append("\nPing icons: ").Append(Trained(icons));
         if (icons.Templates.Count == 0)
-            warnings.Add($"no icon templates in {paths.IconTemplates}: no ping can be read");
+            fallbackWarnings.Add($"no icon templates in {paths.IconTemplates}: no ping can be read");
 
         var panelFolder = options.PanelTemplatesFolder ?? paths.PanelTemplates;
         var panelSet = LoadSet(panelFolder, "panel", warnings);

@@ -20,7 +20,6 @@
     <!-- The quality values built from a public wiki page (git-ignored): embedded only where the file exists. -->
     <EmbeddedResource Include="Data\ore-quality.local.json" LogicalName="Mining.Core.Data.ore-quality.local.json" Condition="Exists('Data\ore-quality.local.json')" />
     <EmbeddedResource Include="Data\mining-gear.json" LogicalName="Mining.Core.Data.mining-gear.json" />
-    <EmbeddedResource Include="Data\mining-gear.local.json" LogicalName="Mining.Core.Data.mining-gear.local.json" Condition="Exists('Data\mining-gear.local.json')" />
   </ItemGroup>
 
 </Project>

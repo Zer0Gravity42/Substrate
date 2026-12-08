@@ -1,0 +1,9 @@
+Substrate
+
+The mining gear tables (src/Mining.Core/Data/mining-gear.json: laser heads, modules, gadgets and mining ships) are
+extracted from Star Citizen's game files by scripts/Update-Gear.ps1. That data belongs to Cloud Imperium Games.
+Star Citizen is a trademark of Cloud Imperium Rights LLC. Substrate is a fan-made tool and is not endorsed by Cloud Imperium Games.
+
+The ore quality table (src/Mining.Core/Data/ore-quality.json) comes from the Star Citizen Wiki's "Ore quality" page
+(starcitizen.tools), under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). That file is shared under
+the same licence.

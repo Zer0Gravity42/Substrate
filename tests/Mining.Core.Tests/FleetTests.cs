@@ -41,6 +41,22 @@ public class FleetTests
     }
 
     [Fact]
+    public void A_saved_type_spelt_another_way_takes_the_gear_table_spelling()
+    {
+        // "Hyun" is the easy way to type the Hyūn; the table's spelling wins.
+        var s = new Settings { LoadoutShip = "Gatac Hyun", LoadoutHeads = ["Helix I Mining Laser||"] };
+        Fleet.Migrate(s, null);
+        s.Fleet.Add(new FleetShip { Id = "other", ShipType = "argo mole" });
+
+        Assert.True(Fleet.MatchTypes(s, t => t is null ? null : new[] { "Gatac Hyūn", "Argo MOLE" }.FirstOrDefault(n => GearCatalog.SameName(n, t))));
+
+        Assert.Equal("Gatac Hyūn", s.LoadoutShip);
+        Assert.Equal(["Gatac Hyūn", "Argo MOLE"], s.Fleet.Select(f => f.ShipType));
+        Assert.Equal(["Helix I Mining Laser||"], s.LoadoutHeads);
+        Assert.False(Fleet.MatchTypes(s, t => t));
+    }
+
+    [Fact]
     public void With_nothing_saved_the_fallback_type_is_the_first_ship()
     {
         var s = new Settings();

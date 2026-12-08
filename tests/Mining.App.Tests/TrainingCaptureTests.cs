@@ -198,7 +198,8 @@ public class TrainingSettingsTests
     [Fact]
     public void View_model_manufacturer_and_folder()
     {
-        var settings = new Settings();
+        // The choice counts only while the Loadout ship's name gives no maker; a gear-table ship would override it.
+        var settings = new Settings { LoadoutShip = "Unnamed hull" };
         var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
         Assert.Equal(["argo", "gatac", "misc", "drake"], vm.TrainingManufacturers);
         vm.TrainingManufacturer = "misc";

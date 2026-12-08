@@ -382,7 +382,9 @@ public class ReaderSetupTests
 
         Assert.NotNull(setup.PingReader);
         Assert.NotNull(setup.PanelReader);
-        Assert.Contains(setup.Warnings, w => w.Contains("digit set incomplete"));
+        // Whether "digit set incomplete" is a warning depends on the glyph network beside the tests (with it, pings
+        // still read); the status says so either way.
+        Assert.Contains(setup.StatusLines, l => l.StartsWith("Digits from your screenshots: none", StringComparison.Ordinal));
         Assert.Contains(setup.Warnings, w => w.Contains("no panel templates"));
         Assert.Null(setup.PanelReader.Read(Make.Frame()));
         Assert.Contains("missing", setup.Description);
