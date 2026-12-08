@@ -28,6 +28,7 @@ public class UiRenderTests
         {
             var app = new App();
             app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown; // the tests open and close many windows; none of them ends the app
             app.Resources["AppFont"] = new FontFamily("Bahnschrift, Segoe UI");
             Mining.App.Themes.ThemeManager.Apply(app.Resources, null);
             dispatcher = Dispatcher.CurrentDispatcher;
@@ -100,6 +101,22 @@ public class UiRenderTests
             panel.Children.Add(cannot);
             Draw(panel, 240, 130, "overlay-break-pill.png");
         });
+    }
+
+    [Fact]
+    public void Closing_the_first_window_does_not_end_the_test_app()
+    {
+        // App.xaml shuts the app down when its main window closes. Whichever test closed the first window ended the
+        // shared test app, and every UI test after it failed with "The Application object is being shut down".
+        Ui.Value.Invoke(() =>
+        {
+            var first = new Window { Left = -20000, Top = 0, Width = 100, Height = 100, ShowActivated = false, ShowInTaskbar = false };
+            Application.Current.MainWindow = first;
+            first.Show();
+            first.Close();
+        });
+        Ui.Value.Invoke(() => { }, DispatcherPriority.ApplicationIdle); // let a posted shutdown run
+        Ui.Value.Invoke(() => Assert.NotNull(new SettingsPage()));
     }
 
     [Fact]
