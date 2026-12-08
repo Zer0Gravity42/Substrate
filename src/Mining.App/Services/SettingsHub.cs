@@ -64,6 +64,7 @@ public static class SettingsCopy
             TrainingFov = s.TrainingFov,
             AutoTrainingCapture = s.AutoTrainingCapture,
             SendFrames = s.SendFrames,
+            TrainingOptOutApplied = s.TrainingOptOutApplied,
             SendFramesMode = s.SendFramesMode,
             ShareStats = s.ShareStats,
             ShareStatsConsentVersion = s.ShareStatsConsentVersion,

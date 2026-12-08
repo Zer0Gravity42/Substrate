@@ -188,6 +188,13 @@ public sealed class Settings
     /// </summary>
     public bool SendFrames { get; set; } = true;
 
+    /// <summary>
+    /// Set once <see cref="AutoTrainingCapture"/> and <see cref="SendFrames"/> have been switched on for this install. Files
+    /// saved while both defaulted to off never had a choice recorded, so the first load turns them on (the tester opts out
+    /// from then on, and that choice is kept).
+    /// </summary>
+    public bool TrainingOptOutApplied { get; set; }
+
     /// <summary>Whether sent frames wait for the tester's approval, or go by themselves.</summary>
     public Training.UploadMode SendFramesMode { get; set; } = Training.UploadMode.SendByItself;
 

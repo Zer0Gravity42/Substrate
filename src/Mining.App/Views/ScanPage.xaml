@@ -47,7 +47,11 @@
                             <ItemsControl.ItemsSource>
                                 <CompositeCollection>
                                     <CollectionContainer Collection="{Binding DataContext.TargetChips, Source={x:Reference TargetsProxy}}" />
-                                    <Button x:Name="AddTarget" Content="+" Width="44" Height="28" FontSize="16" Margin="0,0,6,6" Click="OnAddTarget" ToolTip="Add target ores" />
+                                    <Button x:Name="AddTarget" Width="44" Height="28" Margin="0,0,6,6" Click="OnAddTarget" ToolTip="Add target ores" AutomationProperties.Name="Add target ores">
+                                        <!-- Drawn, not a "+" character: the font sets that glyph low. -->
+                                        <Path Data="M0,6 H12 M6,0 V12" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="1.6" StrokeStartLineCap="Flat" StrokeEndLineCap="Flat" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Button>
                                 </CompositeCollection>
                             </ItemsControl.ItemsSource>
                             <ItemsControl.ItemsPanel>

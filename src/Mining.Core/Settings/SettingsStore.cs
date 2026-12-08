@@ -218,6 +218,12 @@ public sealed class SettingsStore
         if (!Enum.IsDefined(s.PriceMode))
             s.PriceMode = PriceMode.InGamePlusMarketWhenHigher;
         s.MinReadableHeight = Math.Max(0, s.MinReadableHeight);
+        if (!s.TrainingOptOutApplied)
+        {
+            s.AutoTrainingCapture = true;
+            s.SendFrames = true;
+            s.TrainingOptOutApplied = true;
+        }
         s.OverlayOpacity = double.IsNaN(s.OverlayOpacity)
             ? Settings.MaxOpacity
             : Math.Clamp(s.OverlayOpacity, Settings.MinOpacity, Settings.MaxOpacity);

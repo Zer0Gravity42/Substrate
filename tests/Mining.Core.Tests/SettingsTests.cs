@@ -95,6 +95,31 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void An_install_saved_with_training_off_is_switched_on_once_and_then_its_choice_is_kept()
+    {
+        File.WriteAllText(_path, """{ "autoTrainingCapture": false, "sendFrames": false }""");
+        var store = new SettingsStore(_path);
+        var first = store.Load();
+        Assert.True(first.AutoTrainingCapture);
+        Assert.True(first.SendFrames);
+        Assert.True(first.TrainingOptOutApplied);
+
+        first.SendFrames = false; // the tester opts out
+        store.Save(first);
+        var again = store.Load();
+        Assert.False(again.SendFrames);
+        Assert.True(again.AutoTrainingCapture);
+    }
+
+    [Fact]
+    public void A_missing_settings_file_gives_training_on()
+    {
+        var loaded = new SettingsStore(_path).Load();
+        Assert.True(loaded.AutoTrainingCapture);
+        Assert.True(loaded.SendFrames);
+    }
+
+    [Fact]
     public void Save_LeavesNoTempFileBehind_AndOverwritesExisting()
     {
         var store = new SettingsStore(_path);
