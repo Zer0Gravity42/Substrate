@@ -812,7 +812,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(result);
         if (result.Ok) _autoCaptures++;
-        var noun = _autoCaptures == 1 ? "hard frame" : "hard frames";
+        var noun = _autoCaptures == 1 ? "frame" : "frames";
         AutoCaptureText = result.Ok
             ? $"Auto capture: {_autoCaptures.ToString(Inv)} {noun} saved this session, last at {Clock().ToString("HH:mm", Inv)} ({why})"
               + (full ? "; the session's limit is reached" : "")

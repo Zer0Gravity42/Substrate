@@ -7,7 +7,7 @@ public enum UploadMode { AskFirst, SendByItself }
 public static class UploadPolicy
 {
     /// <summary>Version of the consent text the app shows. Bump it when the text changes, so everyone is asked again.</summary>
-    public const int ConsentVersion = 1;
+    public const int ConsentVersion = 2;
 
     /// <summary>Largest file the server takes (its own limit is the same).</summary>
     public const long MaxFileBytes = 20_000_000;

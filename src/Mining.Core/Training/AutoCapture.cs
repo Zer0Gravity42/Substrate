@@ -9,15 +9,17 @@ namespace Mining.Core.Training;
 public enum AutoCaptureKind { Closeup, Pings }
 
 /// <summary>A decision to save the frame of a tick: what it shows, why it was hard, and the key it was deduplicated by.</summary>
-public sealed record AutoCaptureDecision(AutoCaptureKind Kind, string Why, string Key);
+public sealed record AutoCaptureDecision(AutoCaptureKind Kind, string Why, string Key, bool Routine = false);
 
 /// <summary>
-/// When to save a training frame without a key press: only when the reader had trouble with it (a look the steadier
-/// corrected, one the rock checks held back, labels with no figures, see <see cref="ReadDoubt"/>; or a ping it could not
-/// read). Frames read cleanly are never saved: they teach the reader nothing. At most one save per
-/// <see cref="MinInterval"/>, each rock once per kind of trouble, and no more than <see cref="MaxPerSession"/> saves (4K
-/// frames are about 10 MB each). A panel with no rock to key it by, or unclear pings, are keyed by where they stand, a slot
-/// that frees again after <see cref="UnreadRepeat"/>. Not thread-safe: the read thread owns it.
+/// When to save a training frame without a key press. Hard frames come first: a look the steadier corrected, one the rock
+/// checks held back, labels with no figures (see <see cref="ReadDoubt"/>), or a ping it could not read. While the app is
+/// early, frames read cleanly are saved too (the "routine" ones: a close-up panel, or pings on screen), so what the reader
+/// gets right is tracked as well as what it gets wrong. Each kind has its own spacing (<see cref="MinInterval"/>) and its own
+/// session budget (<see cref="MaxPerSession"/> hard, <see cref="MaxRoutinePerSession"/> routine; 4K frames are about
+/// 10 MB each). Each rock is saved once per kind of trouble, and a routine panel or ping layout again only after
+/// <see cref="UnreadRepeat"/>. A panel with no rock to key it by, or pings, are keyed by where they stand. Not
+/// thread-safe: the read thread owns it.
 /// </summary>
 public sealed class AutoCaptureGate
 {
@@ -25,27 +27,42 @@ public sealed class AutoCaptureGate
     public static readonly TimeSpan UnreadRepeat = TimeSpan.FromMinutes(2);
     public const int MaxPerSession = 60;
 
+    /// <summary>Routine (cleanly read) saves a session may make, on top of <see cref="MaxPerSession"/> hard ones.</summary>
+    public const int MaxRoutinePerSession = 90;
+
     /// <summary>Why a ping frame was saved.</summary>
     public const string UnclearPing = "unclear ping";
 
+    /// <summary>Why a cleanly read close-up panel was saved.</summary>
+    public const string CloseUp = "close-up";
+
+    /// <summary>Why a frame with pings on screen was saved when none was unclear.</summary>
+    public const string PingsSeen = "pings";
+
     private readonly HashSet<string> _seen = [];
-    private DateTimeOffset? _last;
+    private DateTimeOffset? _lastHard;
+    private DateTimeOffset? _lastRoutine;
+    private int _hard;
+    private int _routine;
 
     /// <summary>Saves decided this session.</summary>
-    public int Saved { get; private set; }
+    public int Saved => _hard + _routine;
 
-    public bool Full => Saved >= MaxPerSession;
+    public bool Full => _hard >= MaxPerSession && _routine >= MaxRoutinePerSession;
 
     /// <summary>Whether to save this tick's frame, and why; null for no.</summary>
     public AutoCaptureDecision? Decide(DateTimeOffset now, OverlayState state)
     {
         ArgumentNullException.ThrowIfNull(state);
         if (state.Status != EngineStatus.Active || Full) return null;
-        if (_last is { } last && now - last < MinInterval && now >= last) return null;
         var decision = KeyOf(state, now);
-        if (decision is null || !_seen.Add(decision.Key)) return null;
-        _last = now;
-        Saved++;
+        if (decision is null) return null;
+        if (decision.Routine ? _routine >= MaxRoutinePerSession : _hard >= MaxPerSession) return null;
+        var last = decision.Routine ? _lastRoutine : _lastHard;
+        if (last is { } l && now - l < MinInterval && now >= l) return null;
+        if (!_seen.Add(decision.Key)) return null;
+        if (decision.Routine) { _lastRoutine = now; _routine++; }
+        else { _lastHard = now; _hard++; }
         return decision;
     }
 
@@ -61,11 +78,23 @@ public sealed class AutoCaptureGate
             var key = rock is not null ? $"panel|{doubt.Reason}|{rock}" : string.Create(inv, $"panel|{doubt.Reason}|{b.X / 32},{b.Y / 32}|{slot}");
             return new AutoCaptureDecision(AutoCaptureKind.Closeup, doubt.Reason, key);
         }
-        var unclear = (state.Pings ?? []).Where(p => p.Result.State == PingState.Unclear).ToList();
-        if (unclear.Count == 0) return null;
-        var where = unclear.Select(p => string.Create(inv, $"{p.Result.Bounds.X / 64},{p.Result.Bounds.Y / 64}")).Order(StringComparer.Ordinal);
-        return new AutoCaptureDecision(AutoCaptureKind.Pings, UnclearPing, string.Create(inv, $"pings|{string.Join(";", where)}|{slot}"));
+        var pings = state.Pings ?? [];
+        var unclear = pings.Where(p => p.Result.State == PingState.Unclear).ToList();
+        if (unclear.Count > 0)
+            return new AutoCaptureDecision(AutoCaptureKind.Pings, UnclearPing, string.Create(inv, $"pings|{string.Join(";", Where(unclear))}|{slot}"));
+        // Nothing went wrong: a cleanly read close-up panel, or pings on screen, are saved too (routine).
+        if (state.Panel?.Reading is { } panel)
+        {
+            var b = panel.Bounds;
+            var key = PanelKeys.Rock(panel) is { } rock ? $"panel|{CloseUp}|{rock}|{slot}" : string.Create(inv, $"panel|{CloseUp}|{b.X / 32},{b.Y / 32}|{slot}");
+            return new AutoCaptureDecision(AutoCaptureKind.Closeup, CloseUp, key, Routine: true);
+        }
+        if (pings.Count == 0) return null;
+        return new AutoCaptureDecision(AutoCaptureKind.Pings, PingsSeen, string.Create(inv, $"pings|{PingsSeen}|{string.Join(";", Where(pings))}|{slot}"), Routine: true);
     }
+
+    private static IEnumerable<string> Where(IEnumerable<PingView> pings) =>
+        pings.Select(p => string.Create(CultureInfo.InvariantCulture, $"{p.Result.Bounds.X / 64},{p.Result.Bounds.Y / 64}")).Order(StringComparer.Ordinal);
 }
 
 /// <summary>Which ship's HUD a frame shows, and how that was decided.</summary>

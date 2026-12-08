@@ -78,6 +78,7 @@ public sealed class AppHost : IDisposable
     private RefineryTerminalReader? _refineryReader; // read thread only
     private RefineryTerminalReader? _refineryBarsOnly; // finds the terminal's bars before the text readers are up, for auto capture
     private readonly Mining.Core.Training.RefineryCaptureGate _refineryCapture = new(); // read thread only
+    private readonly Mining.Core.Training.AutoFolderBudget _autoFolder = new(); // read thread only
     private readonly int? _uiHeight;
     /// <summary>The player's mining counts (live only; null in replay). Counted on the read thread, saved now and then and at exit.</summary>
     private readonly Mining.Core.Stats.MiningStats? _stats;
@@ -517,8 +518,9 @@ public sealed class AppHost : IDisposable
         try
         {
             if (!_settings.AutoTrainingCapture || _autoCapture.Full) return;
-            if (_autoCapture.Decide(DateTimeOffset.Now, state) is not { } decision) return;
             var s = _settings.Snapshot();
+            if (_autoFolder.Exceeded(Mining.Core.Training.AutoCaptureExport.AutoFolder(s.TrainingFolder), DateTimeOffset.Now)) return;
+            if (_autoCapture.Decide(DateTimeOffset.Now, state) is not { } decision) return;
             var ship = Mining.Core.Training.ShipForCapture.Decide(state.Doubt?.Look.Seat ?? '\0', _logShipClass, s.LoadoutShip, s.TrainingManufacturer);
             var request = new TrainingCaptureRequest(caught, state, _recordedPings?.ReadingsFor(caught.Frame),
                 Path.Combine(s.TrainingFolder, "auto"), ship.Manufacturer, s.TrainingFov, OverlayMath.UiScaleFor(caught.Frame.Height),
@@ -733,7 +735,8 @@ public sealed class AppHost : IDisposable
             var settings = _settings.Snapshot();
             var reading = settings.ReadRefineryTerminal;
             // Automatic capture saves a frame whenever a terminal is on screen (the terminal reader is checked against these).
-            var capturing = settings.AutoTrainingCapture && !_refineryCapture.Full;
+            var capturing = settings.AutoTrainingCapture && !_refineryCapture.Full
+                && !_autoFolder.Exceeded(Mining.Core.Training.AutoCaptureExport.AutoFolder(settings.TrainingFolder), now);
             if (!_refineryGate.Due(now) || !(reading || capturing)) return;
             if (_refineryReader is null && _readers?.Setup is { } setup)
                 _refineryReader = new RefineryTerminalReader(setup.TextReader);
@@ -741,7 +744,7 @@ public sealed class AppHost : IDisposable
             if (reader is null) return; // readers still loading
             var bars = reader.FindBars(frame);
             _refineryGate.Looked(now, bars.Count > 0);
-            if (bars.Count > 0 && capturing && _refineryCapture.Due(now)) CaptureRefinery(seen, state);
+            if (bars.Count > 0 && capturing && _refineryCapture.Due(now)) CaptureRefinery(seen, state, bars);
             if (!reading) return;
             var anyDone = ViewModel.AnyRefineryOrderDone;
             if (bars.Count == 0 && !_refineryGate.WantNotice(now, anyDone)) return;
@@ -763,7 +766,7 @@ public sealed class AppHost : IDisposable
     /// On the read thread: saves the frame of a tick that shows the refinery terminal, with the other automatic captures
     /// (the training folder's auto folder). The PNG is written off the read thread. Never throws.
     /// </summary>
-    private void CaptureRefinery(CapturedReading caught, OverlayState state)
+    private void CaptureRefinery(CapturedReading caught, OverlayState state, IReadOnlyList<Mining.Core.Refining.RefineryBar> bars)
     {
         try
         {
@@ -772,7 +775,7 @@ public sealed class AppHost : IDisposable
             var why = Mining.Core.Training.RefineryCaptureGate.Why;
             var request = new TrainingCaptureRequest(caught, state, _recordedPings?.ReadingsFor(caught.Frame),
                 Path.Combine(s.TrainingFolder, "auto"), ship.Manufacturer, s.TrainingFov, OverlayMath.UiScaleFor(caught.Frame.Height),
-                _gdi?.GameWindow?.MonitorDeviceName, ship.Source, why);
+                _gdi?.GameWindow?.MonitorDeviceName, ship.Source, why, bars);
             var full = _refineryCapture.Full;
             Task.Run(() => _training.Capture(request)).ContinueWith(t =>
             {

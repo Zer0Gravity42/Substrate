@@ -453,6 +453,26 @@ public class TrainingCaptureSaverTests
     }
 
     [Fact]
+    public void A_refinery_capture_keeps_the_panels_bars_and_kinds_in_its_sidecar()
+    {
+        using var dir = new TempDir();
+        var state = Make.State(EngineStatus.Active);
+        IReadOnlyList<Mining.Core.Refining.RefineryBar> bars =
+            [new(new PixelRect(7, 9, 40, 3), Mining.Core.Refining.RefineryPanelKind.Processing)];
+        var request = new TrainingCaptureRequest(new CapturedReading(Make.Frame(64, 48), state), state, null,
+            Path.Combine(dir.Path, "auto"), "argo", 86, 1.0, null, "setting", "refinery terminal", bars);
+
+        var result = Saver().Capture(request);
+
+        Assert.True(result.Ok, result.Text);
+        using var doc = JsonDocument.Parse(File.ReadAllText(Path.ChangeExtension(result.Path!, ".json")));
+        var panel = Assert.Single(doc.RootElement.GetProperty("refinery").EnumerateArray());
+        Assert.Equal("Processing", panel.GetProperty("kind").GetString());
+        Assert.Equal(7, panel.GetProperty("bounds").GetProperty("x").GetInt32());
+        Assert.Equal(40, panel.GetProperty("bounds").GetProperty("width").GetInt32());
+    }
+
+    [Fact]
     public void An_automatic_capture_says_why_it_was_hard_and_keeps_the_raw_look()
     {
         using var dir = new TempDir();
@@ -517,7 +537,7 @@ public class TrainingCaptureSaverTests
 
         vm.RecordAutoCapture(TrainingCaptureResult.Saved(@"C:\x\auto\gatac-fov86-0001.png"), "corrected", full: false);
         vm.RecordAutoCapture(TrainingCaptureResult.Saved(@"C:\x\auto\gatac-fov86-0002.png"), "unclear ping", full: false);
-        Assert.StartsWith("Auto capture: 2 hard frames saved this session", vm.AutoCaptureText);
+        Assert.StartsWith("Auto capture: 2 frames saved this session", vm.AutoCaptureText);
         Assert.Contains("(unclear ping)", vm.AutoCaptureText);
         Assert.Empty(vm.Notices);
     }

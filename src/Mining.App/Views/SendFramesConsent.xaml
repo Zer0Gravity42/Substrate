@@ -9,11 +9,11 @@
         <TextBlock Text="Send frames to the developer?" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
         <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
             <Run FontWeight="SemiBold">What is sent.</Run>
-            <Run>A cut-out around the scan panel, or around scan pings the reader could not read. Each comes with a small text file: what the reader read, the app version, the screen size, the FOV and the ship maker.</Run>
+            <Run>While the app is early, cut-outs of what the reader sees: each close-up scan panel, each scan ping, and each refinery terminal (its work-order panels and the station name above them). Each comes with a small text file of the raw data: what the reader read from it, the app version, the screen size, the FOV and the ship maker. Never the whole screen.</Run>
         </TextBlock>
         <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
             <Run FontWeight="SemiBold">What can show.</Run>
-            <Run>The cut-out can still show other players' names or chat if they are inside it.</Run>
+            <Run>A cut-out can still show other players' names or chat if they are inside it. A refinery cut-out shows your work orders and what is in them.</Run>
         </TextBlock>
         <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
             <Run FontWeight="SemiBold">Where it goes.</Run>
