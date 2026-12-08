@@ -3,13 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
-            <!-- On by default while the app is early; the tester opts out here. -->
-            <Border Style="{StaticResource CardBorder}">
-                <StackPanel>
-                    <CheckBox Content="Send mining data to the developer to improve the app" IsChecked="{Binding SendFrames}" />
-                    <TextBlock Text="Cut-outs of scans, pings and refinery screens with what the reader read, never the whole screen. Switch off any time." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="26,2,0,0" />
-                </StackPanel>
-            </Border>
             <!-- Where you are, what you fly, and the ores you are after: chips, and a plus to add more. -->
             <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
@@ -340,6 +333,11 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <!-- Sends the frames of this read to the developer; on by default while the app is early. Not a row of its own. -->
+                        <StackPanel HorizontalAlignment="Right" Margin="0,6,0,0" MaxWidth="560">
+                            <CheckBox Content="Send mining data to the developer to improve the app" IsChecked="{Binding SendFrames}" HorizontalAlignment="Right" />
+                            <TextBlock Text="Cut-outs of scans, pings and refinery screens, never the whole screen. Switch off any time." Style="{StaticResource Hint}" TextWrapping="Wrap" TextAlignment="Right" Margin="0,2,0,0" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
