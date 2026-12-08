@@ -5,7 +5,7 @@ namespace Mining.Core.Pipeline;
 
 /// <summary>
 /// The two-agreeing-reads rule. A ping that carries a number (Match, Complex, NoMatch, Salvage) is passed
-/// on only when the previous read had the same number at the same tag (centres within
+/// on at once when one frame proves it (<see cref="SingleFrameProof"/>), else only when the previous read had the same number at the same tag (centres within
 /// <see cref="MaxMoveInTagSizes"/> tag sizes); otherwise it becomes a grey "Reading…" (Unclear, no number,
 /// raw text kept). A valid panel is passed on only when the previous read had a valid panel with the same
 /// content (<see cref="PanelKeys.Content"/>: rock and badge, not position); otherwise it becomes
@@ -60,7 +60,7 @@ public sealed class ReadConfirmer
                 continue;
             }
             current.Add((number, ping.Result.Bounds, 0));
-            if (previous.Any(p => p.Number == number && Near(p.Bounds, ping.Result.Bounds)))
+            if (SingleFrameProof(ping.Result) || previous.Any(p => p.Number == number && Near(p.Bounds, ping.Result.Bounds)))
             {
                 shown.Add(ping);
                 continue;
@@ -109,6 +109,20 @@ public sealed class ReadConfirmer
         if (agreed || steadied)
             return panel;
         return new PanelView(panel.Reading, PanelView.PendingValidation, null, new string?[panel.RowValues.Count], null, Pending: true);
+    }
+
+    /// <summary>The weakest glyph of a ping shown off one frame (<see cref="SingleFrameProof"/>) is at least this sure.</summary>
+    public const double SingleFrameConfidence = 0.90;
+
+    /// <summary>
+    /// A ping that needs no second read (the reference method): exactly one ore's signature times a count, every glyph read at
+    /// <see cref="SingleFrameConfidence"/> or better. Markers can stand on screen for one scan only, a misread rarely repeats,
+    /// and a value read that cleanly that the table knows is the marker; anything less waits for the next read to agree.
+    /// </summary>
+    public static bool SingleFrameProof(PingResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        return result.State == PingState.Match && result.ReadConfidence >= SingleFrameConfidence;
     }
 
     /// <summary>

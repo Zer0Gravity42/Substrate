@@ -61,8 +61,19 @@ public sealed class ReadingPipelineTests : IDisposable
     private ReadingPipeline Pipeline() => new(_frames, _pings, _panel, _focus, Catalog,
         () => _settings, () => _book, () => _yieldsThrow is { } e ? throw e : _yields, new AlertEngine(() => _settings, Catalog, () => _now), _log, _health, () => _now);
 
-    private static PingReading Number(int number, PixelRect? bounds = null) =>
-        new(PingReadKind.Number, bounds ?? NearCentre, number, number.ToString());
+    // Under the one-frame bar (ReadConfirmer.SingleFrameConfidence): such a read waits for a second, agreeing one.
+    private static PingReading Number(int number, PixelRect? bounds = null, double confidence = 0.85) =>
+        new(PingReadKind.Number, bounds ?? NearCentre, number, number.ToString(), confidence);
+
+    [Fact]
+    public void A_clean_single_ore_value_shows_and_alerts_off_one_frame()
+    {
+        _settings.TargetOres.Add("Savrilium");
+        _pings.Readings = [Number(3200, confidence: 0.95)];
+        var first = Pipeline().Tick();
+        Assert.Equal(new TagView(TagKind.Target, "Savrilium"), Assert.Single(first.Pings).Tag);
+        Assert.Equal([new Alert(AlertKind.TargetFound, "Savrilium", null)], first.NewAlerts);
+    }
 
     private static CompositionRow Row(double percent, string ore, int quality, int index) =>
         new(percent, ore, quality, new PixelRect(110, 300 + index * 30, 380, 24));
