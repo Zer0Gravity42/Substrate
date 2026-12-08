@@ -2,7 +2,7 @@
 
 Original flat icons and logo for **Substrate**, the Star Citizen mining helper. Every icon is a single `<svg viewBox="0 0 24 24" fill="currentColor">` with plain path data (no strokes, filters, gradients, ids or text), drawn on a 24 x 24 grid with a 2-unit safe margin and 2-unit cut-outs. Open `sheet.html` to see them all at 16, 24 and 48 px.
 
-## Icons (34)
+## Icons (35)
 
 | File | Meaning | Where it is used | Design note |
 |---|---|---|---|
@@ -15,6 +15,7 @@ Original flat icons and logo for **Substrate**, the Star Citizen mining helper. 
 | `icons/resistance.svg` | Rock resistance (how hard it is to fracture) | Resistance row; resistance modifiers on modules | Shield outline with a solid inner shield |
 | `icons/instability.svg` | Rock instability (how wild the charge window moves) | Instability row; warning tint when high | Seismograph trace with one big spike |
 | `icons/scu-cargo.svg` | Cargo volume in SCU | SCU row, refinery yield estimate | Isometric cube made of three separate faces |
+| `icons/refinery.svg` | Refinery orders | Refinery page; README feature list | Smokestack on a block, with the furnace door cut out of the block |
 | `icons/value-coin.svg` | Estimated value (aUEC) | Value row, sort-by-value | Coin rim with a cent-like credit mark, no letters |
 | `icons/can-break.svg` | Verdict: your loadout can break this rock | Big verdict badge in the overlay (gold) | A widening beam with the check cut out of it |
 | `icons/cannot-break.svg` | Verdict: cannot break this rock with this loadout | Big verdict badge in the overlay (orange) | Barred circle over a rock; rock split around the bar so the bar reads |

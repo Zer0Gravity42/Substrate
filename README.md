@@ -30,8 +30,16 @@
     <td>Alert sounds for the ores you are looking for.</td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/readme/icons/ore-crystal.svg" width="24" alt=""></td>
+    <td>In the app window: an ore finder that shows where each ore can be found.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/readme/icons/refinery.svg" width="24" alt=""></td>
+    <td>In the app window: refinery tracking for your orders.</td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/readme/icons/loadout-ship.svg" width="24" alt=""></td>
-    <td>In the app window: an ore finder, refinery tracking, your ships and their mining gear, and colour themes.</td>
+    <td>In the app window: your ships and their mining gear, and colour themes.</td>
   </tr>
 </table>
 
