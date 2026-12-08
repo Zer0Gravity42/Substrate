@@ -41,9 +41,10 @@ Substrate reads the screen, the same picture you see. It never reads or changes 
 never injects anything into the game and never sends it input.
 
 It fetches public prices and refinery data from [UEX](https://uexcorp.space); nothing about you is sent there.
-It also checks GitHub for updates (see Updates below). Everything else it sends is optional and off until you switch it
-on: cut-outs of frames the reader struggled with (see "Sending frames" in [docs/usage.md](docs/usage.md)), and
-anonymous mining stats (see "Sharing stats" below).
+It also checks GitHub for updates (see Updates below). It sends the developer cut-outs of the scan panels, pings and
+refinery terminals it reads, so the reader can learn from them. This is on by default. Untick "Send mining data to the
+developer" on the Scan page to stop it (see "Sending frames" in [docs/usage.md](docs/usage.md)). Anonymous mining
+stats are a separate switch. It stays off until you turn it on and agree to the text (see "Sharing stats" below).
 
 ## Status
 

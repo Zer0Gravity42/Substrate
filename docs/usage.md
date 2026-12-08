@@ -203,20 +203,24 @@ reading with its bounds, kind, number and reason; the ping results; a summary of
 - **Privacy.** Captures are full frames and may show other players' names in chat. They stay in the
   training folder: never copy them into this repository or its fixtures.
 
-## Sending frames (optional, off by default)
+## Sending frames (on by default, opt out)
 
-The app sends nothing unless you switch on **Send them to the developer** in Settings (Training tab, Help improve the reader), agree to
-the text shown there, and enter an invite code. The code is kept protected for your Windows user (Windows data protection).
+The app sends cut-outs to the developer unless you untick **Send mining data to the developer to improve the app**,
+the checkbox on the Scan page. There is no consent step and no invite code. Uploads use an anonymous token made by
+hashing your PC and Windows user names, so the developer cannot read those names.
 
-- **What is sent:** a cut-out around the scan panel, or around scan pings the reader could not read. Each cut-out comes
-  with a small text file: what the reader read, the app version, the screen size, the FOV and the ship maker.
+- **What is sent:** a cut-out around each close-up scan panel, each scan ping and each refinery terminal the reader
+  reads. Refinery terminals are cropped, and their sidecar lists the panels found. Each cut-out comes with a small text
+  file: what the reader read, the app version, the screen size, the FOV and the ship maker.
+- **Send by itself or ask first:** in Settings, on the Training tab, choose whether sent frames go by themselves or wait
+  for your approval (**Ask me first, then send**).
 - **What can show:** a cut-out can still show other players' names or chat if they are inside it.
 - **Where:** a storage bucket the developer runs on Cloudflare. Cloudflare is a US company, so the data may be processed
   outside your country. Only the developer can read it.
-- **Your code** links the uploads to you. Cloudflare carries the traffic and sees your IP address; the upload service's
-  code does not store it.
+- **The token** links one PC's uploads together. Cloudflare carries the traffic and sees your IP address; the upload
+  service's code does not store it.
 - **How long:** deleted after 14 days. Ask the developer to delete something sooner.
-- **How to stop:** switch it off in Settings. Frames still waiting on your PC stay there until sent or deleted.
+- **How to stop:** untick the Scan-page checkbox. Frames still waiting on your PC stay there until sent or deleted.
 
 ## Sharing stats (optional, off by default)
 

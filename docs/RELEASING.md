@@ -55,8 +55,12 @@ The app refuses a release without both, and a zip without `Mining.App.exe` at it
 ## Each release
 
 1. On the branch you release from, run the tests: `dotnet build` and `dotnet test`.
-2. Pick the version (`1.2.0`, or `1.3.0-beta.1` for a test version) and make sure it is above the last release.
-3. Build the package:
+2. Read the README and the usage guide against this release. The README must describe what the app does now: the
+   feature list, the sending and stats sections (details in `docs/usage.md`), the status table, the build steps and
+   the "Not in this repository" list. Check that every image it links exists in the repository, and that each icon
+   still fits the feature beside it. Fix anything out of date before tagging.
+3. Pick the version (`1.2.0`, or `1.3.0-beta.1` for a test version) and make sure it is above the last release.
+4. Build the package:
 
    ```powershell
    powershell -File scripts\Package-Release.ps1 -Version 1.2.0
@@ -65,7 +69,7 @@ The app refuses a release without both, and a zip without `Mining.App.exe` at it
    This builds Release into `artifacts\package\...` and writes `dist\MiningOverlay-1.2.0-win-x64.zip` and
    `dist\checksums.txt`.
 
-4. Tag the commit, push the tag, and create the release with both files attached:
+5. Tag the commit, push the tag, and create the release with both files attached:
 
    ```powershell
    git tag v1.2.0
@@ -76,7 +80,7 @@ The app refuses a release without both, and a zip without `Mining.App.exe` at it
    Add `--prerelease` for a `-suffix` version. Keep the notes in a file outside the repository, and write them
    plainly: the first lines show in the app's notice.
 
-5. Check it: an older copy of the app (for example the previous release unpacked into a spare folder) shows the
+6. Check it: an older copy of the app (for example the previous release unpacked into a spare folder) shows the
    notice within a few seconds of starting, or after **Check for updates** in Settings.
 
 Never replace the zip of a published release without also replacing `checksums.txt`: the app would refuse it.
