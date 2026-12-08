@@ -17,7 +17,7 @@ public class ScanTopTests
         return new MainViewModel(() => settings, _ => { }, OreCatalog.Default) { Clock = () => Now };
     }
 
-    private static PanelView Panel(double mass, double resistance, double scu, params (string Ore, double Pct, int Q, double Scu)[] rows)
+    internal static PanelView Panel(double mass, double resistance, double scu, params (string Ore, double Pct, int Q, double Scu)[] rows)
     {
         var rect = new PixelRect(0, 0, 10, 10);
         var reading = new PanelReading(rect, mass, resistance, 970.14, Badge.Easy, rect, scu,

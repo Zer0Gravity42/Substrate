@@ -409,6 +409,109 @@ public class UiRenderTests
     }
 
     [Fact]
+    public void The_applied_gadget_is_filled_so_it_stands_out_from_the_others()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var settings = new Settings();
+            var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+            vm.LoadoutShip = vm.LoadoutShips.First(s => s.Contains("MOLE", StringComparison.OrdinalIgnoreCase));
+            // The gadget card shows only while a rock panel is read.
+            vm.Latest = Make.State(Mining.Core.Pipeline.EngineStatus.Active,
+                panel: ScanTopTests.Panel(95129, 86, 38.34, ("Savrilium", 74.29, 322, 28.48)));
+            var applied = vm.GadgetRows[1].Name;
+            vm.ApplyGadgetCommand.Execute(applied);
+            Assert.True(vm.GadgetRows[1].IsApplied);
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("scan");
+            window.UpdateLayout();
+
+            var page = (FrameworkElement)window.Shell.View;
+            var names = vm.GadgetRows.Select(g => g.Name).ToHashSet();
+            var buttons = VisualDescendants<Button>(page).Where(b => b.Content is string s && names.Contains(s)).ToList();
+            Assert.Equal(vm.GadgetRows.Count, buttons.Count);
+            var on = buttons.Single(b => Equals(b.Content, applied));
+            var onLight = Lightness(on);
+            foreach (var off in buttons.Where(b => !ReferenceEquals(b, on)))
+                Assert.True(onLight > Lightness(off) * 2.5, $"applied {onLight:0.0} vs {off.Content} {Lightness(off):0.0}");
+            // The name on the fill is dark (OnAccent), not the light text colour: dark pixels beyond the tick.
+            var dark = DarkPixelsInside(on);
+            Assert.True(dark > 80, $"only {dark} dark pixels inside the applied button: its name is not dark on the fill");
+            DrawAlone(on, "gadget-applied.png");
+            DrawAlone(buttons.First(b => !ReferenceEquals(b, on)), "gadget-off.png");
+            window.Close();
+        });
+    }
+
+    /// <summary>Every <typeparamref name="T"/> in the visual tree (data-template content is not in the logical tree).</summary>
+    private static IEnumerable<T> VisualDescendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match) yield return match;
+            foreach (var deeper in VisualDescendants<T>(child)) yield return deeper;
+        }
+    }
+
+    /// <summary>Pixels darker than 80 (of 255) at least 4 px inside an element's edges: its dark text and marks.</summary>
+    private static int DarkPixelsInside(FrameworkElement element)
+    {
+        var bitmap = Alone(element);
+        var (w, h) = (bitmap.PixelWidth, bitmap.PixelHeight);
+        var pixels = new byte[w * h * 4];
+        bitmap.CopyPixels(pixels, w * 4, 0);
+        var count = 0;
+        for (var y = 4; y < h - 4; y++)
+            for (var x = 4; x < w - 4; x++)
+            {
+                var i = (y * w + x) * 4;
+                if ((pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3 < 80) count++;
+            }
+        return count;
+    }
+
+    /// <summary>Mean lightness (0-255) of an element drawn on its own.</summary>
+    private static double Lightness(FrameworkElement element)
+    {
+        var bitmap = Alone(element);
+        var pixels = new byte[bitmap.PixelWidth * bitmap.PixelHeight * 4];
+        bitmap.CopyPixels(pixels, bitmap.PixelWidth * 4, 0);
+        double sum = 0;
+        for (var i = 0; i < pixels.Length; i += 4)
+            sum += (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3.0;
+        return sum / (pixels.Length / 4);
+    }
+
+    private static RenderTargetBitmap Alone(FrameworkElement element)
+    {
+        var w = Math.Max(1, (int)Math.Ceiling(element.ActualWidth));
+        var h = Math.Max(1, (int)Math.Ceiling(element.ActualHeight));
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x12, 0x12, 0x12)), null, new Rect(0, 0, w, h));
+            dc.DrawRectangle(new VisualBrush(element) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(0, 0, w, h));
+        }
+        var bitmap = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        return bitmap;
+    }
+
+    private static void DrawAlone(FrameworkElement element, string file)
+    {
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(Alone(element)));
+        using var stream = File.Create(Path.Combine(OutDir(), file));
+        encoder.Save(stream);
+    }
+
+    [Fact]
     public void The_scan_page_draws_a_read_signature_with_its_matches_and_chart()
     {
         Ui.Value.Invoke(() =>
