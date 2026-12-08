@@ -242,7 +242,7 @@ The summary holds:
 - a random ID made on your PC, which links your summaries together
 
 It never holds your player name, chat, coordinates or exact location, file paths, your PC or Windows user name, your
-invite code, your email, or anything from a screenshot.
+upload token, your email, or anything from a screenshot.
 
 The Show what would be sent button next to the switch opens the next summary exactly as it would go, and Make a new
 random ID replaces the ID. Summaries go to a storage bucket the developer runs on Cloudflare. Cloudflare is a US company,
