@@ -10,7 +10,9 @@ namespace Mining.App.Overlay;
 /// <see cref="PanelTracker"/> cut from that read's frame; then, once per display frame (<see cref="Tick"/>), a small piece of
 /// the screen round the labels is captured and matched off the UI thread, one at a time, and the group's shift is set to
 /// the read's held-back drift plus how far the labels have moved since that frame. A frame where the labels are not found
-/// keeps the last shift. UI thread only, except the matching it starts.
+/// keeps the last shift. A jump (a new read landing away from where the group was following, or the labels found again far
+/// off) is not drawn in one frame: it slides there over about a tenth of a second (<see cref="SlideMs"/>), while ordinary
+/// frame-to-frame following stays as quick as the matches. UI thread only, except the matching it starts.
 /// </summary>
 public sealed class PanelFollower
 {
@@ -23,13 +25,15 @@ public sealed class PanelFollower
     private (int X, int Y) _held;
     private int _generation;
     private bool _busy;
-    private double _shownX, _shownY;
+    private double _baseX, _baseY; // where the matches put the group
+    private double _slideX, _slideY; // the part of a jump still to slide off, on top of the base
+    private readonly Func<double> _now;
+    private double _steppedAt;
 
     // Timing for follow-timing.txt: one line per ReportSeconds of following.
     private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
     private readonly List<double> _matchMs = [], _applyGaps = [], _steps = [], _resets = [];
     private double _windowStart, _lastApplyMs = -1;
-    private bool _gliding;
     private (int X, int Y) _readAt, _heldAt; // the last read's bounds and held drift: how far the drawn place moved at a restart
     private int _misses;
 
@@ -77,11 +81,14 @@ public sealed class PanelFollower
     /// <param name="apply">Sets the group's shift in frame pixels (UI thread).</param>
     /// <param name="post">Runs an action on the UI thread.</param>
     /// <param name="run">Runs the matching off the UI thread; tests pass a synchronous runner.</param>
-    public PanelFollower(Func<PixelRect, Frame?> capture, Action<double, double> apply, Action<Action> post, Func<Action, Task>? run = null)
+    /// <param name="now">The clock in milliseconds; tests pass a fake one.</param>
+    public PanelFollower(Func<PixelRect, Frame?> capture, Action<double, double> apply, Action<Action> post, Func<Action, Task>? run = null,
+        Func<double>? now = null)
     {
         _capture = capture ?? throw new ArgumentNullException(nameof(capture));
         _apply = apply ?? throw new ArgumentNullException(nameof(apply));
         _post = post ?? throw new ArgumentNullException(nameof(post));
+        _now = now ?? (() => _clock.Elapsed.TotalMilliseconds);
         _run = run ?? (work => Task.Run(() =>
         {
             using var lowered = ReaderThreads.Lowered();
@@ -105,38 +112,33 @@ public sealed class PanelFollower
         _generation++;
         _last = null;
         _held = held;
-        var (wasX, wasY, wasFollowing) = (_shownX, _shownY, _tracker is not null);
+        var (wasX, wasY, wasFollowing) = (_baseX + _slideX, _baseY + _slideY, _tracker is not null);
         var (prevRead, prevHeld) = (_readAt, _heldAt);
         _tracker = reading is { Anchored: true } r && frame is not null ? PanelTracker.From(frame, r.Bounds) : null;
-        (_shownX, _shownY) = (_tracker is null ? 0 : held.X, _tracker is null ? 0 : held.Y);
+        (_baseX, _baseY, _slideX, _slideY) = (_tracker is null ? 0 : held.X, _tracker is null ? 0 : held.Y, 0, 0);
+        _steppedAt = _now();
         if (reading is not null)
             (_readAt, _heldAt) = ((reading.Bounds.X, reading.Bounds.Y), held);
-        // A read is older than the screen (its own time to read). Matching once now puts the group where the labels are, not
-        // back on the read's place for the frame or two until the first match: that snap was a 7-10 px jump at every read.
-        if (_tracker is { } fresh && FirstMatch(fresh) is { } first)
+        if (_tracker is { } fresh)
         {
-            _last = first;
-            var (tx, ty) = (held.X + first.Dx, held.Y + first.Dy);
-            if (!wasFollowing)
-                (_shownX, _shownY) = (tx, ty);
-            else
+            // A read is older than the screen (its own time to read). Matching once now puts the group where the labels are, not
+            // back on the read's place for the frame or two until the first match: that snap was a 7-10 px jump at every read.
+            if (FirstMatch(fresh) is { } first)
+            {
+                _last = first;
+                (_baseX, _baseY) = (held.X + first.Dx, held.Y + first.Dy);
+            }
+            if (wasFollowing)
             {
                 // Already following. The drawn place moves when the pinner takes in the read's drift (a few pixels at most reads),
-                // so the shift must move by the opposite amount or the panel jumps by it. Start there (the panel stays where it
-                // was on screen) and glide to the labels (Settle); a start far from the labels is a lost track: go straight there.
+                // so the shift must move by the opposite amount or the panel jumps by it. The panel stays where it was on screen
+                // and slides from there to the labels.
                 var (mx, my) = (reading!.Bounds.X - prevRead.X - (held.X - prevHeld.X), reading.Bounds.Y - prevRead.Y - (held.Y - prevHeld.Y));
-                var (sx, sy) = (wasX - mx, wasY - my);
-                _resets.Add(Math.Sqrt((tx - sx) * (tx - sx) + (ty - sy) * (ty - sy)));
-                if (Math.Abs(tx - sx) <= GlideReach && Math.Abs(ty - sy) <= GlideReach)
-                {
-                    _gliding = true;
-                    (_shownX, _shownY) = (sx, sy);
-                }
-                else
-                    (_shownX, _shownY) = (tx, ty);
+                (_slideX, _slideY) = (wasX - mx - _baseX, wasY - my - _baseY);
+                _resets.Add(Math.Sqrt(_slideX * _slideX + _slideY * _slideY));
             }
         }
-        _apply(_shownX, _shownY);
+        _apply(_baseX + _slideX, _baseY + _slideY);
     }
 
     private TrackShift? FirstMatch(PanelTracker tracker)
@@ -153,7 +155,7 @@ public sealed class PanelFollower
     }
 
     /// <summary>How far (frame pixels) the group is shown off its drawn place right now.</summary>
-    public (double X, double Y) Shown => (_shownX, _shownY);
+    public (double X, double Y) Shown => (_baseX + _slideX, _baseY + _slideY);
 
     /// <summary>Stops following and puts the group back on its drawn place.</summary>
     public void Stop()
@@ -161,12 +163,9 @@ public sealed class PanelFollower
         _generation++;
         _tracker = null;
         _last = null;
-        (_shownX, _shownY) = (0, 0);
+        (_baseX, _baseY, _slideX, _slideY) = (0, 0, 0, 0);
         _apply(0, 0);
     }
-
-    /// <summary>A glide after a restart ends once the group is this close to the labels in both directions (frame pixels).</summary>
-    public const double Deadband = 0.5;
 
     /// <summary>
     /// A change of this many frame pixels or more is drawn at once. A smaller one is drawn as that share of it per match: the
@@ -187,33 +186,71 @@ public sealed class PanelFollower
         return share >= 1 ? target : (shown.X + share * dx, shown.Y + share * dy);
     }
 
-    /// <summary>The shift to draw: gliding after a restart, otherwise eased (<see cref="Ease"/>).</summary>
-    private (double X, double Y) Settle(double x, double y)
+    /// <summary>
+    /// A jump slides off with this time constant (milliseconds): about two thirds of it is gone after this long and all but a
+    /// twentieth after three times as long. Live reads landed 15-18 px from where the group was following, drawn in one frame
+    /// (follow-timing.txt, 2026-12-08).
+    /// </summary>
+    public const double SlideMs = 35;
+
+    /// <summary>A match this far (frame pixels) from the last one is a jump and slides; a nearer one is drawn straight away.</summary>
+    public const double JumpPx = 4.0;
+
+    /// <summary>What is left of a slide below this (frame pixels) is dropped.</summary>
+    public const double SlideDone = 0.05;
+
+    /// <summary>Takes in a match: a near one moves the base (eased), a far one moves it too but slides there.</summary>
+    private void TakeMatch(double x, double y)
     {
-        if (_gliding)
+        var (dx, dy) = (x - _baseX, y - _baseY);
+        if (Math.Sqrt(dx * dx + dy * dy) > JumpPx)
         {
-            // After a restart: at most GlideStep pixels a match toward the restart's place, until it is reached.
-            _shownX += Math.Clamp(x - _shownX, -GlideStep, GlideStep);
-            _shownY += Math.Clamp(y - _shownY, -GlideStep, GlideStep);
-            if (Math.Abs(x - _shownX) < Deadband && Math.Abs(y - _shownY) < Deadband)
-                _gliding = false;
-            return (_shownX, _shownY);
+            (_slideX, _slideY) = (_slideX - dx, _slideY - dy);
+            (_baseX, _baseY) = (x, y);
         }
-        (_shownX, _shownY) = Ease((_shownX, _shownY), (x, y));
-        return (_shownX, _shownY);
+        else
+            (_baseX, _baseY) = Ease((_baseX, _baseY), (x, y));
     }
 
-    /// <summary>The most the group moves toward a restart's place on one match (sway between matches is about a pixel).</summary>
-    public const double GlideStep = 2.0;
+    /// <summary>Lets the slide run on to now. True when the group's place changed.</summary>
+    private bool StepSlide()
+    {
+        var now = _now();
+        var dt = Math.Max(0, now - _steppedAt);
+        _steppedAt = now;
+        if (_slideX == 0 && _slideY == 0)
+            return false;
+        var keep = Math.Exp(-dt / SlideMs);
+        (_slideX, _slideY) = (_slideX * keep, _slideY * keep);
+        if (Math.Sqrt(_slideX * _slideX + _slideY * _slideY) < SlideDone)
+            (_slideX, _slideY) = (0, 0);
+        return dt > 0;
+    }
 
-    /// <summary>The farthest a restart's continued place may be from the labels and still glide to them (frame pixels).</summary>
-    public const double GlideReach = 8.0;
+    private void Show(double wasX, double wasY)
+    {
+        var (x, y) = (_baseX + _slideX, _baseY + _slideY);
+        if (x != wasX || y != wasY)
+        {
+            var now = _clock.Elapsed.TotalMilliseconds;
+            if (_lastApplyMs >= 0)
+                _applyGaps.Add(now - _lastApplyMs);
+            _lastApplyMs = now;
+            _steps.Add(Math.Sqrt((x - wasX) * (x - wasX) + (y - wasY) * (y - wasY)));
+        }
+        _apply(x, y);
+    }
 
     /// <summary>One display frame: starts a match unless one is still running.</summary>
     public void Tick()
     {
         MaybeReport();
-        if (_tracker is not { } tracker || _busy)
+        if (_tracker is not { } tracker)
+            return;
+        var (shownX, shownY) = (_baseX + _slideX, _baseY + _slideY);
+        if (StepSlide())
+            Show(shownX, shownY); // the slide runs on every display frame, also while a match is running
+        if (_busy)
             return;
         _busy = true;
         var generation = _generation;
@@ -246,17 +283,10 @@ public sealed class PanelFollower
                 }
                 Tracked++;
                 _last = s;
-                var (wasX, wasY) = (_shownX, _shownY);
-                var (x, y) = Settle(held.X + s.Dx, held.Y + s.Dy);
-                if (x != wasX || y != wasY)
-                {
-                    var now = _clock.Elapsed.TotalMilliseconds;
-                    if (_lastApplyMs >= 0)
-                        _applyGaps.Add(now - _lastApplyMs);
-                    _lastApplyMs = now;
-                    _steps.Add(Math.Sqrt((x - wasX) * (x - wasX) + (y - wasY) * (y - wasY)));
-                }
-                _apply(x, y);
+                var (wasX, wasY) = (_baseX + _slideX, _baseY + _slideY);
+                StepSlide();
+                TakeMatch(held.X + s.Dx, held.Y + s.Dy);
+                Show(wasX, wasY);
             });
         });
     }

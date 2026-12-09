@@ -58,16 +58,17 @@ public class PanelFollowerTests
     {
         var h = new Harness();
         h.Follower.Restart(Reading(), Scene(0, 0), (0, 0));
-        h.Screen = Scene(6, -3);
+        // Moves under PanelFollower.JumpPx a frame, like live sway (a larger one slides: PanelFollowerGlideTests).
+        h.Screen = Scene(3, -2);
         h.Follower.Tick();
-        h.Screen = Scene(11, -7);
+        h.Screen = Scene(5, -3);
         h.Follower.Tick();
 
         Assert.Equal(3, h.Applied.Count);
-        Assert.Equal(6, h.Applied[1].X, 0.6);
-        Assert.Equal(-3, h.Applied[1].Y, 0.6);
-        Assert.Equal(11, h.Applied[2].X, 0.6);
-        Assert.Equal(-7, h.Applied[2].Y, 0.6);
+        Assert.Equal(3, h.Applied[1].X, 0.6);
+        Assert.Equal(-2, h.Applied[1].Y, 0.6);
+        Assert.Equal(5, h.Applied[2].X, 0.6);
+        Assert.Equal(-3, h.Applied[2].Y, 0.6);
         Assert.Equal(2, h.Follower.Tracked);
     }
 
@@ -93,10 +94,10 @@ public class PanelFollowerTests
         h.Follower.Restart(Reading(), Scene(0, 0), (1, -1));
         Assert.Equal(1, h.Applied[0].X, 0.6);
         Assert.Equal(-1, h.Applied[0].Y, 0.6);
-        h.Screen = Scene(4, 4);
+        h.Screen = Scene(2, 2);
         h.Follower.Tick();
-        Assert.Equal(5, h.Applied[^1].X, 0.6);
-        Assert.Equal(3, h.Applied[^1].Y, 0.6);
+        Assert.Equal(3, h.Applied[^1].X, 0.6);
+        Assert.Equal(1, h.Applied[^1].Y, 0.6);
     }
 
     [Fact]
@@ -114,7 +115,7 @@ public class PanelFollowerTests
     {
         var h = new Harness();
         h.Follower.Restart(Reading(), Scene(0, 0), (0, 0));
-        h.Screen = Scene(5, 5);
+        h.Screen = Scene(3, 2);
         h.Follower.Tick();
         h.Screen = new Frame(W, H, new byte[W * H * 4]);
         h.Follower.Tick();
@@ -196,26 +197,94 @@ public class PanelFollowerRestartTests
 
 public class PanelFollowerGlideTests
 {
-    [Fact]
-    public void A_restart_while_following_glides_to_the_labels_in_small_steps()
+    // A fake clock: each Tick is one display frame of FrameMs.
+    private const double FrameMs = 7;
+
+    private sealed class Rig
     {
-        // Following at (0, 0); the next read puts the labels 6 px along: the group glides 2 px a match, not 6 at once.
-        var screen = SceneAt(0, 0);
-        var applied = new List<(double X, double Y)>();
-        var follower = new PanelFollower(r => CutOf(screen, r), (x, y) => applied.Add((x, y)), a => a(), work => { work(); return Task.CompletedTask; });
-        follower.Restart(ReadingAt(), SceneAt(0, 0), (0, 0));
-        follower.Tick();
-        var before = applied.Count;
+        public Frame Screen = SceneAt(0, 0);
+        public double Now;
+        public List<(double X, double Y)> Applied { get; } = [];
+        public PanelFollower Follower { get; }
 
-        screen = SceneAt(6, 0);
-        follower.Restart(ReadingAt(), SceneAt(0, 0), (0, 0));
-        Assert.Equal(0, applied[^1].X, 0.6); // the group holds its place when the read arrives
-        for (var i = 0; i < 4; i++)
-            follower.Tick();
+        public Rig() => Follower = new PanelFollower(r => CutOf(Screen, r), (x, y) => Applied.Add((x, y)), a => a(),
+            work => { work(); return Task.CompletedTask; }, () => Now);
 
-        var glide = applied.Skip(before).Select(a => a.X).ToList();
-        Assert.Equal([2, 4, 6, 6], glide.Skip(1).Take(4).Select(x => Math.Round(x)).ToArray());
-        Assert.All(glide.Zip(glide.Skip(1), (a, b) => Math.Abs(b - a)), step => Assert.True(step <= 2.0001));
+        public void Frames(int n)
+        {
+            for (var i = 0; i < n; i++)
+            {
+                Now += FrameMs;
+                Follower.Tick();
+            }
+        }
+    }
+
+    [Fact]
+    public void A_restart_while_following_slides_to_the_labels_over_several_frames()
+    {
+        // Live, a read often lands 15-18 px from where the group was following (follow-timing.txt, 2026-12-08): drawn in one
+        // frame, that is the jostle. The group holds its place when the read arrives and slides there instead.
+        var rig = new Rig();
+        rig.Follower.Restart(ReadingAt(), SceneAt(0, 0), (0, 0));
+        rig.Frames(2);
+        var before = rig.Applied.Count;
+
+        rig.Screen = SceneAt(16, 0);
+        rig.Follower.Restart(ReadingAt(), SceneAt(0, 0), (0, 0));
+        Assert.Equal(0, rig.Applied[^1].X, 0.6);
+        rig.Frames(40);
+
+        var slide = rig.Applied.Skip(before).Select(a => a.X).ToList();
+        var steps = slide.Zip(slide.Skip(1), (a, b) => b - a).ToList();
+        Assert.All(steps, step => Assert.InRange(step, -0.01, 4.0));
+        Assert.True(slide.Count(x => x > 1 && x < 15) >= 4, "the slide should take several frames");
+        Assert.Equal(16, slide[^1], 0.6);
+    }
+
+    [Fact]
+    public void A_far_jump_after_the_labels_were_lost_slides_too()
+    {
+        var rig = new Rig();
+        rig.Follower.Restart(ReadingAt(), SceneAt(0, 0), (0, 0));
+        rig.Screen = new Frame(W, H, new byte[W * H * 4]); // the labels are lost for a few frames
+        rig.Frames(3);
+        var before = rig.Applied.Count;
+
+        rig.Screen = SceneAt(20, 0);
+        rig.Frames(40);
+
+        var slide = rig.Applied.Skip(before).Select(a => a.X).Prepend(0).ToList();
+        Assert.All(slide.Zip(slide.Skip(1), (a, b) => b - a), step => Assert.InRange(step, -0.01, 5.0));
+        Assert.Equal(20, slide[^1], 0.6);
+    }
+
+    [Fact]
+    public void Following_between_reads_is_not_slowed_by_the_slide()
+    {
+        // Frame-to-frame following stays as fast as the matches: only jumps slide.
+        var rig = new Rig();
+        rig.Follower.Restart(ReadingAt(), SceneAt(0, 0), (0, 0));
+        foreach (var dx in new[] { 1, 2, 4, 5, 7 })
+        {
+            rig.Screen = SceneAt(dx, 0);
+            rig.Frames(1);
+            Assert.Equal(dx, rig.Applied[^1].X, 0.6);
+        }
+    }
+
+    [Fact]
+    public void Stop_puts_the_group_back_at_once()
+    {
+        var rig = new Rig();
+        rig.Follower.Restart(ReadingAt(), SceneAt(0, 0), (0, 0));
+        rig.Screen = SceneAt(16, 0);
+        rig.Follower.Restart(ReadingAt(), SceneAt(0, 0), (0, 0));
+        rig.Frames(1);
+        rig.Follower.Stop();
+        Assert.Equal((0d, 0d), rig.Applied[^1]);
+        rig.Frames(3);
+        Assert.Equal((0d, 0d), rig.Applied[^1]);
     }
 
     [Fact]
@@ -223,16 +292,13 @@ public class PanelFollowerGlideTests
     {
         // The labels sit 5 px along; the first read follows them (shift 5). The next read's bounds are 5 px along too, so the group
         // is drawn 5 px along and the shift must drop to 0 at once: holding 5 would move the panel 5 px on screen.
-        var screen = SceneAt(5, 0);
-        var applied = new List<(double X, double Y)>();
-        var follower = new PanelFollower(r => CutOf(screen, r), (x, y) => applied.Add((x, y)), a => a(), work => { work(); return Task.CompletedTask; });
-        follower.Restart(ReadingAt(), SceneAt(0, 0), (0, 0));
-        follower.Restart(ReadingAt(5), SceneAt(5, 0), (0, 0));
-        Assert.Equal(5, applied[^2].X, 0.6);
-        Assert.Equal(0, applied[^1].X, 0.6);
-        for (var i = 0; i < 4; i++)
-            follower.Tick();
-        Assert.Equal(0, applied[^1].X, 0.6);
+        var rig = new Rig { Screen = SceneAt(5, 0) };
+        rig.Follower.Restart(ReadingAt(), SceneAt(0, 0), (0, 0));
+        rig.Follower.Restart(ReadingAt(5), SceneAt(5, 0), (0, 0));
+        Assert.Equal(5, rig.Applied[^2].X, 0.6);
+        Assert.Equal(0, rig.Applied[^1].X, 0.6);
+        rig.Frames(4);
+        Assert.Equal(0, rig.Applied[^1].X, 0.6);
     }
 
     private const int W = 1200, H = 900;
