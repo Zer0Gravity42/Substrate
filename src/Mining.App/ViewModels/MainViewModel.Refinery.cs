@@ -21,6 +21,7 @@ public sealed record RefineryOrderRow(string Id, string Station, string Contents
 public sealed partial class MainViewModel
 {
     private RefineryBook _orders = new();
+    private RefineryLedger _ledger = new();
     private readonly HashSet<string> _announced = [];
     private string _newOrderStation = "";
     private string _newOrderContents = "";
@@ -50,8 +51,50 @@ public sealed partial class MainViewModel
                 _announced.Add(o.Id); // done before the app started: badge, but no message
             if (_orders.LoadProblem is { } problem)
                 Notify(problem);
+            RecordDoneOrders();
             RefreshOrders();
         }
+    }
+
+    /// <summary>Every order that finished, kept for good; set once at start-up to the one in the app's folder (memory only by default).</summary>
+    public RefineryLedger RefineryLedger
+    {
+        get => _ledger;
+        set
+        {
+            _ledger = value ?? new RefineryLedger();
+            RecordDoneOrders();
+        }
+    }
+
+    /// <summary>The estimated sale price per SCU of a material for the ledger; the UEX sell prices when not set (tests set it).</summary>
+    public Func<string, double?>? PricePerScu { get; set; }
+
+    private double? SellPrice(string material) =>
+        _sell?.For(material) is { Count: > 0 } points ? (double)points.Max(p => p.PricePerScu) : null;
+
+    /// <summary>Puts a finished order in the ledger (once: the ledger ignores an Id it has) and counts it for the shared stats.</summary>
+    private void RecordFinished(RefineryOrder order)
+    {
+        try
+        {
+            var added = new List<LedgerEntry>();
+            foreach (var entry in RefineryLedger.EntriesFor(order, order.Completed ?? order.DoneAt, m => (PricePerScu ?? SellPrice)(m)))
+                if (_ledger.Add(entry)) added.Add(entry);
+            if (added.Count > 0) _stats?.RefineryFinished(added);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Notify($"Refinery ledger not saved: {e.Message}");
+        }
+    }
+
+    /// <summary>Orders already done when the book or the ledger was set (finished while the app was closed).</summary>
+    private void RecordDoneOrders()
+    {
+        var now = Clock();
+        foreach (var o in _orders.Orders.Where(o => o.IsDone(now)))
+            RecordFinished(o);
     }
 
     public IReadOnlyList<RefineryOrderRow> OrderRows { get; private set; } = [];
@@ -133,6 +176,8 @@ public sealed partial class MainViewModel
     {
         try
         {
+            if (_orders.Find(id) is { } finished && finished.IsDone(Clock()))
+                RecordFinished(finished); // collected before the next tick saw it finish
             _orders.Remove(id);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -151,6 +196,7 @@ public sealed partial class MainViewModel
         {
             Notify($"Refinery order done at {o.Station}: {o.Contents}");
             _stats?.RefineryOrderCompleted();
+            RecordFinished(o);
         }
         RefreshOrders();
     }

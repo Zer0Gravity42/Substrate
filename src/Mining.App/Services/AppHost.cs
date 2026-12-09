@@ -139,6 +139,9 @@ public sealed class AppHost : IDisposable
                 _stats.SaveIfChanged();
             };
         }
+        var ledger = new Mining.Core.Refining.RefineryLedger(IsReplay ? null : paths.RefineryLedger);
+        ledger.Load();
+        ViewModel.RefineryLedger = ledger;
         var orders = new Mining.Core.Refining.RefineryBook(IsReplay ? null : paths.RefineryOrders);
         orders.Load();
         ViewModel.RefineryOrders = orders;

@@ -19,6 +19,7 @@ public sealed class AppPaths
 
     /// <summary>The player's refinery orders (kept apart from the settings).</summary>
     public string RefineryOrders => Path.Combine(Root, "refinery-orders.json");
+    public string RefineryLedger => Path.Combine(Root, "refinery-ledger.json");
 
     /// <summary>What the refinery order tracker made of each terminal reading and log notice, a line each (for checking the reader).</summary>
     public string RefineryNotes => Path.Combine(Root, "refinery-notes.txt");

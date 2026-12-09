@@ -172,6 +172,12 @@ public sealed partial class MiningStats
 
     public void RefineryOrderCompleted() => Count(c => c.RefineryOrdersCompleted++, b => b.RefineryCompleted++);
 
+    /// <summary>Orders that finished, as ledger entries. The shared summary takes them in from the buffer (filled in a later step).</summary>
+    public void RefineryFinished(IReadOnlyList<Refining.LedgerEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+    }
+
     /// <summary>
     /// The place for a future "rock finished" signal (a rock fractured or mined out). Nothing calls it yet: the app cannot see a
     /// rock break, and Game.log records no break event.
