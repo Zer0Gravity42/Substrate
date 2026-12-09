@@ -30,6 +30,7 @@ public sealed partial class GameLogLocation
 
     private readonly Lock _gate = new();
     private readonly List<Refining.RefineryCompletion> _completions = [];
+    private readonly List<RouteStep> _route = [];
     private long _offset = -1;
 
     [GeneratedRegex(@"^<(?<ts>[^>]+)> .*Added notification ""Entered (?<j>.+?) Jurisdiction: "" \[")]
@@ -54,6 +55,20 @@ public sealed partial class GameLogLocation
         {
             var list = _completions.ToList();
             _completions.Clear();
+            return list;
+        }
+    }
+
+    /// <summary>
+    /// The places the log said the player flew to or entered (a jurisdiction that names a system) in the polls since the last
+    /// call, oldest first. Each step is a UTC day and a plain place name (see <see cref="GameLogRoute"/>).
+    /// </summary>
+    public IReadOnlyList<RouteStep> TakeRoute()
+    {
+        lock (_gate)
+        {
+            var list = _route.ToList();
+            _route.Clear();
             return list;
         }
     }
@@ -98,10 +113,13 @@ public sealed partial class GameLogLocation
                     if (first && skipFirstLine) { first = false; continue; }
                     first = false;
                     if (Refining.RefineryLogNotice.Parse(line) is { } done) { _completions.Add(done); continue; }
+                    if (GameLogRoute.Parse(line) is { } step) { _route.Add(step); continue; }
                     if (!line.Contains("Entered ", StringComparison.Ordinal)) continue;
                     if (Entered().Match(line) is not { Success: true } m) continue;
                     var jurisdiction = m.Groups["j"].Value;
                     if (SystemOf(jurisdiction) is not { } system) continue;
+                    if (GameLogRoute.Place(jurisdiction) is { } place && GameLogRoute.DayOf(m.Groups["ts"].Value) is { } routeDay)
+                        _route.Add(new RouteStep(routeDay, place));
                     DateTime? at = DateTime.TryParse(m.Groups["ts"].Value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var t) ? t.ToLocalTime() : null;
                     newest = new LocationEvent(jurisdiction, system, at);
                 }
