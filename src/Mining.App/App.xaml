@@ -465,7 +465,9 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Ring" BorderThickness="1" BorderBrush="Transparent" CornerRadius="4" Padding="1">
                             <Border x:Name="Bd" Background="{DynamicResource Accent}" CornerRadius="3" Padding="14,4">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <!-- Text is drawn in the button's own colour (on-accent). The app-wide TextBlock style would paint it light. -->
+                                <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontWeight="{TemplateBinding FontWeight}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                         </Border>
                         <ControlTemplate.Triggers>

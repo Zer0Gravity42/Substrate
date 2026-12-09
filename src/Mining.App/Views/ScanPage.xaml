@@ -451,15 +451,10 @@
                                                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                                                 <Path x:Name="Tick" Data="M1,5 L4.5,8.5 L11,1.5" Width="12" Height="10" Stretch="None" StrokeThickness="2"
                                                                                       Stroke="{DynamicResource OnAccent}" VerticalAlignment="Center" Margin="0,0,7,0" />
-                                                                                <ContentPresenter VerticalAlignment="Center">
-                                                                                    <!-- The app-wide TextBlock style would paint the name in the light text colour. -->
-                                                                                    <ContentPresenter.Resources>
-                                                                                        <Style TargetType="TextBlock">
-                                                                                            <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
-                                                                                            <Setter Property="FontWeight" Value="SemiBold" />
-                                                                                        </Style>
-                                                                                    </ContentPresenter.Resources>
-                                                                                </ContentPresenter>
+                                                                                <!-- An explicit colour: the app-wide TextBlock style (light text) would otherwise paint the name, and a
+                                                                                     ContentPresenter resource style does not reach it. -->
+                                                                                <TextBlock Text="{TemplateBinding Content}" VerticalAlignment="Center"
+                                                                                           Foreground="{DynamicResource OnAccent}" FontWeight="SemiBold" />
                                                                             </StackPanel>
                                                                         </Border>
                                                                     </Border>
