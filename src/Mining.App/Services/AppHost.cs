@@ -135,7 +135,20 @@ public sealed class AppHost : IDisposable
             _statsTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromMinutes(1) };
             _statsTimer.Tick += (_, _) =>
             {
-                _stats.Checkpoint(DateTime.UtcNow);
+                var now = DateTime.UtcNow;
+                _stats.Checkpoint(now);
+                if (_capture?.GameWindow is not null)
+                {
+                    // The game window is found: a game minute, a minute in the ship the log names, and how frames are being taken.
+                    _stats.GameMinute(now);
+                    if (_logShipClass is { } shipClass) _stats.ShipMinute(shipClass, now);
+                    _stats.CaptureUsed(_capture.Route switch
+                    {
+                        Mining.Reader.Capture.CaptureRoute.GameWindow => "wgc",
+                        Mining.Reader.Capture.CaptureRoute.ScreenCopy => "gdi",
+                        _ => null,
+                    });
+                }
                 _stats.SaveIfChanged();
             };
         }
@@ -176,6 +189,7 @@ public sealed class AppHost : IDisposable
             ViewModel.AddReaderWarning(settingsProblem);
 
         _prices = new PriceService(_http, paths.PriceCache, () => DateTimeOffset.Now, paths.MarketCache, catalog);
+        _prices.Fetched += ok => _stats?.PriceLookup(ok);
         _yields = new StationModifierService(_http, paths.YieldCache, () => DateTimeOffset.Now);
         ViewModel.Prices = _prices.Cached;
         ViewModel.Market = _prices.MarketCached;
@@ -427,6 +441,7 @@ public sealed class AppHost : IDisposable
         // One press seen by both paths runs once.
         if (!_hotkeyRouter.Accept(action, source, pressedAt))
             return;
+        _stats?.HotkeyUsed(action.ToString());
         switch (action)
         {
             case HotkeyAction.ThatWasWrong:

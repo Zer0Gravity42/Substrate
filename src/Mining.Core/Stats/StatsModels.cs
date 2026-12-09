@@ -107,6 +107,23 @@ public sealed class ResourceDay
     public double Scu { get; set; }
 }
 
+/// <summary>One UTC day of use: minutes Substrate was open, how many times it was started, and minutes the game window was found.</summary>
+public sealed class UsageDay
+{
+    public string Day { get; set; } = "";
+    public int Minutes { get; set; }
+    public int Sessions { get; set; }
+    public int GameMinutes { get; set; }
+}
+
+/// <summary>Minutes in one ship (its class id from Game.log, such as ARGO_MOLE) on one UTC day.</summary>
+public sealed class ShipDay
+{
+    public string Day { get; set; } = "";
+    public string Ship { get; set; } = "";
+    public int Minutes { get; set; }
+}
+
 /// <summary>
 /// What has been gathered for the next shared summary since the last one was made. It exists only while sharing is on;
 /// switching sharing off drops it. Capped so a summary stays small.
@@ -124,6 +141,10 @@ public sealed class ShareBuffer
     public const int MaxResourceRows = 400;
     public const int MaxRoutePlaces = 60;
     public const int MaxRouteDays = 14;
+    public const int MaxUsageDays = 14;
+    public const int MaxShipRows = 100;
+    public const int MaxHotkeyNames = 30;
+    public const int MaxSettingNames = 60;
 
     public List<RockRecord> Rocks { get; set; } = [];
 
@@ -150,6 +171,24 @@ public sealed class ShareBuffer
     /// <summary>Places after a day's <see cref="MaxRoutePlaces"/> were reached: counted, not kept.</summary>
     public int RoutePlacesLeftOut { get; set; }
 
+    /// <summary>Minutes open, starts and game minutes per UTC day (the newest <see cref="MaxUsageDays"/>).</summary>
+    public List<UsageDay> UsageDays { get; set; } = [];
+
+    public List<ShipDay> ShipMinutes { get; set; } = [];
+
+    /// <summary>UEX price fetches tried and how many of them failed.</summary>
+    public int PriceLookups { get; set; }
+    public int PriceFailures { get; set; }
+
+    /// <summary>Times each hotkey action was used, by action name.</summary>
+    public Dictionary<string, int> Hotkeys { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>Times each setting was changed, by property name (never the value).</summary>
+    public Dictionary<string, int> SettingsChanged { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>How the game is captured: "wgc" (the game window) or "gdi" (a screen copy); null when not known.</summary>
+    public string? Capture { get; set; }
+
     /// <summary>Times each page of the app window was opened.</summary>
     public Dictionary<string, int> Pages { get; set; } = new(StringComparer.Ordinal);
 
@@ -175,6 +214,7 @@ public sealed class ShareBuffer
     public bool IsEmpty =>
         Rocks.Count == 0 && RocksLeftOut == 0 && Pings.Count == 0 && Reader.Count == 0 && Loadouts.Count == 0 && Crashes.Count == 0
         && RefineryRows.Count == 0 && RefineryRowsLeftOut == 0 && Resources.Count == 0 && Routes.Count == 0 && RoutePlacesLeftOut == 0
+        && UsageDays.Count == 0 && ShipMinutes.Count == 0 && PriceLookups == 0 && PriceFailures == 0 && Hotkeys.Count == 0 && SettingsChanged.Count == 0
         && Pages.Count == 0 && OpenedDays.Count == 0 && Sessions == 0 && SessionMinutes == 0 && RefineryAdded == 0 && RefineryCompleted == 0
         && UpdateNoticeShown == 0 && UpdateAccepted == 0 && UpdateFailed == 0;
 }

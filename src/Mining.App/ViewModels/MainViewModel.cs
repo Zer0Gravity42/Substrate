@@ -13,6 +13,7 @@ using Mining.Core.Overlay;
 using Mining.Core.Pipeline;
 using Mining.Core.Pricing;
 using Mining.Core.Reading;
+using Mining.Core.Stats;
 using Mining.Core.Training;
 
 namespace Mining.App.ViewModels;
@@ -1095,6 +1096,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void Change(Action<Settings> mutate)
     {
         var s = _get();
+        var before = _stats is { IsSharing: true } ? SettingsDiff.Take(s) : null;
         mutate(s);
         try
         {
@@ -1104,5 +1106,9 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Notify($"Settings not saved: {ex.Message}");
         }
+        // Which settings the player changes is counted for the shared summary by name only (never the value).
+        if (before is not null)
+            foreach (var name in SettingsDiff.Changed(before, SettingsDiff.Take(s)))
+                _stats?.SettingChanged(name);
     }
 }

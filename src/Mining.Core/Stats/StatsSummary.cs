@@ -43,6 +43,9 @@ public static partial class StatsSummary
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}$")]
     private static partial Regex DayText();
 
+    [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9_]{0,63}$")]
+    private static partial Regex ShipText();
+
     [GeneratedRegex(@"^[0-9a-f]{32}$")]
     private static partial Regex IdText();
 
@@ -143,6 +146,7 @@ public static partial class StatsSummary
                 ["uiScale"] = Num(env.DisplayScale, 2),
                 ["monitors"] = env.Monitors >= 0 ? env.Monitors : null,
                 ["gameBuild"] = Digits(b.GameBuild),
+                ["capture"] = b.Capture is "wgc" or "gdi" ? b.Capture : null,
             },
             ["usage"] = new JsonObject
             {
@@ -202,6 +206,16 @@ public static partial class StatsSummary
             }).ToArray()),
             ["routePlacesLeftOut"] = placesLeftOut,
             ["career"] = new JsonObject { ["ranksReached"] = 0, ["achievements"] = new JsonArray() },
+            ["usageDays"] = new JsonArray(b.UsageDays.Take(ShareBuffer.MaxUsageDays).Where(u => u is not null && DayText().IsMatch(u.Day ?? "")).OrderBy(u => u.Day, StringComparer.Ordinal)
+                .Select(u => (JsonNode?)new JsonObject { ["day"] = u.Day, ["minutes"] = Math.Max(0, u.Minutes), ["sessions"] = Math.Max(0, u.Sessions), ["gameMinutes"] = Math.Max(0, u.GameMinutes) }).ToArray()),
+            ["shipMinutes"] = new JsonArray(b.ShipMinutes.Take(ShareBuffer.MaxShipRows).Where(r => r is not null && DayText().IsMatch(r.Day ?? "") && r.Ship is not null && ShipText().IsMatch(r.Ship))
+                .Select(r => (JsonNode?)new JsonObject { ["day"] = r.Day, ["ship"] = r.Ship, ["minutes"] = Math.Max(0, r.Minutes) }).ToArray()),
+            ["economy"] = new JsonObject { ["priceLookups"] = Math.Max(0, b.PriceLookups), ["priceFailures"] = Math.Max(0, b.PriceFailures) },
+            ["features"] = new JsonObject
+            {
+                ["hotkeys"] = Counts(b.Hotkeys.Take(ShareBuffer.MaxHotkeyNames).Select(p => (p.Key, (long)p.Value))),
+                ["settingsChanged"] = Counts(b.SettingsChanged.Take(ShareBuffer.MaxSettingNames).Select(p => (p.Key, (long)p.Value))),
+            },
             ["updater"] = new JsonObject { ["noticeShown"] = b.UpdateNoticeShown, ["accepted"] = b.UpdateAccepted, ["failed"] = b.UpdateFailed },
             ["crashes"] = new JsonArray(b.Crashes.Take(ShareBuffer.MaxCrashRows).Where(c => Safe(c.Type) is not null).Select(c => (JsonNode?)new JsonObject
             {

@@ -145,7 +145,18 @@ public sealed class PriceService
     }
 
     /// <summary>The parsed body, or null on any failure or when the parsed book is empty.</summary>
+    /// <summary>Raised after each fetch from UEX with true when it gave usable data and false when it did not (not raised when cancelled).</summary>
+    public event Action<bool>? Fetched;
+
     private async Task<(T Book, string Body)?> FetchAsync<T>(Uri uri, Func<string, DateTimeOffset, T> parse,
+        Func<T, bool> isEmpty, CancellationToken ct) where T : class
+    {
+        var result = await FetchCoreAsync(uri, parse, isEmpty, ct).ConfigureAwait(false);
+        if (!ct.IsCancellationRequested) Fetched?.Invoke(result is not null);
+        return result;
+    }
+
+    private async Task<(T Book, string Body)?> FetchCoreAsync<T>(Uri uri, Func<string, DateTimeOffset, T> parse,
         Func<T, bool> isEmpty, CancellationToken ct) where T : class
     {
         try
