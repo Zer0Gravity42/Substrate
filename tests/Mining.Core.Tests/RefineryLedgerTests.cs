@@ -101,6 +101,37 @@ public class RefineryLedgerTests
     }
 
     [Fact]
+    public void A_file_that_could_not_be_read_is_merged_on_the_next_add_and_never_overwritten()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "ledger-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var entries = RefineryLedger.EntriesFor(ReadOrder(), Start, Price);
+            var kept = entries[0];
+            var added = entries[0] with { Id = "later:0" };
+            new RefineryLedger(path).Add(kept);
+
+            var ledger = new RefineryLedger(path);
+            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                ledger.Load();
+                Assert.NotNull(ledger.LoadProblem);
+            }
+
+            Assert.True(ledger.Add(added));
+
+            var check = new RefineryLedger(path);
+            check.Load();
+            Assert.Contains(kept, check.Entries);
+            Assert.Contains(added, check.Entries);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void A_corrupt_file_is_kept_as_bad_and_loads_empty()
     {
         var path = Path.Combine(Path.GetTempPath(), "ledger-" + Guid.NewGuid().ToString("N") + ".json");

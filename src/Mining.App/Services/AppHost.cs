@@ -192,6 +192,8 @@ public sealed class AppHost : IDisposable
             ViewModel.Notify(argError);
         if (store.LoadProblem is { } settingsProblem)
             ViewModel.AddReaderWarning(settingsProblem);
+        if (ledger.LoadProblem is { } ledgerProblem)
+            ViewModel.AddReaderWarning(ledgerProblem);
 
         _prices = new PriceService(_http, paths.PriceCache, () => DateTimeOffset.Now, paths.MarketCache, catalog);
         _prices.Fetched += ok => _stats?.PriceLookup(ok);

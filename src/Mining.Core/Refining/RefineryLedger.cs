@@ -30,6 +30,10 @@ public sealed class RefineryLedger(string? path = null)
     private readonly string? _path = path is null ? null : Path.GetFullPath(path);
     private readonly List<LedgerEntry> _entries = [];
 
+    // The last load could not read the file (locked, no access). It may still hold history, so it is read and merged before
+    // the next save instead of being overwritten.
+    private bool _unread;
+
     public IReadOnlyList<LedgerEntry> Entries => _entries.ToList();
 
     /// <summary>Why the last load found nothing usable, or null.</summary>
@@ -48,6 +52,7 @@ public sealed class RefineryLedger(string? path = null)
     public void Load()
     {
         LoadProblem = null;
+        _unread = false;
         _entries.Clear();
         if (_path is null || !File.Exists(_path)) return;
         try
@@ -63,16 +68,44 @@ public sealed class RefineryLedger(string? path = null)
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             LoadProblem = $"The refinery ledger could not be read ({e.Message}).";
+            _unread = true;
         }
     }
 
     private void Save()
     {
         if (_path is null) return;
+        if (_unread && !MergeFromFile()) return;
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         var temp = _path + ".tmp";
         File.WriteAllText(temp, JsonSerializer.Serialize(_entries, Json), Encoding.UTF8);
         File.Move(temp, _path, overwrite: true);
+    }
+
+    // Reads the file the last load could not, and puts its entries ahead of the ones added since. False while it still
+    // cannot be read, so nothing is written over it; the entries stay in memory for the next save.
+    private bool MergeFromFile()
+    {
+        if (!File.Exists(_path)) { _unread = false; return true; }
+        try
+        {
+            var onDisk = JsonSerializer.Deserialize<List<LedgerEntry>>(File.ReadAllText(_path!, Encoding.UTF8), Json) ?? [];
+            var fresh = _entries.ToList();
+            _entries.Clear();
+            _entries.AddRange(onDisk.Where(e => e is { Id: not null, Day: not null, Station: not null, Method: not null, Material: not null }));
+            _entries.AddRange(fresh.Where(f => _entries.All(e => e.Id != f.Id)));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        catch (Exception e) when (e is JsonException or NotSupportedException)
+        {
+            try { File.Move(_path!, _path + ".bad", overwrite: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+        _unread = false;
+        LoadProblem = null;
+        return true;
     }
 
     /// <summary>
