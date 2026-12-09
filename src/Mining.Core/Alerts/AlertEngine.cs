@@ -1,6 +1,7 @@
 using System.Globalization;
 using Mining.Core.Analysis;
 using Mining.Core.Config;
+using Mining.Core.Loadout;
 using Mining.Core.Ores;
 using Mining.Core.Overlay;
 using Mining.Core.Reading;
@@ -100,7 +101,8 @@ public sealed class AlertEngine
         var settings = _settings() ?? throw new InvalidOperationException("Settings provider returned null.");
         var alerts = new List<Alert>();
 
-        var cannotMine = panel.Badge == Badge.Impossible;
+        // The maths decides, never the game's badge: the saved rig says this rock cannot be broken. No rig, no cannot-mine alert.
+        var cannotMine = RockRig.Verdict(panel, settings, GearCatalog.Default) is { Verdict: BreakVerdict.No };
         if (cannotMine && !rock.CannotMineFired)
         {
             rock.CannotMineFired = true;

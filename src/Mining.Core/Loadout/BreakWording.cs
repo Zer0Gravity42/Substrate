@@ -6,9 +6,6 @@ namespace Mining.Core.Loadout;
 /// </summary>
 public static class BreakWording
 {
-    /// <summary>The pill under the game's Impossible badge: the rock cannot be mined at all.</summary>
-    public const string CannotMine = "CANNOT MINE";
-
     /// <summary>Why a rock is UNSURE, in plain words: shown under the headline.</summary>
     public const string UnsureExplanation = "Break power is worked out in two ways because Star Citizen's math isn't fully known. "
         + "The two checks disagree, and this rock may be breakable.";

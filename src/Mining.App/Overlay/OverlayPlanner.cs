@@ -144,13 +144,11 @@ public static class OverlayPlanner
             }
         }
 
-        // One pill under the game's badge: CANNOT MINE where the game reads the rock Impossible; else the break verdict from the
-        // saved rig against this rock's mass and resistance (valid panels only).
+        // One pill under the game's badge: the break verdict from the saved rig against this rock's mass and resistance (valid
+        // panels only). The game's own badge is never consulted: whether a rock breaks is the maths, not the badge.
         if (settings.ShowBreakPill && at.Badge is { } breakBadge && clamp(breakBadge) is { } breakAnchor)
         {
-            if (panel.Reading.Badge == Badge.Impossible)
-                items.Add(new BreakPillItem(breakAnchor, BreakWording.CannotMine, "Bad", TextHeight: TextHeight(at)));
-            else if (panel.Summary is not null && RockRig.Plan(panel.Reading, settings, GearCatalog.Default) is { } plan)
+            if (panel.Summary is not null && RockRig.Plan(panel.Reading, settings, GearCatalog.Default) is { } plan)
                 items.Add(PillFor(breakAnchor, plan, RockRig.AdviseGadget(panel.Reading, settings, GearCatalog.Default),
                     RockRig.SeatLabels(settings, GearCatalog.Default)) with { TextHeight = TextHeight(at) });
         }

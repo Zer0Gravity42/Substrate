@@ -16,6 +16,32 @@ public class RockRigTests
     private static PanelReading Rock(double mass, double resistance) =>
         new(new PixelRect(0, 0, 10, 10), mass, resistance, 970, Badge.Easy, new PixelRect(0, 0, 10, 10), 38.34, [], 0.92);
 
+    // The 2026-12-09 capture: 12,458 kg at 36 %, the game's badge red IMPOSSIBLE, one Helix I with two Rieger-C3 modules that
+    // breaks it at about half throttle.
+    private static PanelReading ImpossibleBadge(double mass, double resistance) => Rock(mass, resistance) with { Badge = Badge.Impossible };
+
+    private static Settings HelixI() => new()
+    {
+        LoadoutShip = "Argo MOLE",
+        LoadoutHeads = ["Helix I Mining Laser|Rieger-C3 Module|Rieger-C3 Module", "", ""],
+        BreakMode = BreakMode.Solo,
+    };
+
+    [Fact]
+    public void The_verdict_is_the_maths_whatever_the_games_badge_says()
+    {
+        Assert.Equal(BreakVerdict.Yes, RockRig.Verdict(ImpossibleBadge(12_458, 36), HelixI(), GearCatalog.Default)!.Verdict);
+        Assert.Equal(RockRig.Verdict(Rock(12_458, 36), HelixI(), GearCatalog.Default)!.Verdict,
+            RockRig.Verdict(ImpossibleBadge(12_458, 36), HelixI(), GearCatalog.Default)!.Verdict);
+    }
+
+    [Fact]
+    public void A_rock_far_too_heavy_for_the_rig_is_a_clear_no_and_with_no_rig_there_is_no_verdict()
+    {
+        Assert.Equal(BreakVerdict.No, RockRig.Verdict(Rock(400_000, 90), HelixI(), GearCatalog.Default)!.Verdict);
+        Assert.Null(RockRig.Verdict(ImpossibleBadge(12_458, 36), new Settings(), GearCatalog.Default));
+    }
+
     [Fact]
     public void The_saved_ship_gets_one_setup_per_seat_with_its_heads_and_modules()
     {

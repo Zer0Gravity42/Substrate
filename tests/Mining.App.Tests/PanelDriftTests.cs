@@ -38,7 +38,13 @@ public class PanelDriftTests
     /// <summary>One read through the geometry and the planner, as the overlay window does it.</summary>
     private sealed class Harness
     {
-        public Settings Settings { get; } = new();
+        public Settings Settings { get; } = new()
+        {
+        // The pill is the maths against a saved rig: one Helix I with two Rieger-C3 modules breaks these 20,000 kg at 10 %.
+        LoadoutShip = "Argo MOLE",
+        LoadoutHeads = ["Helix I Mining Laser|Rieger-C3 Module|Rieger-C3 Module", "", ""],
+        BreakMode = Mining.Core.Loadout.BreakMode.Solo,
+        };
         public PanelGeometry Geometry { get; } = new();
 
         public IReadOnlyList<OverlayItem> Read(PanelView? panel, int w = W, int h = H)
@@ -148,7 +154,7 @@ public class PanelDriftTests
     }
 
     [Fact]
-    public void An_impossible_rock_gets_its_pill_even_when_no_badge_bounds_were_read()
+    public void A_rock_gets_its_pill_even_when_no_badge_bounds_were_read()
     {
         // Live, 2026-12-08: the can / cannot mine capsule and its stable-at line were missing: the badge band was not found, so
         // there was no place to put them. The game's own place for the badge is used then.
@@ -156,7 +162,7 @@ public class PanelDriftTests
         var unplaced = read with { Reading = read.Reading with { BadgeBounds = default } };
 
         var pill = Assert.Single(new Harness().Read(unplaced).OfType<BreakPillItem>());
-        Assert.Equal(Mining.Core.Loadout.BreakWording.CannotMine, pill.Text);
+        Assert.StartsWith("CAN BREAK", pill.Text); // 20,000 kg at 10 %: the maths, not the badge, picks the words
     }
 
     [Fact]
@@ -199,7 +205,16 @@ public class PanelGroupSwitchTests
         return Make.State(EngineStatus.Active, pings: [], panel: panel);
     }
 
-    private static IReadOnlyList<OverlayItem> Plan(Settings s) => OverlayPlanner.Plan(Active(), s, 3840, 2160);
+    // A saved rig, because the pill is the maths and not the game's badge: one Helix I with two Rieger-C3 modules.
+    private static Settings Rigged(Settings s)
+    {
+        s.LoadoutShip = "Argo MOLE";
+        s.LoadoutHeads = ["Helix I Mining Laser|Rieger-C3 Module|Rieger-C3 Module", "", ""];
+        s.BreakMode = Mining.Core.Loadout.BreakMode.Solo;
+        return s;
+    }
+
+    private static IReadOnlyList<OverlayItem> Plan(Settings s) => OverlayPlanner.Plan(Active(), Rigged(s), 3840, 2160);
 
     [Fact]
     public void Everything_is_drawn_by_default()
