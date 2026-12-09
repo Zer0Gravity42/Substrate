@@ -147,14 +147,26 @@ public class LoadoutTests
     }
 
     [Fact]
-    public void The_cross_check_line_is_plain_words()
+    public void The_verdict_does_not_mention_a_second_model()
     {
         var vm = Vm();
         vm.RockMassText = "10000";
         vm.RockResistanceText = "30";
         vm.HeadSlots[0].Head = "Helix I";
-        Assert.Contains(vm.VerdictLines, l => l == "A second model agrees.");
+        Assert.DoesNotContain(vm.VerdictLines, l => l.Contains("second model", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(vm.VerdictLines, l => l.Contains("Cross-check", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_footnote_names_the_drain_and_the_laser_power()
+    {
+        var vm = Vm();
+        vm.RockMassText = "10000";
+        vm.RockResistanceText = "30";
+        vm.HeadSlots[0].Head = "Helix I";
+        Assert.Matches(@"^Drain is [\d,]+  ·  Laser power is [\d,]+  ·  Resistance 30 %", vm.HeadsFootnote);
+        Assert.DoesNotContain("Effective power", vm.HeadsFootnote, StringComparison.Ordinal);
+        Assert.DoesNotContain("Required power", vm.HeadsFootnote, StringComparison.Ordinal);
     }
 
     [Fact]

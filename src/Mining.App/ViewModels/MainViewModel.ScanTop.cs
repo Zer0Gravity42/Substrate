@@ -160,7 +160,7 @@ public sealed partial class MainViewModel
                 ? $"Resistance {rock.ToString("0.##", Inv)} % ({felt.ToString("0", Inv)} % with your heads)"
                 : $"Resistance {rock.ToString("0.##", Inv)} %";
             var effect = b.Through <= 0 ? "stops all their power" : $"takes {lost.ToString("0", Inv)} % of their power";
-            return $"Effective power {b.Through.ToString("N0", Inv)}  ·  Required power {b.Drain.ToString("N0", Inv)}  ·  {resistance} {effect}";
+            return $"Drain is {b.Drain.ToString("N0", Inv)}  ·  Laser power is {b.Through.ToString("N0", Inv)}  ·  {resistance} {effect}";
         }
     }
 

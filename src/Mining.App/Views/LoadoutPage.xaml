@@ -137,14 +137,7 @@
                                 </TextBlock.Style>
                             </TextBlock>
                             <TextBlock Text="{Binding VerdictHint}" FontSize="14" Foreground="{DynamicResource Muted}" />
-                            <ItemsControl ItemsSource="{Binding VerdictLines}" Margin="0,6,0,0">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding}" Margin="0,2" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <TextBlock Text="{Binding HeadsFootnote}" Style="{StaticResource Hint}" Margin="0,6,0,0" />
+                            <TextBlock Text="{Binding HeadsFootnote}" TextWrapping="Wrap" Margin="0,10,0,0" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

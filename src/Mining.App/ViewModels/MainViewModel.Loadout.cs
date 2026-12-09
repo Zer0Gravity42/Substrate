@@ -294,9 +294,8 @@ public sealed partial class MainViewModel
                 lines.Add($"One head is not enough: {n.ToString(Inv)} like your best one would break it (switch to Whole crew).");
             else
                 lines.Add($"It would take {n.ToString(Inv)} heads like your best one.");
-            lines.Add(b.LinearCanBreak == (b.Through >= b.Drain)
-                ? "A second model agrees."
-                : BreakWording.UnsureExplanation);
+            if (b.LinearCanBreak != (b.Through >= b.Drain))
+                lines.Add(BreakWording.UnsureExplanation);
             if (_plan?.WithoutActive is { } without)
                 lines.Add(without.CanBreak && without.HoldPercent is { } wh
                     ? $"Without active modules: hold near {Math.Min(100, wh).ToString("0", Inv)} %."
