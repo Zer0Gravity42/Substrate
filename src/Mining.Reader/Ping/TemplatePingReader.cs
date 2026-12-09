@@ -33,8 +33,8 @@ namespace Mining.Reader.Ping;
 /// <item>Every tag reading carries <see cref="PingReading.TextBounds"/>, the digits' box, for a second reader.</item>
 /// <item>A tag whose icon matches no template is Unclear with <see cref="PingReading.UnknownIcon"/> set
 /// (for the unknown-tag capture, Backup B), provided its text is shaped like a tag number: four or
-/// more digit glyphs with commas every three. Shorter or ungrouped text beside an icon-like shape is
-/// HUD clutter and is dropped.</item>
+/// more digit glyphs with commas every three, at least half of them read as digits. Shorter or ungrouped text beside an
+/// icon-like shape, or text none of whose glyphs reads as a digit (chat, menus, rock labels), is HUD clutter and is dropped.</item>
 /// <item>HUD-scale ladder: when no tag reads confidently at the remembered factor, the frame is
 /// retried at the other steps (<see cref="ScaleTracker.Steps"/>: 1.0, x0.9, x1.1, x0.7) and the winner is remembered by <see cref="Scales"/>;
 /// a switch to a factor other than 1.0 is reported to <see cref="ReaderHealth"/>. Ladder steps need
@@ -450,7 +450,18 @@ public sealed partial class TemplatePingReader : IPingReader
             return new Read1(tag, TagIcon.Unknown, 0, "", 0, AllConfident: false, IsTag: false);
         var (raw, glyphScore, allConfident) = ReadText(tag, factor, matches);
         var (icon, iconScore) = TagIconClassifier.Classify(tag.Icon, _icons, ConfidenceFloor);
-        return new Read1(tag, icon, iconScore, raw, glyphScore, allConfident, icon != TagIcon.Unknown || IsTagShaped(tag));
+        // An unknown icon is kept only beside text shaped like a tag number with at least half its glyphs read as digits:
+        // chat lines, menus and rock labels fall into that shape now and then, and of their letters only the odd l or i
+        // reads as a 1 (a tester's chat line read "?????11").
+        return new Read1(tag, icon, iconScore, raw, glyphScore, allConfident,
+            icon != TagIcon.Unknown || (IsTagShaped(tag) && MostlyDigits(tag, raw)));
+    }
+
+    /// <summary>At least half of the tag's digit-shaped glyphs were read as digits (not '?').</summary>
+    private static bool MostlyDigits(TagCandidate tag, string raw)
+    {
+        var glyphs = tag.Text.Glyphs.Count(g => !g.IsComma);
+        return glyphs > 0 && 2 * raw.Count(char.IsAsciiDigit) >= glyphs;
     }
 
     /// <summary>Four or more digit glyphs with a comma every three digits, judged by glyph shape and place, not by reading.</summary>

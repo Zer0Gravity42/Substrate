@@ -291,6 +291,18 @@ public class TemplatePingReaderTests
     }
 
     [Fact]
+    public void Unknown_icon_beside_text_with_no_digit_read_at_all_is_not_a_tag()
+    {
+        // Chat lines, menus and rock labels (seen on a tester's 3440x1440 frames): letters can fall into a "1,234" shape
+        // beside something icon-like, but not one of them reads as a digit. Such a find was shown as "Reading..." over the chat.
+        var t = new SyntheticTags(width: 700);
+        t.AddTag(40, 30, "4,444", rockIcon: false);   // no digit read
+        t.AddTag(400, 30, "4,441", rockIcon: false);  // one digit of four: as chat read "?????11" (letters l and i as 1)
+
+        Assert.Empty(Reader(null, '4').Read(t.Frame));
+    }
+
+    [Fact]
     public void Unknown_icon_with_fewer_than_four_digits_or_no_grouping_is_not_a_tag()
     {
         // Icon-like shapes beside a few light glyphs are everywhere in the HUD.
