@@ -524,16 +524,17 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
             name ??= PanelNames.Match(said, _text.NameVocabulary, out nameWhy, letters, _text.IsTrainedLetter);
             if (name is null && PanelNames.MatchWindow(said, _text.NameVocabulary, out var windowWhy) is { } clipped)
                 name = clipped;
-            string? why = !share.Read ? $"share '{share.Text}' {(share.Placed ? $"not sure (lead {share.Lead:0.000})" : "not placed")}"
-                : !quality.Read ? $"quality '{quality.Text}' {(quality.Placed ? $"not sure (lead {quality.Lead:0.000})" : "not placed")}"
-                : name is null ? $"name: {nameWhy}" : null;
-            var value = why is null ? $"{share.Text} {name} {quality.Text}" : null;
+            var why = RowProblem(share, quality, name, nameWhy, out var qualityValue);
+            var inert = name == InertName;
+            var value = why is null ? $"{share.Text} {name} {(inert ? "0" : quality.Text)}" : null;
             trace.Fields.Add(new PanelFieldTrace($"row {n}", lineBox,
                 $"{share.Text} [{share.Trace}] | {(ocr is null ? "" : $"line reader '{ocr}', ")}letters '{letters}' | {quality.Text} [{quality.Trace}]", value, why));
-            min = Math.Min(min, Math.Min(share.Worst, quality.Worst));
-            listLeast = Math.Min(listLeast, Math.Min(share.Worst, quality.Worst));
+            // the inert line's quality is not read, so its glyphs do not count towards the panel's weakest
+            var qualityWorst = inert ? share.Worst : quality.Worst;
+            min = Math.Min(min, Math.Min(share.Worst, qualityWorst));
+            listLeast = Math.Min(listLeast, Math.Min(share.Worst, qualityWorst));
             if (why is not null) return Unclear($"row {n}: {why}");
-            rows.Add(new CompositionRow(share.Value(FigureFormat.PercentTwoPlaces)!.Value, name!, (int)quality.Value(FigureFormat.Whole)!.Value, lineBox));
+            rows.Add(new CompositionRow(share.Value(FigureFormat.PercentTwoPlaces)!.Value, name!, qualityValue, lineBox));
         }
         if (rows.Count == 0) return Unclear("no composition rows");
         // The shares add to 100: a 6 or 8 read as a 0 at a small size shows up as a sum that is off, and is put right when one fix is clear.
@@ -628,6 +629,23 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
     /// The column no row's text reaches past: the smallest right end of the rows' ink plus <paramref name="slack"/>, since the rows are
     /// right-aligned and only glare adds to a row's end. With fewer than two rows nothing can tell glare from text: no limit.
     /// </summary>
+    /// <summary>The inert line's name as the closed list prints it.</summary>
+    internal const string InertName = "INERT MATERIALS";
+
+    /// <summary>
+    /// Why a rock-list line cannot be used (null when it can), and its quality. The inert line always shows quality 0, so its
+    /// quality is not read: a lone 0 is the hardest figure to place, and failing it refused whole panels. Every other line
+    /// needs its share, quality and name.
+    /// </summary>
+    internal static string? RowProblem(ShapeRow share, ShapeRow quality, string? name, string? nameWhy, out int qualityValue)
+    {
+        var inert = name == InertName;
+        qualityValue = inert ? 0 : quality.Read && quality.Value(FigureFormat.Whole) is { } q ? (int)q : -1;
+        return !share.Read ? $"share '{share.Text}' {(share.Placed ? $"not sure (lead {share.Lead:0.000})" : "not placed")}"
+            : !inert && !quality.Read ? $"quality '{quality.Text}' {(quality.Placed ? $"not sure (lead {quality.Lead:0.000})" : "not placed")}"
+            : name is null ? $"name: {nameWhy}" : null;
+    }
+
     internal static int SharedRightEdge(IReadOnlyList<int> rowRights, int slack) =>
         rowRights.Count < 2 ? int.MaxValue : rowRights.Min() + Math.Max(0, slack);
 
