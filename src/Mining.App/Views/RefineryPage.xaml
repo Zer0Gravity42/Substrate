@@ -212,7 +212,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <Expander Style="{StaticResource Section}" Header="NEW ORDER" IsExpanded="{Binding NewOrderOpen}" Margin="0,8,0,0">
+                    <Expander Style="{StaticResource Section}" Header="NEW ORDER (MANUAL)" IsExpanded="{Binding NewOrderOpen}" Margin="0,8,0,0">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
