@@ -741,7 +741,7 @@ public class UiRenderTests
                     "places": [ { "system": "Stanton", "place": "Aaron Halo", "kind": "belt", "share": 0.12 },
                                 { "system": "Pyro", "place": "Pyro I", "kind": "planet", "share": 0.05 },
                                 { "system": "Nyx", "place": "Glaciem Ring", "kind": "belt", "share": 0.08 } ],
-                    "blueprints": [ { "name": "FR-76 shield", "slots": 2, "category": "Shield" }, { "name": "Holdstrong", "slots": 2, "category": "Shield" } ] } } }
+                    "blueprints": [ { "name": "FR-76 shield", "slots": 2, "category": "Shield" }, { "name": "Holdstrong", "slots": 2, "category": "Shield" }, { "name": "Sample Radar", "slots": 1, "category": "Radar S1", "noKnownSource": true } ] } } }
                 """;
             vm.Atlas = OreAtlas.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(table)));
             var nowSecs = DateTimeOffset.UtcNow.ToUnixTimeSeconds();

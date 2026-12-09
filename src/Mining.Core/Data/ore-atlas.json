@@ -135,7 +135,8 @@
         {
           "name": "AbsoluteZero",
           "slots": 1,
-          "category": "Cooler S2"
+          "category": "Cooler S2",
+          "noKnownSource": true
         },
         {
           "name": "Agni",
@@ -145,12 +146,14 @@
         {
           "name": "Agure",
           "slots": 1,
-          "category": "Radar S0"
+          "category": "Radar S0",
+          "noKnownSource": true
         },
         {
           "name": "Arctic",
           "slots": 1,
-          "category": "Cooler S2"
+          "category": "Cooler S2",
+          "noKnownSource": true
         },
         {
           "name": "Attrition-1 Repeater",
@@ -185,12 +188,14 @@
         {
           "name": "Backlund",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         },
         {
           "name": "Battani",
           "slots": 1,
-          "category": "Radar S2"
+          "category": "Radar S2",
+          "noKnownSource": true
         },
         {
           "name": "Bendix",
@@ -200,7 +205,8 @@
         {
           "name": "Boreal",
           "slots": 1,
-          "category": "Cooler S2"
+          "category": "Cooler S2",
+          "noKnownSource": true
         }
       ]
     },
@@ -289,17 +295,20 @@
         {
           "name": "C54 \"Justified\" SMG",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "C54 \"Luckbringer\" SMG",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "C54 \"Scorched\" SMG",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "C54 SMG",
@@ -329,7 +338,8 @@
         {
           "name": "Coda \"Ultraviolet\" Pistol",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "Coda Pistol",
@@ -339,22 +349,26 @@
         {
           "name": "Coda Pistol (Modified)",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "LH86 \"Boneyard\" Pistol",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "LH86 \"Desert Shadow\" Pistol",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "LH86 \"Luckbringer\" Pistol",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         }
       ]
     },
@@ -364,7 +378,8 @@
         {
           "name": "ATVS Repeater",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "DR Model-XJ1 Repeater",
@@ -384,7 +399,8 @@
         {
           "name": "EVSD Cannon",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "Suckerpunch Cannon",
@@ -404,32 +420,38 @@
         {
           "name": "Arrowhead \"Boneyard\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "Arrowhead \"Desert Shadow\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "Arrowhead \"Executive\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "Arrowhead \"Midnight\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "Arrowhead \"Nightstalker\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "Arrowhead \"Stormfall\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         }
       ]
     },
@@ -554,72 +576,86 @@
         {
           "name": "ADP Arms (Modified)",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "ADP Arms Aqua",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "ADP Arms Black",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "ADP Arms Blue",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "ADP Arms Crusader Edition",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "ADP Arms Dark Green",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "ADP Arms Dark Red",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "ADP Arms Green",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "ADP Arms Grey",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "ADP Arms Hurston Edition",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "ADP Arms Imperial",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "ADP Arms Olive",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "ADP Arms Orange",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "ADP Arms Purple",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         }
       ]
     },
@@ -644,12 +680,14 @@
         {
           "name": "AllStop",
           "slots": 1,
-          "category": "Shield S1"
+          "category": "Shield S1",
+          "noKnownSource": true
         },
         {
           "name": "Aspis",
           "slots": 1,
-          "category": "Shield S2"
+          "category": "Shield S2",
+          "noKnownSource": true
         },
         {
           "name": "Barbican",
@@ -659,12 +697,14 @@
         {
           "name": "Bulwark",
           "slots": 1,
-          "category": "Shield S1"
+          "category": "Shield S1",
+          "noKnownSource": true
         },
         {
           "name": "Castra",
           "slots": 1,
-          "category": "Shield S0"
+          "category": "Shield S0",
+          "noKnownSource": true
         },
         {
           "name": "Citadel",
@@ -674,17 +714,20 @@
         {
           "name": "Deterrent",
           "slots": 1,
-          "category": "Shield S4"
+          "category": "Shield S4",
+          "noKnownSource": true
         },
         {
           "name": "FullStop",
           "slots": 1,
-          "category": "Shield S2"
+          "category": "Shield S2",
+          "noKnownSource": true
         },
         {
           "name": "Glacis",
           "slots": 1,
-          "category": "Shield S4"
+          "category": "Shield S4",
+          "noKnownSource": true
         },
         {
           "name": "Guardian",
@@ -694,7 +737,8 @@
         {
           "name": "Haltur",
           "slots": 1,
-          "category": "Shield S2"
+          "category": "Shield S2",
+          "noKnownSource": true
         }
       ]
     },
@@ -830,7 +874,8 @@
         {
           "name": "Beacon",
           "slots": 1,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "Bolide",
@@ -845,7 +890,8 @@
         {
           "name": "Crossfield",
           "slots": 1,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "DeltaMax",
@@ -870,7 +916,8 @@
         {
           "name": "FoxFire",
           "slots": 1,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "Fulgur",
@@ -1003,17 +1050,20 @@
         {
           "name": "Allegro",
           "slots": 1,
-          "category": "Quantum drive S4"
+          "category": "Quantum drive S4",
+          "noKnownSource": true
         },
         {
           "name": "Atlas",
           "slots": 1,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "Cassandra",
           "slots": 1,
-          "category": "Radar S2"
+          "category": "Radar S2",
+          "noKnownSource": true
         },
         {
           "name": "Cirrus",
@@ -1028,17 +1078,20 @@
         {
           "name": "Drift",
           "slots": 1,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "Erebos",
           "slots": 1,
-          "category": "Quantum drive S3"
+          "category": "Quantum drive S3",
+          "noKnownSource": true
         },
         {
           "name": "Hemera",
           "slots": 1,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "Lotus",
@@ -1048,17 +1101,20 @@
         {
           "name": "Nova",
           "slots": 1,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "Pelerous",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         },
         {
           "name": "Prophet",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         },
         {
           "name": "Sens",
@@ -1068,7 +1124,8 @@
         {
           "name": "Stellate",
           "slots": 1,
-          "category": "Power plant S4"
+          "category": "Power plant S4",
+          "noKnownSource": true
         }
       ]
     },
@@ -1196,12 +1253,14 @@
         {
           "name": "AllStop",
           "slots": 1,
-          "category": "Shield S1"
+          "category": "Shield S1",
+          "noKnownSource": true
         },
         {
           "name": "Arctic",
           "slots": 1,
-          "category": "Cooler S2"
+          "category": "Cooler S2",
+          "noKnownSource": true
         },
         {
           "name": "Aufeis",
@@ -1216,7 +1275,8 @@
         {
           "name": "BRVS Repeater",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "Balandin",
@@ -1241,12 +1301,14 @@
         {
           "name": "Bracer",
           "slots": 1,
-          "category": "Cooler S1"
+          "category": "Cooler S1",
+          "noKnownSource": true
         },
         {
           "name": "Cassandra",
           "slots": 1,
-          "category": "Radar S2"
+          "category": "Radar S2",
+          "noKnownSource": true
         }
       ]
     },
@@ -1621,32 +1683,38 @@
         {
           "name": "Bamoty",
           "slots": 1,
-          "category": "Shield S2"
+          "category": "Shield S2",
+          "noKnownSource": true
         },
         {
           "name": "Cascade",
           "slots": 1,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "Drifter",
           "slots": 1,
-          "category": "Quantum drive S3"
+          "category": "Quantum drive S3",
+          "noKnownSource": true
         },
         {
           "name": "Echo",
           "slots": 1,
-          "category": "Quantum drive S3"
+          "category": "Quantum drive S3",
+          "noKnownSource": true
         },
         {
           "name": "Falco",
           "slots": 1,
-          "category": "Shield S1"
+          "category": "Shield S1",
+          "noKnownSource": true
         },
         {
           "name": "Flood",
           "slots": 1,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "GUARD",
@@ -1671,7 +1739,8 @@
         {
           "name": "Quest",
           "slots": 1,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         }
       ]
     },
@@ -1786,7 +1855,8 @@
         {
           "name": "Holdstrong",
           "slots": 1,
-          "category": "Shield S4"
+          "category": "Shield S4",
+          "noKnownSource": true
         },
         {
           "name": "Mirage",
@@ -1841,7 +1911,8 @@
         {
           "name": "Armada",
           "slots": 1,
-          "category": "Shield S2"
+          "category": "Shield S2",
+          "noKnownSource": true
         },
         {
           "name": "BLOC",
@@ -1851,17 +1922,20 @@
         {
           "name": "Bamoty",
           "slots": 1,
-          "category": "Shield S2"
+          "category": "Shield S2",
+          "noKnownSource": true
         },
         {
           "name": "Cloak",
           "slots": 1,
-          "category": "Shield S1"
+          "category": "Shield S1",
+          "noKnownSource": true
         },
         {
           "name": "Falco",
           "slots": 1,
-          "category": "Shield S1"
+          "category": "Shield S1",
+          "noKnownSource": true
         },
         {
           "name": "GUARD",
@@ -1999,22 +2073,26 @@
         {
           "name": "Abetti",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         },
         {
           "name": "Agrippa",
           "slots": 1,
-          "category": "Radar S2"
+          "category": "Radar S2",
+          "noKnownSource": true
         },
         {
           "name": "AllStop",
           "slots": 1,
-          "category": "Shield S1"
+          "category": "Shield S1",
+          "noKnownSource": true
         },
         {
           "name": "Anysta",
           "slots": 1,
-          "category": "Radar S3"
+          "category": "Radar S3",
+          "noKnownSource": true
         },
         {
           "name": "Barbican",
@@ -2273,67 +2351,80 @@
         {
           "name": "Eos",
           "slots": 1,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "Expedition",
           "slots": 1,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "Fissure",
           "slots": 1,
-          "category": "Quantum drive S3"
+          "category": "Quantum drive S3",
+          "noKnownSource": true
         },
         {
           "name": "Khaos",
           "slots": 1,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "Metis",
           "slots": 1,
-          "category": "Quantum drive S3"
+          "category": "Quantum drive S3",
+          "noKnownSource": true
         },
         {
           "name": "Odyssey",
           "slots": 1,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "Rush",
           "slots": 1,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "Torrent",
           "slots": 1,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "Wanderer",
           "slots": 1,
-          "category": "Quantum drive S3"
+          "category": "Quantum drive S3",
+          "noKnownSource": true
         },
         {
           "name": "A03 \"Canuto\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "A03 \"Lodestone\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "A03 \"Luckbringer\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "A03 \"Scorched\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "A03 Sniper Rifle",
@@ -2463,17 +2554,20 @@
         {
           "name": "AbsoluteZero",
           "slots": 1,
-          "category": "Cooler S2"
+          "category": "Cooler S2",
+          "noKnownSource": true
         },
         {
           "name": "Algid",
           "slots": 1,
-          "category": "Cooler S4"
+          "category": "Cooler S4",
+          "noKnownSource": true
         },
         {
           "name": "Arctic",
           "slots": 1,
-          "category": "Cooler S2"
+          "category": "Cooler S2",
+          "noKnownSource": true
         },
         {
           "name": "ArcticStorm",
@@ -2701,72 +2795,86 @@
         {
           "name": "Aither",
           "slots": 2,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "Burst",
           "slots": 2,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "Flash",
           "slots": 2,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "Hyperion",
           "slots": 2,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "Impulse",
           "slots": 2,
-          "category": "Quantum drive S3"
+          "category": "Quantum drive S3",
+          "noKnownSource": true
         },
         {
           "name": "LightFire",
           "slots": 2,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "QuikCool",
           "slots": 2,
-          "category": "Cooler S1"
+          "category": "Cooler S1",
+          "noKnownSource": true
         },
         {
           "name": "Ranger",
           "slots": 2,
-          "category": "Quantum drive S3"
+          "category": "Quantum drive S3",
+          "noKnownSource": true
         },
         {
           "name": "RapidCool",
           "slots": 2,
-          "category": "Cooler S2"
+          "category": "Cooler S2",
+          "noKnownSource": true
         },
         {
           "name": "Sojourn",
           "slots": 2,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "SparkFire",
           "slots": 2,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "Tyche",
           "slots": 2,
-          "category": "Quantum drive S3"
+          "category": "Quantum drive S3",
+          "noKnownSource": true
         },
         {
           "name": "Vesta",
           "slots": 2,
-          "category": "Quantum drive S3"
+          "category": "Quantum drive S3",
+          "noKnownSource": true
         },
         {
           "name": "Voyage",
           "slots": 2,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         }
       ]
     },
@@ -2841,7 +2949,8 @@
         {
           "name": "Zenith \"Snow Camo\" Laser Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         }
       ]
     },
@@ -2936,62 +3045,74 @@
         {
           "name": "Charger",
           "slots": 2,
-          "category": "Power plant S1"
+          "category": "Power plant S1",
+          "noKnownSource": true
         },
         {
           "name": "Diligence",
           "slots": 2,
-          "category": "Power plant S2"
+          "category": "Power plant S2",
+          "noKnownSource": true
         },
         {
           "name": "Drassik",
           "slots": 2,
-          "category": "Power plant S3"
+          "category": "Power plant S3",
+          "noKnownSource": true
         },
         {
           "name": "ExoGen",
           "slots": 2,
-          "category": "Power plant S2"
+          "category": "Power plant S2",
+          "noKnownSource": true
         },
         {
           "name": "Fortitude",
           "slots": 2,
-          "category": "Power plant S1"
+          "category": "Power plant S1",
+          "noKnownSource": true
         },
         {
           "name": "Ginzel",
           "slots": 2,
-          "category": "Power plant S3"
+          "category": "Power plant S3",
+          "noKnownSource": true
         },
         {
           "name": "HyperGen",
           "slots": 2,
-          "category": "Power plant S1"
+          "category": "Power plant S1",
+          "noKnownSource": true
         },
         {
           "name": "SmartGen",
           "slots": 2,
-          "category": "Power plant S3"
+          "category": "Power plant S3",
+          "noKnownSource": true
         },
         {
           "name": "StarBurn",
           "slots": 2,
-          "category": "Power plant S2"
+          "category": "Power plant S2",
+          "noKnownSource": true
         },
         {
           "name": "StarHeart",
           "slots": 2,
-          "category": "Power plant S1"
+          "category": "Power plant S1",
+          "noKnownSource": true
         },
         {
           "name": "Steadfast",
           "slots": 2,
-          "category": "Power plant S0"
+          "category": "Power plant S0",
+          "noKnownSource": true
         },
         {
           "name": "Vortex",
           "slots": 2,
-          "category": "Power plant S2"
+          "category": "Power plant S2",
+          "noKnownSource": true
         },
         {
           "name": "6CA 'Bila'",
@@ -3069,7 +3190,8 @@
         {
           "name": "Hunter",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         },
         {
           "name": "MegaFlux",
@@ -3407,72 +3529,86 @@
         {
           "name": "Backlund",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         },
         {
           "name": "Battani",
           "slots": 1,
-          "category": "Radar S2"
+          "category": "Radar S2",
+          "noKnownSource": true
         },
         {
           "name": "Capston",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         },
         {
           "name": "Capsulo",
           "slots": 1,
-          "category": "Radar S3"
+          "category": "Radar S3",
+          "noKnownSource": true
         },
         {
           "name": "Chernykh",
           "slots": 1,
-          "category": "Radar S2"
+          "category": "Radar S2",
+          "noKnownSource": true
         },
         {
           "name": "Denning",
           "slots": 1,
-          "category": "Radar S0"
+          "category": "Radar S0",
+          "noKnownSource": true
         },
         {
           "name": "Fawad",
           "slots": 1,
-          "category": "Radar S2"
+          "category": "Radar S2",
+          "noKnownSource": true
         },
         {
           "name": "Fleming",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         },
         {
           "name": "Lephari",
           "slots": 1,
-          "category": "Radar S3"
+          "category": "Radar S3",
+          "noKnownSource": true
         },
         {
           "name": "Observer",
           "slots": 1,
-          "category": "Radar S2"
+          "category": "Radar S2",
+          "noKnownSource": true
         },
         {
           "name": "Observer-Go",
           "slots": 1,
-          "category": "Radar S0"
+          "category": "Radar S0",
+          "noKnownSource": true
         },
         {
           "name": "Observer-Lite",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         },
         {
           "name": "Observer-Max",
           "slots": 1,
-          "category": "Radar S3"
+          "category": "Radar S3",
+          "noKnownSource": true
         },
         {
           "name": "SNS-R5x",
           "slots": 1,
-          "category": "Radar S2"
+          "category": "Radar S2",
+          "noKnownSource": true
         }
       ]
     },
@@ -3530,7 +3666,8 @@
         {
           "name": "Deterrent",
           "slots": 2,
-          "category": "Shield S4"
+          "category": "Shield S4",
+          "noKnownSource": true
         },
         {
           "name": "Durango",
@@ -3545,12 +3682,14 @@
         {
           "name": "Glacis",
           "slots": 2,
-          "category": "Shield S4"
+          "category": "Shield S4",
+          "noKnownSource": true
         },
         {
           "name": "Main Powerplant",
           "slots": 2,
-          "category": "Power plant S4"
+          "category": "Power plant S4",
+          "noKnownSource": true
         },
         {
           "name": "Palisade",
@@ -3565,7 +3704,8 @@
         {
           "name": "RS-Barrier",
           "slots": 2,
-          "category": "Shield S4"
+          "category": "Shield S4",
+          "noKnownSource": true
         },
         {
           "name": "Rampart",
@@ -3695,12 +3835,14 @@
         {
           "name": "Stirling Exploration Backpack",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "Stirling Exploration Helmet",
           "slots": 1,
-          "category": "Armour"
+          "category": "Armour",
+          "noKnownSource": true
         },
         {
           "name": "Stirling Exploration Suit",
@@ -3744,7 +3886,8 @@
         {
           "name": "Cassandra",
           "slots": 1,
-          "category": "Radar S2"
+          "category": "Radar S2",
+          "noKnownSource": true
         },
         {
           "name": "Dominance-1 Scattergun",
@@ -3784,7 +3927,8 @@
         {
           "name": "Main Powerplant",
           "slots": 1,
-          "category": "Power plant S4"
+          "category": "Power plant S4",
+          "noKnownSource": true
         },
         {
           "name": "NightFall",
@@ -3794,12 +3938,14 @@
         {
           "name": "Pelerous",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         },
         {
           "name": "Prophet",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         }
       ]
     },
@@ -4003,7 +4149,8 @@
         {
           "name": "Capston",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         },
         {
           "name": "Celestial",
@@ -4013,7 +4160,8 @@
         {
           "name": "Chernykh",
           "slots": 1,
-          "category": "Radar S2"
+          "category": "Radar S2",
+          "noKnownSource": true
         }
       ]
     },
@@ -4081,7 +4229,8 @@
         {
           "name": "Holdstrong",
           "slots": 2,
-          "category": "Shield S4"
+          "category": "Shield S4",
+          "noKnownSource": true
         },
         {
           "name": "Avalanche",
@@ -4101,12 +4250,14 @@
         {
           "name": "Exotherm",
           "slots": 1,
-          "category": "Cooler S4"
+          "category": "Cooler S4",
+          "noKnownSource": true
         },
         {
           "name": "Frontline",
           "slots": 1,
-          "category": "Quantum drive S4"
+          "category": "Quantum drive S4",
+          "noKnownSource": true
         },
         {
           "name": "Glacier",
@@ -4220,7 +4371,8 @@
         {
           "name": "Centurion",
           "slots": 1,
-          "category": "Power plant S3"
+          "category": "Power plant S3",
+          "noKnownSource": true
         },
         {
           "name": "Defiant",
@@ -4235,22 +4387,26 @@
         {
           "name": "Maelstrom",
           "slots": 1,
-          "category": "Power plant S2"
+          "category": "Power plant S2",
+          "noKnownSource": true
         },
         {
           "name": "OverDrive",
           "slots": 1,
-          "category": "Power plant S1"
+          "category": "Power plant S1",
+          "noKnownSource": true
         },
         {
           "name": "Regulus",
           "slots": 1,
-          "category": "Power plant S1"
+          "category": "Power plant S1",
+          "noKnownSource": true
         },
         {
           "name": "Reliance",
           "slots": 1,
-          "category": "Power plant S3"
+          "category": "Power plant S3",
+          "noKnownSource": true
         },
         {
           "name": "Sedulity",
@@ -4260,32 +4416,38 @@
         {
           "name": "SuperDrive",
           "slots": 1,
-          "category": "Power plant S3"
+          "category": "Power plant S3",
+          "noKnownSource": true
         },
         {
           "name": "TurboDrive",
           "slots": 1,
-          "category": "Power plant S2"
+          "category": "Power plant S2",
+          "noKnownSource": true
         },
         {
           "name": "A03 \"Canuto\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "A03 \"Lodestone\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "A03 \"Luckbringer\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "A03 \"Scorched\" Sniper Rifle",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         }
       ]
     },
@@ -4461,17 +4623,20 @@
         {
           "name": "Capston",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         },
         {
           "name": "Cascade",
           "slots": 1,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "Chernykh",
           "slots": 1,
-          "category": "Radar S2"
+          "category": "Radar S2",
+          "noKnownSource": true
         },
         {
           "name": "ColdSnap",
@@ -4486,12 +4651,14 @@
         {
           "name": "Denning",
           "slots": 1,
-          "category": "Radar S0"
+          "category": "Radar S0",
+          "noKnownSource": true
         },
         {
           "name": "Drifter",
           "slots": 1,
-          "category": "Quantum drive S3"
+          "category": "Quantum drive S3",
+          "noKnownSource": true
         },
         {
           "name": "DuraJet",
@@ -4501,17 +4668,20 @@
         {
           "name": "Echo",
           "slots": 1,
-          "category": "Quantum drive S3"
+          "category": "Quantum drive S3",
+          "noKnownSource": true
         },
         {
           "name": "Eos",
           "slots": 1,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "Expedition",
           "slots": 1,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         }
       ]
     },
@@ -4651,22 +4821,26 @@
         {
           "name": "Algid",
           "slots": 1,
-          "category": "Cooler S4"
+          "category": "Cooler S4",
+          "noKnownSource": true
         },
         {
           "name": "BRVS Repeater",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "Beacon",
           "slots": 1,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "Boreal",
           "slots": 1,
-          "category": "Cooler S2"
+          "category": "Cooler S2",
+          "noKnownSource": true
         },
         {
           "name": "C-788 Cannon",
@@ -4676,22 +4850,26 @@
         {
           "name": "CVSA Cannon",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "Charger",
           "slots": 1,
-          "category": "Power plant S1"
+          "category": "Power plant S1",
+          "noKnownSource": true
         },
         {
           "name": "Chill-Max",
           "slots": 1,
-          "category": "Cooler S3"
+          "category": "Cooler S3",
+          "noKnownSource": true
         },
         {
           "name": "Crossfield",
           "slots": 1,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "Deadbolt I Cannon",
@@ -4768,42 +4946,50 @@
         {
           "name": "ATVS Repeater",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "Abetti",
           "slots": 1,
-          "category": "Radar S1"
+          "category": "Radar S1",
+          "noKnownSource": true
         },
         {
           "name": "AbsoluteZero",
           "slots": 1,
-          "category": "Cooler S2"
+          "category": "Cooler S2",
+          "noKnownSource": true
         },
         {
           "name": "Agrippa",
           "slots": 1,
-          "category": "Radar S2"
+          "category": "Radar S2",
+          "noKnownSource": true
         },
         {
           "name": "Allegro",
           "slots": 1,
-          "category": "Quantum drive S4"
+          "category": "Quantum drive S4",
+          "noKnownSource": true
         },
         {
           "name": "Anysta",
           "slots": 1,
-          "category": "Radar S3"
+          "category": "Radar S3",
+          "noKnownSource": true
         },
         {
           "name": "Armada",
           "slots": 1,
-          "category": "Shield S2"
+          "category": "Shield S2",
+          "noKnownSource": true
         },
         {
           "name": "Atlas",
           "slots": 1,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "BLOC",
@@ -4884,7 +5070,8 @@
         {
           "name": "Bolon",
           "slots": 2,
-          "category": "Quantum drive S2"
+          "category": "Quantum drive S2",
+          "noKnownSource": true
         },
         {
           "name": "Bolt",
@@ -4894,12 +5081,14 @@
         {
           "name": "Goliath",
           "slots": 2,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         },
         {
           "name": "Kama",
           "slots": 2,
-          "category": "Quantum drive S3"
+          "category": "Quantum drive S3",
+          "noKnownSource": true
         },
         {
           "name": "Zephyr",
@@ -4924,7 +5113,8 @@
         {
           "name": "ATVS Repeater",
           "slots": 1,
-          "category": "Weapons"
+          "category": "Weapons",
+          "noKnownSource": true
         },
         {
           "name": "Agni",
@@ -4934,22 +5124,26 @@
         {
           "name": "Agure",
           "slots": 1,
-          "category": "Radar S0"
+          "category": "Radar S0",
+          "noKnownSource": true
         },
         {
           "name": "Allegro",
           "slots": 1,
-          "category": "Quantum drive S4"
+          "category": "Quantum drive S4",
+          "noKnownSource": true
         },
         {
           "name": "Aspis",
           "slots": 1,
-          "category": "Shield S2"
+          "category": "Shield S2",
+          "noKnownSource": true
         },
         {
           "name": "Atlas",
           "slots": 1,
-          "category": "Quantum drive S1"
+          "category": "Quantum drive S1",
+          "noKnownSource": true
         }
       ]
     }

@@ -61,6 +61,29 @@ public class OreFinderTests
     }
 
     [Fact]
+    public void A_blueprint_with_no_known_source_is_greyed_listed_last_and_says_why_unless_owned()
+    {
+        var json = """{ "ores": { "Stileron": { "blueprints": [ { "name": "Ghost", "slots": 3, "noKnownSource": true }, { "name": "FR-76", "slots": 2 }, { "name": "Shade", "slots": 1, "noKnownSource": true } ] } } }""";
+        var vm = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default)
+        {
+            Atlas = OreAtlas.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json))),
+            ChosenOre = "Stileron",
+        };
+
+        var rows = vm.OreCard!.Blueprints;
+        Assert.Equal(["FR-76", "Ghost", "Shade"], rows.Select(b => b.Name));
+        Assert.False(rows[0].IsUnobtainable);
+        Assert.Null(rows[0].UnobtainableText);
+        Assert.True(rows[1].IsUnobtainable);
+        Assert.Equal("Exists in game but recipe not obtainable: no mission rewards it.", rows[1].UnobtainableText);
+
+        // A player who has it got it somehow: it is not greyed.
+        var owned = new OreBlueprintRow("Ghost", "", "", IsOwned: true, NoKnownSource: true);
+        Assert.False(owned.IsUnobtainable);
+        Assert.Null(owned.UnobtainableText);
+    }
+
+    [Fact]
     public void Reading_the_log_without_a_game_folder_says_so()
     {
         var vm = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default) { ScanOwned = () => null };

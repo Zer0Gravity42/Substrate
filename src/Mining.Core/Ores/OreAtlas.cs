@@ -6,8 +6,11 @@ namespace Mining.Core.Ores;
 /// <summary>A place an ore is found: system, place, kind (planet, moon, belt...), and its share there when a source gives one (0..1).</summary>
 public sealed record OrePlace(string System, string Place, string? Kind, double? Share);
 
-/// <summary>A crafting blueprint that takes the ore, and in how many of its slots.</summary>
-public sealed record OreBlueprint(string Name, int? Slots, string? Category);
+/// <summary>
+/// A crafting blueprint that takes the ore, and in how many of its slots. <paramref name="NoKnownSource"/>: it is in the
+/// game's data but in no mission reward pool, so no known way to get it (it may still come from somewhere the data does not show).
+/// </summary>
+public sealed record OreBlueprint(string Name, int? Slots, string? Category, bool NoKnownSource = false);
 
 /// <summary>What the Ore Finder knows about one ore beyond the catalog: where it is found and what it is made into.</summary>
 public sealed record OreFacts(IReadOnlyList<OrePlace> Places, IReadOnlyList<OreBlueprint> Blueprints)
