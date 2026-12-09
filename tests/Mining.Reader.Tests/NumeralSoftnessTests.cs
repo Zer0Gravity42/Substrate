@@ -7,8 +7,9 @@ public class NumeralSoftnessTests
 {
     [Theory]
     [InlineData(1.0, 0.0)]
-    [InlineData(1.25, 0.0)]
-    [InlineData(1.5, 0.6)]
+    [InlineData(1.1, 0.0)]
+    [InlineData(1.35, 0.75)]
+    [InlineData(1.5, 0.808)]
     [InlineData(2.0, 1.0)]
     [InlineData(3.0, 1.0)]
     public void The_softness_follows_how_far_the_frame_was_enlarged(double factor, double sigma) =>

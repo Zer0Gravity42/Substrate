@@ -39,12 +39,12 @@ public sealed class NumeralShapes
     /// How much softer than the numerals' own capture a frame is, as a Gaussian width in units. The shapes are averaged from
     /// 4K captures; a 1080p or 1440p frame is enlarged to the 2160 reference, so each numeral is a handful of source pixels
     /// and its holes fill in (a 6 or an 8 reads as a 0). Matching against the shapes softened to the same degree stops
-    /// that: measured on the labelled frames shrunk to 1080p and 1440p (and on a laptop's own 1080p captures), 0.6 at a factor of 1.5 and 1.0 at 2.
+    /// that: measured on the labelled frames shrunk to 1080p and 1440p and on testers' own 1080p and 1600p captures, 0.75 at a factor of 1.35 and 1.0 at 2.
     /// </summary>
     public static double SoftnessFor(double sourceFactor) =>
-        sourceFactor <= 1.25 ? 0
-        : sourceFactor <= 1.5 ? 0.6 * (sourceFactor - 1.25) / 0.25
-        : Math.Min(1.0, 0.6 + 0.8 * (sourceFactor - 1.5));
+        sourceFactor <= 1.1 ? 0
+        : sourceFactor <= 1.35 ? 0.75 * (sourceFactor - 1.1) / 0.25
+        : Math.Min(1.0, 0.75 + 0.25 * (sourceFactor - 1.35) / 0.65);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<int, NumeralShapes> _soft = new();
 
     /// <summary>These numerals as a softer capture would show them: each shape smoothed by a Gaussian of <paramref name="sigma"/> units (kept per width).</summary>
