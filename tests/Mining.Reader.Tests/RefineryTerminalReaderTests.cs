@@ -129,6 +129,27 @@ public class RefineryTerminalReaderTests
     }
 
     [Fact]
+    public void Pyros_station_is_read_from_the_big_title_far_over_the_panel_not_from_the_profile_column_beside_it()
+    {
+        var f = Ground();
+        var bar = PyroPanel(f, 520, 400, PyroOrange);
+        var unit = bar.Width;
+        var titleY = bar.Y - (int)(0.31 * unit);   // the terminal's title: "PYRO GATEWAY" (measured 0.28 to 0.34 of the bar's width over it)
+        var profileY = bar.Y - (int)(0.10 * unit); // the station-profile column's "// MATERIAL SPECIALIZATIONS"
+        var reader = new RefineryTerminalReader(new FakeText(region =>
+        {
+            var lines = new List<OcrLine>();
+            if (region.Y <= titleY && titleY < region.Y + region.Height) lines.Add(new OcrLine("PYRO GATEWAY", new PixelRect(region.X + 40, titleY, 200, 24)));
+            if (region.Y <= profileY && profileY < region.Y + region.Height) lines.Add(new OcrLine("// MATERIAL SPECIALIZATIONS", new PixelRect(region.X + 40, profileY, 260, 14)));
+            return lines;
+        }));
+
+        var read = reader.Read(f, reader.FindBars(f), lookForNotice: false);
+
+        Assert.Equal("PYRO GATEWAY", read.StationText);
+    }
+
+    [Fact]
     public void Bars_with_a_state_band_are_found_left_to_right()
     {
         var f = Ground();

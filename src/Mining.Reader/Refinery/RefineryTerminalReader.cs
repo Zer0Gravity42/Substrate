@@ -38,6 +38,7 @@ public sealed class RefineryTerminalReader : IRefineryScreenReader
     internal const double PanelHeightPerBarWidth = 2.0;
     internal const double StationLeft = 0.95, StationRight = 0.10, StationAbove = 0.20, StationBelow = 0.03;
     internal const double HeaderAbove = 0.12;
+    internal const double PyroTitleLeft = 0.9, PyroTitleWidth = 1.8, PyroTitleAbove = 0.45, PyroTitleBelow = 0.2;
 
     private readonly ITextReader? _text;
 
@@ -366,9 +367,19 @@ public sealed class RefineryTerminalReader : IRefineryScreenReader
         var unit = first.Width;
         var region = Clip(f, new PixelRect(first.X - (int)(StationLeft * unit), first.Y - (int)(StationAbove * unit),
             (int)((StationLeft - StationRight) * unit), (int)((StationAbove - StationBelow) * unit)));
-        if (region.Width <= 0 || region.Height <= 0) return "";
-        var lines = text.ReadLines(f, region, OcrPrep.Panel).Select(l => l.Text.Trim()).Where(t => t.Length > 0).ToList();
-        return lines.FirstOrDefault(l => RefineryStations.FromHeader(l).Length > 0)
+        var lines = region.Width <= 0 || region.Height <= 0
+            ? []
+            : text.ReadLines(f, region, OcrPrep.Panel).Select(l => l.Text.Trim()).Where(t => t.Length > 0).ToList();
+        // Pyro's terminals put the station's name as the big title at the screen's top left, 0.28 to 0.34 of a bar's width over
+        // the panel (measured at Pyro Gateway), well above where Levski's header stands; the column beside the panel carries
+        // "STATION PROFILE" and "// MATERIAL SPECIALIZATIONS", which are not stations. So that band is read too, wide enough
+        // for the longest names, and a line that names a known station wins from either place.
+        var title = Clip(f, new PixelRect(first.X - (int)(PyroTitleLeft * unit), first.Y - (int)(PyroTitleAbove * unit),
+            (int)(PyroTitleWidth * unit), (int)((PyroTitleAbove - PyroTitleBelow) * unit)));
+        var titles = title.Width <= 0 || title.Height <= 0
+            ? []
+            : text.ReadLines(f, title, OcrPrep.Panel).Select(l => l.Text.Trim()).Where(t => t.Length > 0).ToList();
+        return titles.Concat(lines).FirstOrDefault(l => RefineryStations.FromHeader(l).Length > 0)
                ?? lines.OrderByDescending(l => l.Length).FirstOrDefault() ?? "";
     }
 
