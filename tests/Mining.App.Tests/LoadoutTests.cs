@@ -147,6 +147,27 @@ public class LoadoutTests
     }
 
     [Fact]
+    public void The_card_shows_the_estimated_stable_laser_power_when_the_rock_can_break()
+    {
+        var vm = Vm();
+        vm.RockMassText = "10000";
+        vm.RockResistanceText = "30";
+        vm.HeadSlots[0].Head = "Helix I";
+        Assert.Equal("CAN BREAK", vm.VerdictText);
+        Assert.Matches(@"^Estimated stable laser power: \d+ %\.$", vm.StableLaserText);
+    }
+
+    [Fact]
+    public void The_card_shows_no_stable_laser_power_when_the_rock_cannot_break()
+    {
+        var vm = Vm();
+        vm.RockMassText = "10000";
+        vm.RockResistanceText = "30";
+        Assert.Equal("CANNOT BREAK", vm.VerdictText);
+        Assert.Equal("", vm.StableLaserText);
+    }
+
+    [Fact]
     public void The_verdict_does_not_mention_a_second_model()
     {
         var vm = Vm();

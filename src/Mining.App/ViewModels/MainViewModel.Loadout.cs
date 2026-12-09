@@ -272,6 +272,11 @@ public sealed partial class MainViewModel
 
     public string VerdictHint => _break is not null ? "" : !HasGear ? "" : HeadSlots.Count == 0 ? "Pick a ship." : "Enter the rock's mass and resistance, or point the scanner at one.";
 
+    /// <summary>The throttle a head holds to break the rock, as the card's own line (empty when the rock cannot be broken).</summary>
+    public string StableLaserText => _break is { CanBreak: true, HoldPercent: { } h }
+        ? $"Estimated stable laser power: {Math.Min(100, h).ToString("0", Inv)} %."
+        : "";
+
     public IReadOnlyList<string> VerdictLines
     {
         get
@@ -408,7 +413,7 @@ public sealed partial class MainViewModel
         _plan = Compute();
         Raise(nameof(ReachCells), nameof(ReachHeadline));
         Raise(nameof(HasGear), nameof(GearNote), nameof(LoadoutShips), nameof(LoadoutShip), nameof(HeadSlots), nameof(GadgetOptions), nameof(LoadoutGadget),
-            nameof(VerdictText), nameof(VerdictLevel), nameof(VerdictHint), nameof(VerdictLines),
+            nameof(VerdictText), nameof(VerdictLevel), nameof(VerdictHint), nameof(VerdictLines), nameof(StableLaserText),
             nameof(TrainingManufacturerNote), nameof(TrainingNameText),
             nameof(HeadSummaries), nameof(GadgetSummary), nameof(BreakSummary), nameof(VerdictDetails),
             nameof(BreakHeadline), nameof(HeadsFootnote), nameof(GadgetRows), nameof(GadgetHint));
