@@ -553,6 +553,17 @@ test("the 21st boot ping of a day from one install gets 429 and is not counted",
   assert.equal((await (await handle(owner("v1/owner/stats/boots"), f.env, DAY)).json()).total, 20);
 });
 
+test("boot pings past the global daily cap get 429 and write nothing, whatever install id they carry", async () => {
+  const f = fakeEnv();
+  f.env.BOOTS_GLOBAL_PER_DAY = "3";
+  for (const c of ["a", "b", "c"]) assert.equal((await handle(postBoot(ping({ installId: c.repeat(32) })), f.env, DAY)).status, 201);
+  const keysBefore = [...f.kv.keys()].sort();
+  const res = await handle(postBoot(ping({ installId: "d".repeat(32) })), f.env, DAY);
+  assert.equal(res.status, 429);
+  assert.deepEqual([...f.kv.keys()].sort(), keysBefore);
+  assert.equal((await (await handle(owner("v1/owner/stats/boots"), f.env, DAY)).json()).total, 3);
+});
+
 test("the pause switch stops boot pings too", async () => {
   const f = fakeEnv({ paused: "1" });
   assert.equal((await handle(postBoot(ping()), f.env, DAY)).status, 503);

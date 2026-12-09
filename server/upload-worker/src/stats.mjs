@@ -335,6 +335,8 @@ export async function statTotals(env, now) {
 
 const MAX_BOOT_BYTES = 1024;
 const DEFAULT_BOOTS_PER_DAY = 20;
+// All installs together. The install id is chosen by the client, so the per-install limit alone does not bound KV writes.
+const DEFAULT_BOOTS_GLOBAL_PER_DAY = 20000;
 const bootShape = obj({ installId: (v) => typeof v === "string" && /^[0-9a-f]{32}$/.test(v), version: text, day });
 
 /**
@@ -358,15 +360,16 @@ export async function bootRoute(request, env, now, { sha256Hex, json }) {
   if (!bootShape(value)) return json(400, { error: "bad ping" });
 
   const today = dayOf(now);
+  const untilMidnight = String(Math.max(60, Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now) / 1000)));
+  const dayKey = `bootsday:${today}`;
+  const record = (await env.CODES.get(dayKey, "json")) || { day: today, boots: 0, installs: 0 };
+  if (record.boots + 1 > Number(env.BOOTS_GLOBAL_PER_DAY || DEFAULT_BOOTS_GLOBAL_PER_DAY))
+    return json(429, { error: "daily limit reached" }, { "retry-after": untilMidnight });
   const hash = await sha256Hex(value.installId);
   const rateKey = `bootrate:${today}:${hash}`;
   const mine = (await env.CODES.get(rateKey, "json")) || { n: 0 };
-  if (mine.n + 1 > Number(env.BOOTS_PER_DAY || DEFAULT_BOOTS_PER_DAY)) {
-    const untilMidnight = String(Math.max(60, Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now) / 1000)));
+  if (mine.n + 1 > Number(env.BOOTS_PER_DAY || DEFAULT_BOOTS_PER_DAY))
     return json(429, { error: "daily limit reached" }, { "retry-after": untilMidnight });
-  }
-  const dayKey = `bootsday:${today}`;
-  const record = (await env.CODES.get(dayKey, "json")) || { day: today, boots: 0, installs: 0 };
   record.boots++;
   if (mine.n === 0) record.installs++;
   const total = (await env.CODES.get("bootstotal", "json")) || { boots: 0 };
