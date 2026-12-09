@@ -185,6 +185,116 @@ public class FleetViewModelTests
         Assert.Contains("Rieger-C3", Fleet.Active(_settings)!.Heads[0], StringComparison.Ordinal);
     }
 
+    // ---- the parts list has a search box: type to find a laser or a module ----
+
+    // The real shipped gear, so the lists are as long as a player sees them (the small test catalog has one laser and one module).
+    private MainViewModel MoleVm()
+    {
+        var s = new Settings { LoadoutShip = "Prospector" };
+        var vm = new MainViewModel(() => s, _ => _saves++, OreCatalog.Default) { Gear = GearCatalog.Default };
+        vm.NewShipType = "MOLE";
+        vm.AddShip();
+        return vm;
+    }
+
+    [Fact]
+    public void The_modules_are_listed_alphabetically_with_empty_first()
+    {
+        var vm = MoleVm();
+        vm.SelectSegment(0);
+
+        var names = vm.EditParts.Select(p => p.Name).ToList();
+
+        Assert.Equal("Empty", names[0]);
+        var rest = names.Skip(1).ToList();
+        Assert.True(rest.Count > 2, "the Mole's module list should have several modules");
+        Assert.Equal(rest.OrderBy(n => n, StringComparer.OrdinalIgnoreCase), rest);
+    }
+
+    [Fact]
+    public void Typing_in_the_search_box_narrows_the_lasers_to_the_ones_that_match_in_any_case()
+    {
+        var vm = MoleVm();
+        var all = vm.EditParts.Count;
+
+        vm.PartSearch = "hElIx";
+
+        Assert.NotEmpty(vm.EditParts);
+        Assert.True(vm.EditParts.Count < all);
+        Assert.All(vm.EditParts, p => Assert.Contains("Helix", p.Name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void The_search_works_on_the_modules_of_the_selected_slot_too()
+    {
+        var vm = MoleVm();
+        vm.SelectSegment(0);
+
+        vm.PartSearch = "rieger";
+
+        Assert.NotEmpty(vm.EditParts);
+        Assert.All(vm.EditParts, p => Assert.Contains("Rieger", p.Name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Every_word_typed_has_to_match_so_a_longer_search_is_narrower()
+    {
+        var vm = MoleVm();
+        vm.SelectSegment(0);
+        vm.PartSearch = "rieger";
+        var one = vm.EditParts.Count;
+
+        vm.PartSearch = "rieger c3";
+
+        Assert.True(vm.EditParts.Count is > 0 && vm.EditParts.Count < one);
+        Assert.Contains(vm.EditParts, p => p.Name == "Rieger-C3");
+    }
+
+    [Fact]
+    public void A_search_with_no_match_says_so_and_clearing_it_brings_the_list_back()
+    {
+        var vm = MoleVm();
+        var all = vm.EditParts.Count;
+
+        vm.PartSearch = "zzzz";
+        Assert.Empty(vm.EditParts);
+        Assert.True(vm.PartSearchNoMatch);
+
+        vm.PartSearch = "";
+        Assert.Equal(all, vm.EditParts.Count);
+        Assert.False(vm.PartSearchNoMatch);
+    }
+
+    [Fact]
+    public void Picking_a_part_from_a_search_fits_it_and_clears_the_search()
+    {
+        var vm = MoleVm();
+        vm.SelectSegment(0);
+        vm.PartSearch = "rieger c3";
+
+        vm.EditParts.Single(p => p.Name == "Rieger-C3").Pick.Execute(null);
+
+        Assert.Equal("Rieger-C3 Module", vm.HeadSlots[0].ModuleSlots[0].Selected);
+        Assert.Equal("", vm.PartSearch);
+    }
+
+    [Fact]
+    public void Choosing_another_slot_or_seat_starts_with_an_empty_search_and_the_hint_names_what_is_searched()
+    {
+        var vm = MoleVm();
+        Assert.Equal("Search lasers", vm.PartSearchHint);
+        vm.PartSearch = "helix";
+
+        vm.SelectSegment(0);
+        Assert.Equal("", vm.PartSearch);
+        Assert.Equal("Search modules", vm.PartSearchHint);
+
+        vm.PartSearch = "rieger";
+        vm.SeatMarkers[1].Select.Execute(null);
+        Assert.Equal("", vm.PartSearch);
+        Assert.Equal("Search lasers", vm.PartSearchHint);
+    }
+
     [Fact]
     public void Choosing_another_head_rebuilds_the_module_slots_and_goes_back_to_the_head()
     {

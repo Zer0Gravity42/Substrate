@@ -130,6 +130,7 @@ public sealed partial class MainViewModel
     {
         _editSeat = 0;
         _editSegment = -1;
+        _partSearch = "";
         _headSlots = null;
         RaiseLoadout();
         Raise(FleetProperties);

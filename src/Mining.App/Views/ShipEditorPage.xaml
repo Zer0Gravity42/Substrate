@@ -318,6 +318,34 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <!-- Type to find a laser or a module; every word has to be in its name. -->
+                            <Grid DockPanel.Dock="Top" Margin="0,4,0,0">
+                                <Border CornerRadius="4" BorderThickness="1" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}">
+                                    <TextBox x:Name="PartSearchBox" Text="{Binding PartSearch, UpdateSourceTrigger=PropertyChanged}" Height="28" Padding="8,4"
+                                             BorderThickness="0" Background="Transparent" AutomationProperties.Name="Search parts" />
+                                </Border>
+                                <TextBlock Text="{Binding PartSearchHint}" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                           FontSize="12" Foreground="{DynamicResource Muted}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PartSearch}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <TextBlock DockPanel.Dock="Top" Text="Nothing matches" Margin="2,8,0,0" FontSize="12" Foreground="{DynamicResource Muted}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PartSearchNoMatch}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
                             <ItemsControl ItemsSource="{Binding EditParts}" Margin="0,0,6,0">
                                     <ItemsControl.ItemTemplate>
