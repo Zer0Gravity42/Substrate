@@ -29,6 +29,36 @@ public class GameLogRouteTests : IDisposable
         Assert.Equal(new RouteStep("2026-12-08", "pyro6"), GameLogRoute.Parse(Real));
     }
 
+    // Real quantum targets from a Game.log (2026-12-08): entity markers carry a long id that is the same every session.
+    [Theory]
+    [InlineData("PartyMemberMarker_932531272496")]
+    [InlineData("UnattendedVehicleMarker_253092951778")]
+    [InlineData("NavPoint_Dynamic_283461359071")]
+    [InlineData("878932283168")]
+    public void Entity_markers_and_bare_ids_are_dropped(string target)
+    {
+        Assert.Null(GameLogRoute.Parse(Quantum(target)));
+        Assert.Null(GameLogRoute.Place(target));
+    }
+
+    [Fact]
+    public void A_trailing_entity_id_is_cut_from_a_place()
+    {
+        Assert.Equal("MISSION_QT_Quantum_Beacon_TSG", GameLogRoute.Place("MISSION_QT_Quantum_Beacon_TSG_207777983621"));
+    }
+
+    [Fact]
+    public void A_place_still_holding_a_long_number_is_dropped()
+    {
+        Assert.Null(GameLogRoute.Place("Beacon_207777983621_north"));
+    }
+
+    [Fact]
+    public void Short_numbers_in_a_place_name_stay()
+    {
+        Assert.Equal("RegionA_1base_ab_pyro_final_set_encounter-003", GameLogRoute.Place("RegionA_1base_ab_pyro_final_set_encounter-003"));
+    }
+
     [Fact]
     public void The_ship_entity_id_never_appears_in_the_step()
     {

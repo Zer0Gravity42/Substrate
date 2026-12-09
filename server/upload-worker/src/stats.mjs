@@ -42,7 +42,9 @@ const counts = (max, maxValue = 1e12) => (v) =>
   v !== null && typeof v === "object" && !Array.isArray(v) &&
   Object.keys(v).length <= max && Object.entries(v).every(([k, n]) => SAFE.test(k) && Number.isInteger(n) && n >= 0 && n <= maxValue);
 const BIG = 1e12;
-const place = (v) => typeof v === "string" && PLACE.test(v);
+// Player, parked-ship and dynamic nav-point markers, and long entity ids, are not places and could link summaries.
+const ENTITY_MARKER = /^(PartyMemberMarker|UnattendedVehicleMarker|NavPoint_Dynamic)/i;
+const place = (v) => typeof v === "string" && PLACE.test(v) && !ENTITY_MARKER.test(v) && !/\d{6,}/.test(v);
 const shipId = (v) => typeof v === "string" && SHIP_ID.test(v);
 const nonNegative = (max) => (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
 

@@ -442,6 +442,10 @@ test("schema 2 refuses anything that could carry a name, a path, a time or too m
   const row = summary2().refineryRows[0];
   const bad = [
     summary2({ routes: [{ day: "2026-12-07", places: ["Player[Bob]"] }] }),
+    summary2({ routes: [{ day: "2026-12-07", places: ["PartyMemberMarker_932531272496"] }] }),
+    summary2({ routes: [{ day: "2026-12-07", places: ["UnattendedVehicleMarker"] }] }),
+    summary2({ routes: [{ day: "2026-12-07", places: ["878932283168"] }] }),
+    summary2({ routes: [{ day: "2026-12-07", places: ["NavPoint_Dynamic_283461359071"] }] }),
     summary2({ routes: [{ day: "2026-12-07", places: ["bob@example.com"] }] }),
     summary2({ routes: [{ day: "2026-12-07", places: ["C:\Users\Bob"] }] }),
     summary2({ routes: [{ day: "2026-12-07", places: Array.from({ length: 61 }, (_, i) => "p" + i) }] }),

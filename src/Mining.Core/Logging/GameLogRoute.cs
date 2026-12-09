@@ -23,6 +23,17 @@ public static partial class GameLogRoute
     [GeneratedRegex(@"^[A-Za-z0-9 _.-]{1,64}$")]
     private static partial Regex PlaceText();
 
+    // An entity id the game appends to a marker name; it stays the same across sessions, so it could link summaries.
+    [GeneratedRegex(@"_\d{6,}$")]
+    private static partial Regex TrailingId();
+
+    [GeneratedRegex(@"\d{6,}")]
+    private static partial Regex LongNumber();
+
+    // Markers that point at a player, a parked ship or a one-off nav point rather than a place.
+    [GeneratedRegex(@"^(PartyMemberMarker|UnattendedVehicleMarker|NavPoint_Dynamic)", RegexOptions.IgnoreCase)]
+    private static partial Regex EntityMarker();
+
     /// <summary>The step a quantum-target line makes, or null when the line is not one or its place is not a plain place id.</summary>
     public static RouteStep? Parse(string line)
     {
@@ -32,11 +43,16 @@ public static partial class GameLogRoute
         return Place(m.Groups["p"].Value) is { } place ? new RouteStep(day, place) : null;
     }
 
-    /// <summary>The place text when it is a plain place id, else null.</summary>
+    /// <summary>
+    /// The place text when it is a plain place id, else null. A trailing entity id is cut off; player, parked-ship and
+    /// dynamic nav-point markers, and anything still holding a long number, are dropped.
+    /// </summary>
     public static string? Place(string? text)
     {
         var trimmed = text?.Trim();
-        return trimmed is not null && PlaceText().IsMatch(trimmed) ? trimmed : null;
+        if (trimmed is null || EntityMarker().IsMatch(trimmed)) return null;
+        trimmed = TrailingId().Replace(trimmed, "");
+        return trimmed.Length > 0 && PlaceText().IsMatch(trimmed) && !LongNumber().IsMatch(trimmed) ? trimmed : null;
     }
 
     /// <summary>The UTC day (yyyy-MM-dd) of a log timestamp such as 2026-12-08T09:35:31.393Z, or null when it is not one.</summary>
