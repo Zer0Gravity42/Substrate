@@ -7,6 +7,8 @@
 // GET  /v1/owner/stats/list          owner key: stored summaries (stats/YYYY-MM-DD/<hash16>-<epoch>.json)
 // GET  /v1/owner/stats/object?key=   owner key: one summary
 // GET  /v1/owner/stats/users         owner key: installs ever seen, active ones, new ones, 12 weeks, versions
+// POST /v1/boot                      the app's boot ping: { installId, version, day }, at most 1 KB, 20 a day per install
+// GET  /v1/owner/stats/boots         owner key: boots per day (and installs that booted), per week, in total
 // GET  /v1/owner/stats/totals        owner key: refined SCU per material, rows per station, places, ship minutes (last 13 weeks)
 
 export const MAX_STATS_BYTES = 256 * 1024;
@@ -242,6 +244,8 @@ export async function ownerStatsRoute(request, env, url, parts, now, { json }) {
 
   if (parts[3] === "totals") return json(200, await statTotals(env, now));
 
+  if (parts[3] === "boots") return json(200, await bootCounts(env, now));
+
   return json(404, { error: "not found" });
 }
 
@@ -323,4 +327,70 @@ export async function statTotals(env, now) {
   for (const m of Object.values(refined)) m.scu = Math.round(m.scu * 100) / 100;
   for (const w of Object.values(weeks)) w.scu = Math.round(w.scu * 100) / 100;
   return { since, summaries, truncated, refined, byStation, routes, ships, weeks };
+}
+
+// ---------------------------------------------------------------- boot ping
+
+const MAX_BOOT_BYTES = 1024;
+const DEFAULT_BOOTS_PER_DAY = 20;
+const bootShape = obj({ installId: (v) => typeof v === "string" && /^[0-9a-f]{32}$/.test(v), version: text, day });
+
+/**
+ * POST /v1/boot. The app sends one small ping each time it starts (only while sharing is on). Counted per UTC day (by the
+ * server's own day), per hashed install (to count installs once a day) and in total. The raw ID is never stored; no IP is read.
+ */
+export async function bootRoute(request, env, now, { sha256Hex, json }) {
+  if (request.method !== "POST") return json(405, { error: "use POST" });
+  if (env.PAUSED === "1") return json(503, { error: "paused" });
+  if ((request.headers.get("content-type") || "").split(";")[0].trim() !== "application/json") return json(415, { error: "wrong content type" });
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BOOT_BYTES) return json(413, { error: "ping too large" });
+  const body = new Uint8Array(await request.arrayBuffer());
+  if (body.length > MAX_BOOT_BYTES) return json(413, { error: "ping too large" });
+  let value;
+  try {
+    value = JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    return json(400, { error: "not JSON" });
+  }
+  if (!bootShape(value)) return json(400, { error: "bad ping" });
+
+  const today = dayOf(now);
+  const hash = await sha256Hex(value.installId);
+  const rateKey = `bootrate:${today}:${hash}`;
+  const mine = (await env.CODES.get(rateKey, "json")) || { n: 0 };
+  if (mine.n + 1 > Number(env.BOOTS_PER_DAY || DEFAULT_BOOTS_PER_DAY)) {
+    const untilMidnight = String(Math.max(60, Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now) / 1000)));
+    return json(429, { error: "daily limit reached" }, { "retry-after": untilMidnight });
+  }
+  const dayKey = `bootsday:${today}`;
+  const record = (await env.CODES.get(dayKey, "json")) || { day: today, boots: 0, installs: 0 };
+  record.boots++;
+  if (mine.n === 0) record.installs++;
+  const total = (await env.CODES.get("bootstotal", "json")) || { boots: 0 };
+  total.boots++;
+  await env.CODES.put(rateKey, JSON.stringify({ n: mine.n + 1 }), { expirationTtl: 3 * 24 * 3600 });
+  await env.CODES.put(dayKey, JSON.stringify(record), { metadata: record });
+  await env.CODES.put("bootstotal", JSON.stringify(total));
+  return json(201, { counted: true });
+}
+
+/** Boots in total, per day (the newest 90 days, oldest first) with the installs that booted, and per ISO week. */
+export async function bootCounts(env, now) {
+  const records = [];
+  let cursor;
+  do {
+    const page = await env.CODES.list({ prefix: "bootsday:", cursor });
+    for (const k of page.keys) {
+      const r = k.metadata || (await env.CODES.get(k.name, "json"));
+      if (r?.day) records.push({ day: r.day, boots: r.boots, installs: r.installs });
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  records.sort((a, b) => (a.day < b.day ? -1 : 1));
+  const days = records.slice(-90);
+  const weeks = {};
+  for (const r of days) (weeks[isoWeek(dateOf(r.day))] ||= { boots: 0 }).boots += r.boots;
+  const total = (await env.CODES.get("bootstotal", "json")) || { boots: 0 };
+  return { total: total.boots, days, weeks };
 }

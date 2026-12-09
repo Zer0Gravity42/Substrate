@@ -490,3 +490,71 @@ test("the owner's totals ignore summaries older than thirteen weeks and need the
   assert.equal(t.summaries, 1);
   for (const key of [CODE, "nope", null]) assert.equal((await handle(owner("v1/owner/stats/totals", { key }), f.env, DAY)).status, 401);
 });
+
+// ---------------------------------------------------------------- boot ping
+
+function postBoot(value, { type = "application/json", method = "POST" } = {}) {
+  const body = typeof value === "string" ? value : JSON.stringify(value);
+  return new Request("https://up.example/v1/boot", {
+    method, headers: { "content-type": type, "content-length": String(new TextEncoder().encode(body).length) },
+    body: method === "GET" ? undefined : body,
+  });
+}
+const ping = (over = {}) => ({ installId: INSTALL, version: "1.2.1+abc1234", day: "2026-12-07", ...over });
+
+test("a boot ping is counted per day and in total, with installs counted once a day", async () => {
+  const f = fakeEnv();
+  assert.equal((await handle(postBoot(ping()), f.env, DAY)).status, 201);
+  assert.equal((await handle(postBoot(ping()), f.env, DAY)).status, 201);
+  assert.equal((await handle(postBoot(ping({ installId: "b".repeat(32) })), f.env, DAY)).status, 201);
+
+  const res = await handle(owner("v1/owner/stats/boots"), f.env, DAY);
+  assert.equal(res.status, 200);
+  const b = await res.json();
+  assert.equal(b.total, 3);
+  assert.deepEqual(b.days.at(-1), { day: "2026-12-07", boots: 3, installs: 2 });
+  assert.deepEqual(b.weeks["2026-W50"], { boots: 3 });
+});
+
+test("a boot ping with an extra key, a bad id, a bad version or a clock time is refused", async () => {
+  const f = fakeEnv();
+  const bad = [
+    ping({ extra: 1 }), ping({ installId: "Player[Bob]" }), ping({ installId: null }), ping({ version: "me@example.com" }),
+    ping({ day: "2026-12-07T10:00:00Z" }), { installId: INSTALL, day: "2026-12-07" }, [],
+  ];
+  for (const b of bad) assert.equal((await handle(postBoot(b), f.env, DAY)).status, 400, JSON.stringify(b));
+  assert.equal((await handle(postBoot("{oops"), f.env, DAY)).status, 400);
+  assert.equal((await handle(postBoot(ping(), { type: "text/plain" }), f.env, DAY)).status, 415);
+  assert.equal((await handle(postBoot("", { method: "GET" }), f.env, DAY)).status, 405);
+  const res = await handle(owner("v1/owner/stats/boots"), f.env, DAY);
+  assert.equal((await res.json()).total, 0);
+});
+
+test("the boot route needs no invite code, stores no IP and never the raw install id", async () => {
+  const f = fakeEnv({ tester: null });
+  const req = postBoot(ping());
+  req.headers.set("cf-connecting-ip", "203.0.113.9");
+  assert.equal((await handle(req, f.env, DAY)).status, 201);
+  const everything = JSON.stringify([...f.kv.entries()]) + JSON.stringify([...f.meta.entries()]) + JSON.stringify([...f.stats.values()]);
+  assert.ok(!everything.includes("203.0.113.9"));
+  assert.ok(!everything.includes(INSTALL));
+});
+
+test("the 21st boot ping of a day from one install gets 429 and is not counted", async () => {
+  const f = fakeEnv();
+  for (let i = 0; i < 20; i++) assert.equal((await handle(postBoot(ping()), f.env, DAY)).status, 201);
+  const res = await handle(postBoot(ping()), f.env, DAY);
+  assert.equal(res.status, 429);
+  assert.ok(res.headers.get("retry-after"));
+  assert.equal((await (await handle(owner("v1/owner/stats/boots"), f.env, DAY)).json()).total, 20);
+});
+
+test("the pause switch stops boot pings too", async () => {
+  const f = fakeEnv({ paused: "1" });
+  assert.equal((await handle(postBoot(ping()), f.env, DAY)).status, 503);
+});
+
+test("the owner's boot counts need the owner key", async () => {
+  const f = fakeEnv();
+  for (const key of [CODE, "nope", null]) assert.equal((await handle(owner("v1/owner/stats/boots", { key }), f.env, DAY)).status, 401);
+});

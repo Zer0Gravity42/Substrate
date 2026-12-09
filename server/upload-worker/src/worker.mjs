@@ -10,7 +10,7 @@
 // GET /v1/status                     Authorization optional: { open, code: "ok" | "unknown" | "none" }
 // POST /v1/stats and the owner's stats routes: see stats.mjs.
 
-import { statsRoute, ownerStatsRoute } from "./stats.mjs";
+import { statsRoute, bootRoute, ownerStatsRoute } from "./stats.mjs";
 
 const NAME = /^(argo|gatac|misc|drake)-fov\d{2,3}-\d{4}(-crop\d{1,2})?\.(png|json)$/;
 const SESSION = /^[A-Za-z0-9-]{1,40}$/;
@@ -43,6 +43,8 @@ export async function handle(request, env, now) {
   }
 
   if (parts.length === 2 && parts[0] === "v1" && parts[1] === "stats") return statsRoute(request, env, now, { sha256Hex, json });
+
+  if (parts.length === 2 && parts[0] === "v1" && parts[1] === "boot") return bootRoute(request, env, now, { sha256Hex, json });
 
   if (parts[0] === "v1" && parts[1] === "owner") return ownerRoute(request, env, url, parts, now);
 
