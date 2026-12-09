@@ -145,22 +145,48 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>"Resistance 74 % (52 % with your heads)" and "takes 45 % of their power" (or "stops all their power") for the rock in the boxes.</summary>
+    private (string Resistance, string Effect) ResistanceClause(BreakResult b)
+    {
+        var power = b.Heads.Sum(h => h.Power);
+        var lost = power > 0 ? (1 - b.Through / power) * 100 : 0;
+        // What the heads make of the rock's resistance: the strongest factor (an Arbor's +25 % turns 86 % into 107 %).
+        var factor = b.Heads.Count > 0 ? b.Heads.Max(h => h.ResistanceFactor) : 1;
+        var rock = TryNumber(RockResistanceText) ?? 0;
+        var felt = rock * factor;
+        var resistance = Math.Abs(factor - 1) > 0.005
+            ? $"Resistance {rock.ToString("0.##", Inv)} % ({felt.ToString("0", Inv)} % with your heads)"
+            : $"Resistance {rock.ToString("0.##", Inv)} %";
+        var effect = b.Through <= 0 ? "stops all their power" : $"takes {lost.ToString("0", Inv)} % of their power";
+        return (resistance, effect);
+    }
+
     public string HeadsFootnote
     {
         get
         {
             if (_break is not { } b) return "";
-            var power = b.Heads.Sum(h => h.Power);
-            var lost = power > 0 ? (1 - b.Through / power) * 100 : 0;
-            // What the heads make of the rock's resistance: the strongest factor (an Arbor's +25 % turns 86 % into 107 %).
-            var factor = b.Heads.Count > 0 ? b.Heads.Max(h => h.ResistanceFactor) : 1;
-            var rock = TryNumber(RockResistanceText) ?? 0;
-            var felt = rock * factor;
-            var resistance = Math.Abs(factor - 1) > 0.005
-                ? $"Resistance {rock.ToString("0.##", Inv)} % ({felt.ToString("0", Inv)} % with your heads)"
-                : $"Resistance {rock.ToString("0.##", Inv)} %";
-            var effect = b.Through <= 0 ? "stops all their power" : $"takes {lost.ToString("0", Inv)} % of their power";
+            var (resistance, effect) = ResistanceClause(b);
             return $"Drain is {b.Drain.ToString("N0", Inv)}  ·  Laser power is {b.Through.ToString("N0", Inv)}  ·  {resistance} {effect}";
+        }
+    }
+
+    /// <summary>
+    /// The reason under the break card's figures: what the rock's resistance does to the heads' power, then how far short they are
+    /// or how much is to spare. When the two calculations disagree, why that is.
+    /// </summary>
+    public string BreakReason
+    {
+        get
+        {
+            if (_break is not { } b) return "";
+            var (resistance, effect) = ResistanceClause(b);
+            var gap = b.Through - b.Drain;
+            var reason = b.Through <= 0 ? $"{resistance} {effect}."
+                : b.Verdict == BreakVerdict.Unsure ? $"{resistance} {effect}."
+                : gap >= 0 ? $"{resistance} {effect}, which leaves {gap.ToString("N0", Inv)} to spare."
+                : $"{resistance} {effect}, which leaves them {(-gap).ToString("N0", Inv)} power short.";
+            return b.Verdict == BreakVerdict.Unsure ? $"{reason} {BreakWording.UnsureExplanation}" : reason;
         }
     }
 

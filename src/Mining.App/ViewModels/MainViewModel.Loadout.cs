@@ -416,7 +416,7 @@ public sealed partial class MainViewModel
             nameof(VerdictText), nameof(VerdictLevel), nameof(VerdictHint), nameof(VerdictLines), nameof(StableLaserText),
             nameof(TrainingManufacturerNote), nameof(TrainingNameText),
             nameof(HeadSummaries), nameof(GadgetSummary), nameof(BreakSummary), nameof(VerdictDetails),
-            nameof(BreakHeadline), nameof(HeadsFootnote), nameof(GadgetRows), nameof(GadgetHint));
+            nameof(BreakHeadline), nameof(HeadsFootnote), nameof(BreakReason), nameof(GadgetRows), nameof(GadgetHint));
         Raise(EditorProperties);
     }
 }
