@@ -25,22 +25,27 @@
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
-        <!-- One gadget effect under a gadget button: the arrow in the theme's colour, the name in the muted text. -->
-        <DataTemplate x:Key="GadgetUpLine">
-            <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,1,0,0">
-                <Run Text="{Binding Arrow, Mode=OneWay}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" />
-                <Run Text="{Binding Label, Mode=OneWay}" />
-            </TextBlock>
-        </DataTemplate>
-        <DataTemplate x:Key="GadgetDownLine">
-            <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,1,0,0">
-                <Run Text="{Binding Arrow, Mode=OneWay}" Foreground="{DynamicResource Bad}" FontWeight="SemiBold" />
-                <Run Text="{Binding Label, Mode=OneWay}" />
-            </TextBlock>
+        <!-- One gadget effect under a gadget button: the arrow is green when the change is good, red when bad; the name is muted. -->
+        <DataTemplate x:Key="GadgetEffectLine">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Arrow, Mode=OneWay}" FontWeight="SemiBold" Margin="0,1,5,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Good, Mode=OneWay}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource Good}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Good, Mode=OneWay}" Value="False">
+                                    <Setter Property="Foreground" Value="{DynamicResource Bad}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="{Binding Label, Mode=OneWay}" Style="{StaticResource Hint}" Margin="0,1,0,0" />
+            </StackPanel>
         </DataTemplate>
 
-
-        <!-- A section's small label over its content ("SCANNED SIGNATURE"). -->
         <Style x:Key="Label" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource Muted}" />
             <Setter Property="FontSize" Value="11" />

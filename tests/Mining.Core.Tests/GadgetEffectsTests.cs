@@ -40,3 +40,27 @@ public class GadgetEffectsTests
         Assert.Equal(["↓↓ Instability"], GadgetEffects.Downs(g).Select(e => e.Arrow + " " + e.Label));
     }
 }
+
+public class GadgetEffectGoodnessTests
+{
+    [Fact]
+    public void Lowering_resistance_or_instability_is_good_and_raising_them_is_bad()
+    {
+        var sabir = new Gadget("Sabir", -50, 15, 0, 0, 0);
+        Assert.Equal([true], GadgetEffects.Downs(sabir).Select(e => e.Good));    // ↓↓ Resistance
+        Assert.Equal([false], GadgetEffects.Ups(sabir).Select(e => e.Good));     // ↑ Instability
+
+        var waveshift = new Gadget("Waveshift", 0, -35, 0, 0, 0);
+        Assert.Equal([true], GadgetEffects.Downs(waveshift).Select(e => e.Good)); // ↓ Instability
+    }
+
+    [Fact]
+    public void Raising_charge_window_or_charge_rate_is_good_and_lowering_it_is_bad()
+    {
+        var okunis = new Gadget("Okunis", 0, 0, 50, 100, 0);
+        Assert.Equal([true, true], GadgetEffects.Ups(okunis).Select(e => e.Good));   // ↑↑ Charge window, ↑↑ Charge rate
+
+        var waveshift = new Gadget("Waveshift", 0, 0, 100, -30, 0);
+        Assert.Equal([false], GadgetEffects.Downs(waveshift).Select(e => e.Good));  // ↓ Charge rate
+    }
+}
