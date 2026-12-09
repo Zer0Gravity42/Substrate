@@ -25,6 +25,20 @@
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
+        <!-- One gadget effect under a gadget button: the arrow in the theme's colour, the name in the muted text. -->
+        <DataTemplate x:Key="GadgetUpLine">
+            <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,1,0,0">
+                <Run Text="{Binding Arrow, Mode=OneWay}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" />
+                <Run Text="{Binding Label, Mode=OneWay}" />
+            </TextBlock>
+        </DataTemplate>
+        <DataTemplate x:Key="GadgetDownLine">
+            <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,1,0,0">
+                <Run Text="{Binding Arrow, Mode=OneWay}" Foreground="{DynamicResource Bad}" FontWeight="SemiBold" />
+                <Run Text="{Binding Label, Mode=OneWay}" />
+            </TextBlock>
+        </DataTemplate>
+
 
         <!-- A section's small label over its content ("SCANNED SIGNATURE"). -->
         <Style x:Key="Label" TargetType="TextBlock">

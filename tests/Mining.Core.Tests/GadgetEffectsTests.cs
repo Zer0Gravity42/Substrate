@@ -1,0 +1,42 @@
+using Mining.Core.Loadout;
+
+namespace Mining.Core.Tests;
+
+/// <summary>
+/// A gadget's effects, split into what it raises and what it lowers, each as an arrow and a plain name. Only the sign is shown
+/// as up or down (raising resistance and lowering instability are both just arrows), and a change of 50 % or more gets two.
+/// </summary>
+public class GadgetEffectsTests
+{
+    [Fact]
+    public void Okunis_raises_charge_window_and_charge_rate_and_lowers_inner_material()
+    {
+        var g = new Gadget("Okunis", 0, 0, 50, 100, -20);
+        Assert.Equal(["↑↑ Charge window", "↑↑ Charge rate"], GadgetEffects.Ups(g).Select(e => e.Arrow + " " + e.Label));
+        Assert.Equal(["↓ Inner material"], GadgetEffects.Downs(g).Select(e => e.Arrow + " " + e.Label));
+    }
+
+    [Fact]
+    public void Sabir_lowers_resistance_by_half_and_raises_instability_and_charge_window()
+    {
+        var g = new Gadget("Sabir", -50, 15, 50, 0, 0);
+        Assert.Equal(["↑ Instability", "↑↑ Charge window"], GadgetEffects.Ups(g).Select(e => e.Arrow + " " + e.Label));
+        Assert.Equal(["↓↓ Resistance"], GadgetEffects.Downs(g).Select(e => e.Arrow + " " + e.Label));
+    }
+
+    [Fact]
+    public void A_zero_effect_is_not_shown()
+    {
+        var g = new Gadget("Waveshift", 0, -35, 100, -30, 0);
+        Assert.Equal(["↑↑ Charge window"], GadgetEffects.Ups(g).Select(e => e.Arrow + " " + e.Label));
+        Assert.Equal(["↓ Instability", "↓ Charge rate"], GadgetEffects.Downs(g).Select(e => e.Arrow + " " + e.Label));
+    }
+
+    [Fact]
+    public void A_change_under_fifty_percent_gets_one_arrow_and_fifty_gets_two()
+    {
+        var g = new Gadget("BoreMax", 10, -70, 0, 0, 30);
+        Assert.Equal(["↑ Resistance", "↑ Inner material"], GadgetEffects.Ups(g).Select(e => e.Arrow + " " + e.Label));
+        Assert.Equal(["↓↓ Instability"], GadgetEffects.Downs(g).Select(e => e.Arrow + " " + e.Label));
+    }
+}

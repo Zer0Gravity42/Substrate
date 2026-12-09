@@ -1,5 +1,6 @@
 using Mining.App.ViewModels;
 using Mining.Core.Config;
+using Mining.Core.Loadout;
 using Mining.Core.Logging;
 using Mining.Core.Ores;
 using Mining.Core.Pipeline;
@@ -48,6 +49,21 @@ public class ScanTopTests
         Assert.False(rows[1].IsTarget);
         Assert.Equal("", vm.DepositNote);
         Assert.False(vm.ShowFarScan); // up close: the far scan steps aside
+    }
+
+    [GearFact]
+    public void Every_gadget_row_lists_what_it_raises_and_what_it_lowers_on_their_own_side()
+    {
+        var vm = Vm(new Settings());
+        vm.Latest = Make.State(EngineStatus.Active, panel: Panel(95129, 86, 38.34, ("Savrilium", 74.29, 322, 28.48)));
+
+        Assert.NotEmpty(vm.GadgetRows);
+        foreach (var row in vm.GadgetRows)
+        {
+            Assert.All(row.Ups, e => Assert.True(e.Up));
+            Assert.All(row.Downs, e => Assert.False(e.Up));
+            Assert.NotEmpty(row.Ups.Concat(row.Downs));
+        }
     }
 
     [GearFact]

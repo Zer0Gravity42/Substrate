@@ -12,7 +12,7 @@ public sealed record HeadSummaryRow(string Seat, string Text, string RequiresTex
 public sealed record ReachCell(string ResistanceText, string MassText, bool IsCurrent);
 
 /// <summary>A gadget button: its name and whether it is the one applied to the rock.</summary>
-public sealed record GadgetRow(string Name, bool IsApplied);
+public sealed record GadgetRow(string Name, bool IsApplied, IReadOnlyList<GadgetEffect> Ups, IReadOnlyList<GadgetEffect> Downs);
 
 /// <summary>One ore of the scanned deposit.</summary>
 public sealed record DepositRow(string Ore, string QualityText, string PercentText, string ScuText, string ValueText, bool IsInert, bool IsTarget)
@@ -166,7 +166,9 @@ public sealed partial class MainViewModel
 
     public string GadgetSummary => LoadoutGadget == NoneChoice ? "None" : LoadoutGadget;
 
-    public IReadOnlyList<GadgetRow> GadgetRows => _gear.Gadgets.Select(g => new GadgetRow(g.Name, g.Name == LoadoutGadget)).ToList();
+    public IReadOnlyList<GadgetRow> GadgetRows => _gear.Gadgets
+        .Select(g => new GadgetRow(g.Name, g.Name == LoadoutGadget, GadgetEffects.Ups(g), GadgetEffects.Downs(g)))
+        .ToList();
 
     /// <summary>Click a gadget to put it on the rock, click it again to take it off (one per deposit).</summary>
     public ICommand ApplyGadgetCommand => _applyGadgetCommand ??= new RelayCommand<string>(name => LoadoutGadget = name == LoadoutGadget ? NoneChoice : name);
