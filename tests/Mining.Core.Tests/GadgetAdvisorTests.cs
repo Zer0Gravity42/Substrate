@@ -48,12 +48,26 @@ public class GadgetAdvisorTests
     }
 
     [Fact]
-    public void A_rock_held_near_full_power_gets_a_resistance_gadget_recommended()
+    public void A_rock_held_near_full_power_by_both_calculations_gets_a_resistance_gadget_recommended()
     {
-        // 94 % as is; Sabir brings it to 66 %.
-        var advice = Advise(8_000);
+        // The main model holds it at 90 to 100 % of full power and the cross-check agrees it breaks.
+        var (mass, resistance) = (from r in Enumerable.Range(1, 99).Select(i => (double)i)
+                                  from m in Enumerable.Range(1, 600).Select(i => i * 50.0)
+                                  where BreakPlanner.Plan(m, r, [Head], null, BreakMode.Solo, true) is { Result: { Verdict: BreakVerdict.Yes, HoldPercent: > 90 } }
+                                  select (m, r)).FirstOrDefault();
+        Assert.NotEqual(0, mass); // a rock both calculations agree breaks at over 90 % must exist for this head
+        var advice = GadgetAdvisor.Advise(mass, resistance, 2, [Head], Gadgets, BreakMode.Solo, true)!;
 
         Assert.Equal(GadgetNeed.Recommended, advice.Need);
+    }
+
+    [Fact]
+    public void An_8000_kg_rock_the_calculations_disagree_on_is_settled_by_Sabir()
+    {
+        // 94 % by the main model, but the cross-check says the heads fall short: unsure, and Sabir makes both agree.
+        var advice = Advise(8_000);
+
+        Assert.Equal(GadgetNeed.Settles, advice.Need);
         Assert.Equal("Sabir", advice.Gadget!.Name);
     }
 
@@ -96,6 +110,57 @@ public class GadgetAdvisorTests
         Assert.Equal(GadgetNeed.Optional, advice.Need);
         Assert.Equal(GadgetGoal.Yield, advice.Goal);
         Assert.Equal("OptiMax", advice.Gadget!.Name);
+    }
+
+    // A rock the two break calculations disagree on, found by scanning masses at 50 % resistance with the test head.
+    private static IEnumerable<double> UnsureMasses() =>
+        Enumerable.Range(1, 600).Select(i => i * 50.0)
+            .Where(m => BreakPlanner.Plan(m, 50, [Head], null, BreakMode.Solo, true)?.Result.Verdict == BreakVerdict.Unsure);
+
+    [Fact]
+    public void An_unsure_rock_gets_the_gadget_that_makes_both_calculations_agree_it_breaks()
+    {
+        var masses = UnsureMasses().ToList();
+        Assert.NotEmpty(masses); // the scan must find rocks the calculations disagree on, or this test proves nothing
+
+        foreach (var mass in masses)
+        {
+            var settles = Gadgets.Where(g => g.ResistancePct < 0)
+                .Where(g => BreakPlanner.Plan(mass, 50, [Head], g, BreakMode.Solo, true)?.Result.Verdict == BreakVerdict.Yes)
+                .Select(g => g.Name).ToList();
+            if (settles.Count == 0) continue;
+
+            var advice = Advise(mass);
+            Assert.Equal(GadgetNeed.Settles, advice.Need);
+            Assert.Contains(advice.Gadget!.Name, settles);
+            Assert.Equal(GadgetGoal.Breakable, advice.Goal);
+        }
+    }
+
+    [Fact]
+    public void A_gadget_that_settles_an_unsure_rock_is_named_on_the_pill_and_in_the_line()
+    {
+        var mass = UnsureMasses().First(m => Gadgets.Any(g => g.ResistancePct < 0
+            && BreakPlanner.Plan(m, 50, [Head], g, BreakMode.Solo, true)?.Result.Verdict == BreakVerdict.Yes));
+        var advice = Advise(mass);
+
+        Assert.Equal(advice.Gadget!.Name.ToUpperInvariant() + " ADVISED", GadgetWording.Pill(advice));
+        Assert.Equal($"{advice.Gadget.Name} advised: the two break calculations disagree on this rock, and with it they agree it breaks.",
+            GadgetWording.Line(advice, 50));
+    }
+
+    [Fact]
+    public void An_easy_rock_still_gets_a_gadget_when_none_keeps_more_ore()
+    {
+        // No gadget here raises cluster, so the general pick is the one with the most good effects: Waveshift raises the window
+        // and lowers instability (two good), Okunis raises the window and the rate (two good, but later in the list).
+        Gadget[] noCluster = [new("Waveshift", 0, -35, 100, -30, 0), new("Okunis", 0, 0, 50, 100, 0)];
+        var advice = GadgetAdvisor.Advise(2_000, 50, 2, [Head], noCluster, BreakMode.Solo, true)!;
+
+        Assert.Equal(GadgetNeed.Optional, advice.Need);
+        Assert.Equal(GadgetGoal.General, advice.Goal);
+        Assert.Equal("Waveshift", advice.Gadget!.Name);
+        Assert.Equal("Optional: Waveshift helps with mining in general.", GadgetWording.Line(advice, 50));
     }
 
     [Fact]

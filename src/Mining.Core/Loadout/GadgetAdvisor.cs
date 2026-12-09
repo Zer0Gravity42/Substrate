@@ -14,10 +14,14 @@ public enum GadgetNeed
 
     /// <summary>The rock breaks as it is; the gadget makes it calmer or keeps more ore.</summary>
     Optional,
+
+    /// <summary>The two break calculations disagree on the rock; with the gadget they agree it breaks.</summary>
+    Settles,
 }
 
 /// <summary>What an optional gadget is for.</summary>
-public enum GadgetGoal { Breakable, Safer, Easier, Yield }
+/// <summary><see cref="General"/>: nothing in particular is needed, so the gadget with the most good effects is the pick.</summary>
+public enum GadgetGoal { Breakable, Safer, Easier, Yield, General }
 
 /// <summary>
 /// The one gadget advised for a rock (one goes on a deposit). <paramref name="HoldWithout"/> and <paramref name="HoldWith"/> are
@@ -65,6 +69,21 @@ public static class GadgetAdvisor
         if (gadgets.Count == 0 || Plan(massKg, resistancePct, heads, null, mode, countActive) is not { } plain || ShareOf(plain) is not { } asIs)
             return null;
 
+        if (plain.Result.Verdict == BreakVerdict.Unsure)
+        {
+            // The two calculations disagree: the gadget that makes both agree it breaks settles it (the lowest share wins).
+            Gadget? settle = null;
+            var settleShare = double.MaxValue;
+            foreach (var g in gadgets.Where(g => g.ResistancePct < 0))
+            {
+                if (Plan(massKg, resistancePct, heads, g, mode, countActive) is { } with && with.Result.Verdict == BreakVerdict.Yes
+                    && ShareOf(with) is { } share && share < settleShare)
+                    (settle, settleShare) = (g, share);
+            }
+            if (settle is not null)
+                return new GadgetAdvice(settle, GadgetNeed.Settles, GadgetGoal.Breakable, Hold(asIs), Hold(settleShare));
+        }
+
         if (asIs > Comfortable)
         {
             Gadget? best = null;
@@ -91,6 +110,10 @@ public static class GadgetAdvisor
             return new GadgetAdvice(wider, GadgetNeed.Optional, GadgetGoal.Easier, Hold(asIs), null);
         if (First(gadgets, g => g.ClusterPct > 0, g => g.ClusterPct) is { } yield)
             return new GadgetAdvice(yield, GadgetNeed.Optional, GadgetGoal.Yield, Hold(asIs), null);
+        // Nothing in particular is needed: still name the gadget with the most good effects, so there is always one to try.
+        if (First(gadgets, g => GadgetEffects.Ups(g).Concat(GadgetEffects.Downs(g)).Any(e => e.Good),
+                g => GadgetEffects.Ups(g).Concat(GadgetEffects.Downs(g)).Count(e => e.Good)) is { } general)
+            return new GadgetAdvice(general, GadgetNeed.Optional, GadgetGoal.General, Hold(asIs), null);
         return new GadgetAdvice(null, GadgetNeed.None, null, Hold(asIs), null);
     }
 
@@ -127,7 +150,7 @@ public static class GadgetWording
     public static string? Pill(GadgetAdvice? advice) => advice switch
     {
         { Need: GadgetNeed.Required, Gadget: { } g } => $"NEEDS {g.Name.ToUpperInvariant()}",
-        { Need: GadgetNeed.Recommended, Gadget: { } g } => $"{g.Name.ToUpperInvariant()} ADVISED",
+        { Need: GadgetNeed.Recommended or GadgetNeed.Settles, Gadget: { } g } => $"{g.Name.ToUpperInvariant()} ADVISED",
         _ => null,
     };
 
@@ -144,6 +167,8 @@ public static class GadgetWording
                 $"Needs {g!.Name}: {Resistance()}. Without it the charge can't be held; with it about {N0(advice.HoldWith)} % laser power holds it.",
             GadgetNeed.Recommended =>
                 $"{g!.Name} advised: {Resistance()}, laser power {N0(advice.HoldWithout)} → {N0(advice.HoldWith)} %. Not required, it leaves room to raise the charge.",
+            GadgetNeed.Settles => $"{g!.Name} advised: the two break calculations disagree on this rock, and with it they agree it breaks.",
+            GadgetNeed.Optional when advice.Goal == GadgetGoal.General => $"Optional: {g!.Name} helps with mining in general.",
             GadgetNeed.Optional when advice.Goal == GadgetGoal.Safer && instability is { } i =>
                 $"Optional: {g!.Name} for a calmer rock, instability {N(i)} → {N(i * (1 + g.InstabilityPct / 100))}.",
             GadgetNeed.Optional when advice.Goal == GadgetGoal.Safer => $"Optional: {g!.Name} for a calmer rock.",

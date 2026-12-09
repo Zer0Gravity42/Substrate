@@ -296,7 +296,7 @@ public sealed partial class MainViewModel
                 lines.Add($"It would take {n.ToString(Inv)} heads like your best one.");
             lines.Add(b.LinearCanBreak == (b.Through >= b.Drain)
                 ? "A second model agrees."
-                : "A second model disagrees, so treat this one as a toss-up.");
+                : BreakWording.UnsureExplanation);
             if (_plan?.WithoutActive is { } without)
                 lines.Add(without.CanBreak && without.HoldPercent is { } wh
                     ? $"Without active modules: hold near {Math.Min(100, wh).ToString("0", Inv)} %."

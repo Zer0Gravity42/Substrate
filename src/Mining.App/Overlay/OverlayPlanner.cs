@@ -192,7 +192,7 @@ public static class OverlayPlanner
         if (advice is { Need: GadgetNeed.Required, HoldWith: { } with } && GadgetWording.Pill(advice) is { } needs)
             return new BreakPillItem(anchor, needs, "Unsure", $"STABLE AT {Math.Min(100, Math.Ceiling(with)).ToString("0", Inv)} % WITH IT (EST.)");
         var hold = HoldText(plan);
-        if (advice is { Need: GadgetNeed.Recommended } && GadgetWording.Pill(advice) is { } advised)
+        if (advice is { Need: GadgetNeed.Recommended or GadgetNeed.Settles } && GadgetWording.Pill(advice) is { } advised)
             hold = hold is null ? advised : $"{advised} · {hold}";
         return new BreakPillItem(anchor, BreakWording.Pill(plan, labels), BreakLevel(plan), hold);
     }

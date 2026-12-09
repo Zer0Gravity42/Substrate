@@ -28,6 +28,18 @@ public class GadgetPillTests
     }
 
     [Fact]
+    public void An_unsure_rock_keeps_UNSURE_and_names_the_gadget_that_settles_it()
+    {
+        var mass = Enumerable.Range(1, 600).Select(i => i * 50.0).First(m =>
+            BreakPlanner.Plan(m, 50, [Head], null, BreakMode.Solo, true)?.Result.Verdict == BreakVerdict.Unsure
+            && GadgetAdvisor.Advise(m, 50, 2, [Head], Gadgets, BreakMode.Solo, true)?.Need == GadgetNeed.Settles);
+        var pill = Pill(mass);
+        Assert.Equal("UNSURE", pill.Text);
+        Assert.Equal("Unsure", pill.Level);
+        Assert.Contains("ADVISED", pill.Hold);
+    }
+
+    [Fact]
     public void A_rock_held_near_full_power_keeps_its_verdict_and_names_the_advised_gadget()
     {
         var pill = Pill(8_000);
