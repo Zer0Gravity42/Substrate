@@ -1,12 +1,13 @@
-// Mining stats: the app's optional daily summary (off unless the player agreed in the app). Public route, no invite code.
-// The summary's shape is checked strictly against schema 1 (src/Mining.Core/Stats/StatsSummary.cs in the app); anything
-// else is refused. The raw install ID is never stored: the stored copy and the per-install record use its SHA-256.
+// Mining stats: the app's daily anonymous summary (on after a first-run notice unless the player turns it off). Public route,
+// no invite code. The summary's shape is checked strictly against schema 1 or 2 (src/Mining.Core/Stats/StatsSummary.cs in
+// the app); anything else is refused. The raw install ID is never stored: the stored copy and the per-install record use its SHA-256.
 // IP addresses are not read or stored.
 //
 // POST /v1/stats                     X-Stats-Schema: 1, JSON body, at most 256 KB
 // GET  /v1/owner/stats/list          owner key: stored summaries (stats/YYYY-MM-DD/<hash16>-<epoch>.json)
 // GET  /v1/owner/stats/object?key=   owner key: one summary
 // GET  /v1/owner/stats/users         owner key: installs ever seen, active ones, new ones, 12 weeks, versions
+// GET  /v1/owner/stats/totals        owner key: refined SCU per material, rows per station, places, ship minutes (last 13 weeks)
 
 export const MAX_STATS_BYTES = 256 * 1024;
 const DEFAULT_PER_DAY = 4;
@@ -16,6 +17,9 @@ const MAX_WEEKS_KEPT = 13;
 const SAFE = /^[A-Za-z0-9 ._()+-]{1,64}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const DIGITS = /^\d{4,12}$/;
+const PLACE = /^[A-Za-z0-9 _.-]{1,64}$/; // a place id from Game.log: no brackets, so no player name or path can fit
+const SHIP_ID = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+const MAX_TOTALS_OBJECTS = 3000;
 
 // ---------------------------------------------------------------- schema 1
 
@@ -36,6 +40,9 @@ const counts = (max, maxValue = 1e12) => (v) =>
   v !== null && typeof v === "object" && !Array.isArray(v) &&
   Object.keys(v).length <= max && Object.entries(v).every(([k, n]) => SAFE.test(k) && Number.isInteger(n) && n >= 0 && n <= maxValue);
 const BIG = 1e12;
+const place = (v) => typeof v === "string" && PLACE.test(v);
+const shipId = (v) => typeof v === "string" && SHIP_ID.test(v);
+const nonNegative = (max) => (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
 
 const rock = obj({
   day, build: (v) => v === null || DIGITS.test(v), system: oneOf(null, "Stanton", "Pyro", "Nyx"), ship: str, hud: str,
@@ -72,10 +79,58 @@ const schema = obj({
   crashes: arr(obj({ type: text, stack: (v) => v === null || (typeof v === "string" && /^[0-9a-f]{16}$/.test(v)), n: int(1, 1e7) }), 20),
 });
 
-/** True when <value> is a schema-1 summary and nothing else. */
+// ---------------------------------------------------------------- schema 2
+
+const appShape2 = {
+  version: str, windows: str, screen: (v) => v === null || (typeof v === "string" && /^\d{2,5}x\d{2,5}$/.test(v)),
+  uiScale: num(0.25, 8), monitors: intOrNull(-1, 32), gameBuild: (v) => v === null || DIGITS.test(v), capture: oneOf(null, "wgc", "gdi"),
+};
+
+const refineryRow = obj({
+  day, station: str, method: str, material: text, quality: intOrNull(0, 1000),
+  scuIn: num(0, 1e6), scuOut: num(0, 1e6), costAuec: num(0, BIG), valueAuec: num(0, BIG),
+  minutes: int(0, 100000), source: oneOf("terminal", "typed"),
+});
+
+const schema2 = obj({
+  schema: oneOf(2),
+  installId: (v) => typeof v === "string" && /^[0-9a-f]{32}$/.test(v),
+  day,
+  app: obj(appShape2),
+  usage: obj({
+    sessions: int(0, 1e6), minutes: int(0, 1e8), openedDays: arr(day, 14), pages: counts(30),
+    options: obj({ palette: str, priceSource: str, breakMode: str }),
+  }),
+  rocks: arr(rock, 400),
+  rocksLeftOut: int(0, 1e7),
+  pings: arr(obj({
+    day, signature: int(0, 1e7), state: oneOf("match", "complex", "no_match", "unclear", "salvage", "ground"),
+    ore: str, count: intOrNull(0, 1000), n: int(1, 1e7),
+  }), 600),
+  reader: arr(obj({
+    hud: str, fov: int(0, 360), height: int(0, 20000), mode: str,
+    attempted: int(0, BIG), succeeded: int(0, BIG), unclear: int(0, BIG), reasons: counts(20),
+  }), 100),
+  loadouts: arr(obj({ day, ship: str, heads: arr(text, 12), modules: arr(text, 12), gadget: str, n: int(1, 1e7) }), 100),
+  refinery: obj({ added: int(0, 1e6), completed: int(0, 1e6) }),
+  updater: obj({ noticeShown: int(0, 1e6), accepted: int(0, 1e6), failed: int(0, 1e6) }),
+  crashes: arr(obj({ type: text, stack: (v) => v === null || (typeof v === "string" && /^[0-9a-f]{16}$/.test(v)), n: int(1, 1e7) }), 20),
+  refineryRows: arr(refineryRow, 200),
+  refineryRowsLeftOut: int(0, 1e7),
+  resources: arr(obj({ day, material: text, scu: nonNegative(1e9) }), 400),
+  routes: arr(obj({ day, places: arr(place, 60) }), 14),
+  routePlacesLeftOut: int(0, 1e7),
+  career: obj({ ranksReached: int(0, 1000), achievements: arr(text, 100) }),
+  usageDays: arr(obj({ day, minutes: int(0, 1e6), sessions: int(0, 1e6), gameMinutes: int(0, 1e6) }), 14),
+  shipMinutes: arr(obj({ day, ship: shipId, minutes: int(0, 1e6) }), 100),
+  economy: obj({ priceLookups: int(0, 1e7), priceFailures: int(0, 1e7) }),
+  features: obj({ hotkeys: counts(30), settingsChanged: counts(60) }),
+});
+
+/** True when <value> is a schema-1 or schema-2 summary and nothing else. */
 export function validSummary(value) {
   try {
-    return schema(value);
+    return value?.schema === 2 ? schema2(value) : schema(value);
   } catch {
     return false;
   }
@@ -108,14 +163,15 @@ export async function statsRoute(request, env, now, { sha256Hex, json }) {
 
   const body = new Uint8Array(await request.arrayBuffer());
   if (body.length > MAX_STATS_BYTES) return json(413, { error: "summary too large" });
-  if (request.headers.get("x-stats-schema") !== "1") return json(400, { error: "unknown schema" });
+  const declaredSchema = request.headers.get("x-stats-schema");
+  if (declaredSchema !== "1" && declaredSchema !== "2") return json(400, { error: "unknown schema" });
   let value;
   try {
     value = JSON.parse(new TextDecoder().decode(body));
   } catch {
     return json(400, { error: "not JSON" });
   }
-  if (!validSummary(value)) return json(400, { error: "bad summary" });
+  if (!validSummary(value) || String(value.schema) !== declaredSchema) return json(400, { error: "bad summary" });
 
   const today = dayOf(now);
   const hash = await sha256Hex(value.installId);
@@ -184,6 +240,8 @@ export async function ownerStatsRoute(request, env, url, parts, now, { json }) {
 
   if (parts[3] === "users") return json(200, await userCounts(env, now));
 
+  if (parts[3] === "totals") return json(200, await statTotals(env, now));
+
   return json(404, { error: "not found" });
 }
 
@@ -219,4 +277,50 @@ export async function userCounts(env, now) {
     weekly: series.map((w) => ({ week: w, active: records.filter((r) => (r.weeks || []).includes(w)).length })),
     versions,
   };
+}
+
+/**
+ * Sums the stored summaries of the last 13 weeks: refined SCU per material (from the per-day resource totals, which survive
+ * the row cap) and how many rows made it, rows per station, places flown to, ship minutes, and refined SCU per ISO week.
+ * Schema 1 summaries add nothing. Reads at most <MAX_TOTALS_OBJECTS> objects (<truncated> says when there were more).
+ */
+export async function statTotals(env, now) {
+  const since = dayOf(new Date(now.getTime() - 13 * 7 * 86400000));
+  const refined = {}, byStation = {}, routes = {}, ships = {}, weeks = {};
+  let summaries = 0, read = 0, truncated = false, cursor;
+  scan: do {
+    const page = await env.STATS.list({ prefix: "stats/", cursor, limit: 500 });
+    for (const o of page.objects) {
+      const objectDay = o.key.split("/")[1];
+      if (!objectDay || objectDay < since) continue;
+      if (++read > MAX_TOTALS_OBJECTS) { truncated = true; break scan; }
+      const obj = await env.STATS.get(o.key);
+      if (!obj) continue;
+      let v;
+      try {
+        v = JSON.parse(typeof obj.body === "string" ? obj.body : await new Response(obj.body).text());
+      } catch {
+        continue;
+      }
+      summaries++;
+      for (const r of v.refineryRows || []) {
+        const m = (refined[r.material] ||= { scu: 0, rows: 0 });
+        m.rows++;
+        const station = r.station || "unknown";
+        byStation[station] = (byStation[station] || 0) + 1;
+        const w = (weeks[isoWeek(dateOf(r.day))] ||= { scu: 0, rows: 0 });
+        w.rows++;
+      }
+      for (const r of v.resources || []) {
+        (refined[r.material] ||= { scu: 0, rows: 0 }).scu += r.scu;
+        (weeks[isoWeek(dateOf(r.day))] ||= { scu: 0, rows: 0 }).scu += r.scu;
+      }
+      for (const d of v.routes || []) for (const p of d.places) routes[p] = (routes[p] || 0) + 1;
+      for (const s of v.shipMinutes || []) ships[s.ship] = (ships[s.ship] || 0) + s.minutes;
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  for (const m of Object.values(refined)) m.scu = Math.round(m.scu * 100) / 100;
+  for (const w of Object.values(weeks)) w.scu = Math.round(w.scu * 100) / 100;
+  return { since, summaries, truncated, refined, byStation, routes, ships, weeks };
 }

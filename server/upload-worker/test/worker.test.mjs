@@ -385,3 +385,108 @@ test("the owner can list and read stats with the owner key only", async () => {
   // The frame listing does not show stats.
   assert.deepEqual((await (await handle(owner("v1/owner/list"), f.env, DAY)).json()).objects, []);
 });
+
+// ---------------------------------------------------------------- schema 2 (refinery rows, routes, usage days)
+
+/** A schema 2 summary: schema 1's parts plus what StatsSummary.cs adds. */
+function summary2(over = {}) {
+  const base = summary();
+  return {
+    ...base,
+    schema: 2,
+    app: { ...base.app, capture: "wgc" },
+    refineryRows: [
+      { day: "2026-12-07", station: "Levski", method: "Dinyx Solventation", material: "Quantainium", quality: 700, scuIn: 5, scuOut: 4, costAuec: 1200, valueAuec: 480000, minutes: 90, source: "terminal" },
+      { day: "2026-12-07", station: null, method: null, material: "Silicon", quality: null, scuIn: 12.5, scuOut: null, costAuec: null, valueAuec: null, minutes: 30, source: "typed" },
+    ],
+    refineryRowsLeftOut: 0,
+    resources: [{ day: "2026-12-07", material: "Quantainium", scu: 4 }, { day: "2026-12-07", material: "Silicon", scu: 1.5 }],
+    routes: [{ day: "2026-12-07", places: ["pyro6", "Hurston Dynamics", "RegionA_1base_ab_pyro_final_set_encounter-003"] }],
+    routePlacesLeftOut: 0,
+    career: { ranksReached: 0, achievements: [] },
+    usageDays: [{ day: "2026-12-07", minutes: 75, sessions: 2, gameMinutes: 60 }],
+    shipMinutes: [{ day: "2026-12-07", ship: "ARGO_MOLE", minutes: 55 }],
+    economy: { priceLookups: 3, priceFailures: 1 },
+    features: { hotkeys: { Mute: 2 }, settingsChanged: { Theme: 1 } },
+    ...over,
+  };
+}
+
+test("a schema 2 summary is accepted and stored", async () => {
+  const f = fakeEnv();
+  const res = await handle(postStats(summary2(), { schema: "2" }), f.env, DAY);
+  assert.equal(res.status, 201);
+  const stored = JSON.parse([...f.stats.values()][0].body);
+  assert.equal(stored.refineryRows[0].material, "Quantainium");
+  assert.equal(stored.routes[0].places[2], "RegionA_1base_ab_pyro_final_set_encounter-003");
+  assert.equal(stored.installId, undefined);
+});
+
+test("a schema 1 summary is still accepted", async () => {
+  const f = fakeEnv();
+  assert.equal((await handle(postStats(summary(), { schema: "1" }), f.env, DAY)).status, 201);
+});
+
+test("a schema 2 summary with the wrong header, an unknown key or a missing part is refused", async () => {
+  const f = fakeEnv();
+  assert.equal((await handle(postStats(summary2(), { schema: "1" }), f.env, DAY)).status, 400);
+  assert.equal((await handle(postStats(summary2({ extra: 1 }), { schema: "2" }), f.env, DAY)).status, 400);
+  const { routes, ...without } = summary2();
+  assert.equal((await handle(postStats(without, { schema: "2" }), f.env, DAY)).status, 400);
+  assert.equal((await handle(postStats(summary2({ app: { ...summary().app } }), { schema: "2" }), f.env, DAY)).status, 400);
+  assert.equal(f.stats.size, 0);
+});
+
+test("schema 2 refuses anything that could carry a name, a path, a time or too much", async () => {
+  const f = fakeEnv();
+  const row = summary2().refineryRows[0];
+  const bad = [
+    summary2({ routes: [{ day: "2026-12-07", places: ["Player[Bob]"] }] }),
+    summary2({ routes: [{ day: "2026-12-07", places: ["bob@example.com"] }] }),
+    summary2({ routes: [{ day: "2026-12-07", places: ["C:\Users\Bob"] }] }),
+    summary2({ routes: [{ day: "2026-12-07", places: Array.from({ length: 61 }, (_, i) => "p" + i) }] }),
+    summary2({ routes: Array.from({ length: 15 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, "0")}`, places: ["x"] })) }),
+    summary2({ routes: [{ day: "2026-12-07T09:35:31Z", places: ["x"] }] }),
+    summary2({ refineryRows: [{ ...row, day: "2026-12-07T09:35:31Z" }] }),
+    summary2({ refineryRows: [{ ...row, source: "guess" }] }),
+    summary2({ refineryRows: [{ ...row, station: "Player[Bob]" }] }),
+    summary2({ refineryRows: [{ ...row, scuOut: -1 }] }),
+    summary2({ refineryRows: [{ ...row, owner: "Bob" }] }),
+    summary2({ refineryRows: Array.from({ length: 201 }, () => row) }),
+    summary2({ shipMinutes: [{ day: "2026-12-07", ship: "Player[Bob]", minutes: 5 }] }),
+    summary2({ features: { hotkeys: { "Bob@x.com": 1 }, settingsChanged: {} } }),
+    summary2({ app: { ...summary2().app, capture: "vnc" } }),
+    summary2({ career: { ranksReached: 0, achievements: ["Bob's"] } }),
+  ];
+  for (const b of bad) assert.equal((await handle(postStats(b, { schema: "2" }), f.env, DAY)).status, 400, JSON.stringify(b).slice(0, 90));
+  assert.equal(f.stats.size, 0);
+});
+
+test("the owner's totals sum refined SCU per material, rows per station, places and ship minutes", async () => {
+  const f = fakeEnv();
+  const id = (c) => c.repeat(32);
+  await handle(postStats(summary2({ installId: id("a") }), { schema: "2" }), f.env, DAY);
+  await handle(postStats(summary2({ installId: id("b"), day: "2026-12-07" }), { schema: "2" }), f.env, DAY);
+  await handle(postStats(summary({ installId: id("c") }), { schema: "1" }), f.env, DAY); // schema 1 adds nothing
+
+  const res = await handle(owner("v1/owner/stats/totals"), f.env, DAY);
+  assert.equal(res.status, 200);
+  const t = await res.json();
+  assert.equal(t.summaries, 3);
+  assert.deepEqual(t.refined.Quantainium, { scu: 8, rows: 2 });
+  assert.deepEqual(t.refined.Silicon, { scu: 3, rows: 2 });
+  assert.equal(t.byStation.Levski, 2);
+  assert.equal(t.byStation.unknown, 2);
+  assert.equal(t.routes.pyro6, 2);
+  assert.equal(t.ships.ARGO_MOLE, 110);
+  assert.deepEqual(t.weeks["2026-W50"], { scu: 11, rows: 4 });
+});
+
+test("the owner's totals ignore summaries older than thirteen weeks and need the owner key", async () => {
+  const f = fakeEnv();
+  await handle(postStats(summary2({ day: "2026-01-05" }), { schema: "2" }), f.env, new Date("2026-01-05T10:00:00Z"));
+  await handle(postStats(summary2({ installId: "b".repeat(32) }), { schema: "2" }), f.env, DAY);
+  const t = await (await handle(owner("v1/owner/stats/totals"), f.env, DAY)).json();
+  assert.equal(t.summaries, 1);
+  for (const key of [CODE, "nope", null]) assert.equal((await handle(owner("v1/owner/stats/totals", { key }), f.env, DAY)).status, 401);
+});
