@@ -23,16 +23,19 @@ public static class GadgetEffects
 
     public static IReadOnlyList<GadgetEffect> Downs(Gadget gadget) => All(gadget).Where(e => !e.Up).ToList();
 
-    // Each stat, its name, and whether raising it is the good way (resistance and instability: lower is good).
+    // Each stat, its name, and whether raising it is the good way (resistance and instability: lower is good). The name
+    // carries the way the stat moves: "Resistance (less)". The cluster figure is how much ore a break leaves, so when it
+    // goes up the inert material goes down: that line says "Inert materials (less)" under the good arrow.
     private static IEnumerable<GadgetEffect> All(Gadget g) =>
-        new (double Change, string Label, bool RaisingIsGood)[]
+        new (double Change, string Label, bool RaisingIsGood, bool Inverse)[]
         {
-            (g.ResistancePct, "Resistance", false),
-            (g.InstabilityPct, "Instability", false),
-            (g.WindowPct, "Charge window", true),
-            (g.RatePct, "Charge rate", true),
-            (g.ClusterPct, "Inert materials", true),
+            (g.ResistancePct, "Resistance", false, false),
+            (g.InstabilityPct, "Instability", false, false),
+            (g.WindowPct, "Charge window", true, false),
+            (g.RatePct, "Charge rate", true, false),
+            (g.ClusterPct, "Inert materials", true, true),
         }
         .Where(x => x.Change != 0)
-        .Select(x => new GadgetEffect(x.Change > 0, Math.Abs(x.Change) >= LargeAt, x.Label, (x.Change > 0) == x.RaisingIsGood));
+        .Select(x => new GadgetEffect(x.Change > 0, Math.Abs(x.Change) >= LargeAt,
+            $"{x.Label} ({((x.Change > 0) != x.Inverse ? "more" : "less")})", (x.Change > 0) == x.RaisingIsGood));
 }
