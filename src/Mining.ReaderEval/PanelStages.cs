@@ -81,12 +81,12 @@ internal static partial class PanelStages
         {
             var name = Path.GetFileName(file);
             var stem = Path.GetFileNameWithoutExtension(file);
-            var frame = PanelLabelBoot.Load(file);
+            var (frame, factor) = PanelLabelBoot.LoadScaled(file);
             var expect = FindExpect(file, stem, expectFolder, map) is { } ef ? Expected.Parse(File.ReadAllText(ef)) : null;
 
             var clock = System.Diagnostics.Stopwatch.StartNew();
             reader.Forget(); // each frame is its own look, not the next of the last
-            var reading = reader.Read(frame);
+            var reading = reader.Read(frame, factor);
             clock.Stop();
             times.Add(clock.Elapsed.TotalMilliseconds);
             var t = reader.LastStages;
@@ -94,7 +94,7 @@ internal static partial class PanelStages
             {
                 StageClock.On = stages;
                 var again = System.Diagnostics.Stopwatch.StartNew();
-                var second = reader.Read(frame);
+                var second = reader.Read(frame, factor);
                 again.Stop();
                 StageClock.On = false;
                 warmTimes.Add(again.Elapsed.TotalMilliseconds);
@@ -104,7 +104,7 @@ internal static partial class PanelStages
                     Console.WriteLine($"  WARM LOOK DIFFERS: {Describe(second)}");
                 }
                 reader.Forget();
-                reader.Read(frame); // the stage trace below is the first look's again
+                reader.Read(frame, factor); // the stage trace below is the first look's again
                 t = reader.LastStages;
             }
             if (t.Column is { } col)

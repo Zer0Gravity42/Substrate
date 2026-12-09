@@ -55,13 +55,16 @@ public sealed class ShapeRowReader
     public const float LeastLead = 0.005f;
 
     private readonly NumeralShapes _numerals;
+    private readonly NumeralShapes _likeness;
     private readonly PanelFont _font;
     private readonly double _scale;
     private readonly GreyPlane?[] _sized = new GreyPlane?[11];
 
-    public ShapeRowReader(NumeralShapes numerals, PanelFont font, double scale)
+    /// <param name="softness">How much softer than the numerals' own capture this frame is (<see cref="NumeralShapes.SoftnessFor"/>).</param>
+    public ShapeRowReader(NumeralShapes numerals, PanelFont font, double scale, double softness = 0)
     {
         _numerals = numerals;
+        _likeness = numerals.Blurred(softness);
         _font = font;
         _scale = scale;
         for (var k = 0; k < 11; k++)
@@ -247,7 +250,7 @@ public sealed class ShapeRowReader
             {
                 var likeness = new float[10];
                 var cell = grey.Resample(bx + fine.X, by + fine.Y, s, NumeralShapes.CellW, NumeralShapes.CellH);
-                var d = _numerals.Nearest(cell, likeness, out digitLead);
+                var d = _likeness.Nearest(cell, likeness, out digitLead);
                 if (d >= 0) opt.Glyph = (char)('0' + d);
                 row.Likeness.Add(likeness);
                 row.Lead = Math.Min(row.Lead, digitLead);

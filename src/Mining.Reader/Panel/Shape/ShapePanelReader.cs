@@ -55,8 +55,10 @@ public sealed class PanelStageTrace
 /// </list>
 /// Frames come normalised to the 2160 px reference (wrap it in <see cref="Frames.ScaleAwarePanelReader"/>).
 /// </summary>
-public sealed class ShapePanelReader : IPanelReader
+public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
 {
+    private double _sourceFactor = 1;
+
     private readonly TemplatePanelReader _text;
     private readonly LabelColumnFinder _finder;
     private readonly PanelLayouts _layouts;
@@ -124,9 +126,13 @@ public sealed class ShapePanelReader : IPanelReader
         _list = null;
     }
 
-    public PanelReading? Read(Frame f)
+    public PanelReading? Read(Frame f) => Read(f, 1);
+
+    /// <param name="sourceFactor">How much the frame was enlarged to reach the reference height (1 for a 4K frame).</param>
+    public PanelReading? Read(Frame f, double sourceFactor)
     {
         ArgumentNullException.ThrowIfNull(f);
+        _sourceFactor = sourceFactor;
         var reading = ReadLook(f);
         _last = reading is null ? null : LastStages.Columns.FirstOrDefault();
         if (_last is not null)
@@ -284,7 +290,7 @@ public sealed class ShapePanelReader : IPanelReader
         var inks = new Dictionary<PanelInk, GreyPlane>();
         GreyPlane Ink(PanelInk which) =>
             inks.TryGetValue(which, out var p) ? p : inks[which] = GreyPlane.FromFrame(f, which, cx, cy, cw, ch);
-        var rowReader = numerals is null ? null : new ShapeRowReader(numerals, font, s);
+        var rowReader = numerals is null ? null : new ShapeRowReader(numerals, font, s, NumeralShapes.SoftnessFor(_sourceFactor));
         string[] names = ["mass", "resistance", "instability", "volume"];
         var rowsRead = new ShapeRow?[4];
 
@@ -530,6 +536,12 @@ public sealed class ShapePanelReader : IPanelReader
             rows.Add(new CompositionRow(share.Value(FigureFormat.PercentTwoPlaces)!.Value, name!, (int)quality.Value(FigureFormat.Whole)!.Value, lineBox));
         }
         if (rows.Count == 0) return Unclear("no composition rows");
+        // The shares add to 100: a 6 or 8 read as a 0 at a small size shows up as a sum that is off, and is put right when one fix is clear.
+        if (ShareRepair.Repair(parts.Select(p => p.Share.Text).ToList(), parts.Select(p => (IReadOnlyList<float[]>)p.Share.Likeness).ToList()) is { } sums)
+        {
+            trace.Fields.Add(new PanelFieldTrace("shares", rows[0].Bounds, $"{string.Join(" + ", rows.Select(r => r.Percent.ToString("0.00", CultureInfo.InvariantCulture)))} is not 100", string.Join(" + ", sums.Select(v => v.ToString("0.00", CultureInfo.InvariantCulture))), null));
+            for (var i = 0; i < rows.Count; i++) rows[i] = rows[i] with { Percent = sums[i] };
+        }
         if (listKey is not null) _list = new ListMemory(layout.Letter, s, ax, ay, massKg, totalScu, listKey, badge, badgeBounds, rows, listLeast);
         return new PanelReading(bounds, massKg, resistance, instability, badge, badgeBounds, totalScu, rows, min) { Anchored = true, Seat = layout.Letter, LabelScale = s, Pinned = trace.Pinned, Figures = Looks() };
     }

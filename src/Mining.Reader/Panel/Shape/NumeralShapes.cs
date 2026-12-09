@@ -35,6 +35,56 @@ public sealed class NumeralShapes
 
     public bool Complete => Shapes.All(s => s is not null);
 
+    /// <summary>
+    /// How much softer than the numerals' own capture a frame is, as a Gaussian width in units. The shapes are averaged from
+    /// 4K captures; a 1080p or 1440p frame is enlarged to the 2160 reference, so each numeral is a handful of source pixels
+    /// and its holes fill in (a 6 or an 8 reads as a 0). Matching against the shapes softened to the same degree stops
+    /// that: measured on the labelled frames shrunk to 1080p and 1440p (and on a laptop's own 1080p captures), 0.6 at a factor of 1.5 and 1.0 at 2.
+    /// </summary>
+    public static double SoftnessFor(double sourceFactor) =>
+        sourceFactor <= 1.25 ? 0
+        : sourceFactor <= 1.5 ? 0.6 * (sourceFactor - 1.25) / 0.25
+        : Math.Min(1.0, 0.6 + 0.8 * (sourceFactor - 1.5));
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, NumeralShapes> _soft = new();
+
+    /// <summary>These numerals as a softer capture would show them: each shape smoothed by a Gaussian of <paramref name="sigma"/> units (kept per width).</summary>
+    public NumeralShapes Blurred(double sigma)
+    {
+        if (sigma < 0.05) return this;
+        return _soft.GetOrAdd((int)Math.Round(sigma * 20), key => Smooth(key / 20.0));
+    }
+
+    private NumeralShapes Smooth(double sigma)
+    {
+        var radius = Math.Max(1, (int)Math.Ceiling(sigma * 3));
+        var kernel = new float[2 * radius + 1];
+        for (var i = -radius; i <= radius; i++) kernel[i + radius] = (float)Math.Exp(-i * i / (2 * sigma * sigma));
+        var sum = kernel.Sum();
+        for (var i = 0; i < kernel.Length; i++) kernel[i] /= sum;
+        GreyPlane? Soft(GreyPlane? s)
+        {
+            if (s is null) return null;
+            var tmp = new float[s.Data.Length];
+            var o = new float[s.Data.Length];
+            for (var y = 0; y < s.Height; y++)
+                for (var x = 0; x < s.Width; x++)
+                {
+                    float a = 0;
+                    for (var k = -radius; k <= radius; k++) a += kernel[k + radius] * s.Data[y * s.Width + Math.Clamp(x + k, 0, s.Width - 1)];
+                    tmp[y * s.Width + x] = a;
+                }
+            for (var y = 0; y < s.Height; y++)
+                for (var x = 0; x < s.Width; x++)
+                {
+                    float a = 0;
+                    for (var k = -radius; k <= radius; k++) a += kernel[k + radius] * tmp[Math.Clamp(y + k, 0, s.Height - 1) * s.Width + x];
+                    o[y * s.Width + x] = a;
+                }
+            return new GreyPlane(s.Width, s.Height, o);
+        }
+        return new NumeralShapes(Font, Shapes.Select(Soft).ToList(), Counts);
+    }
+
     public void Save(string path)
     {
         using var w = new BinaryWriter(File.Create(path), Encoding.UTF8);
