@@ -298,9 +298,9 @@
                     <Border Style="{StaticResource CardBorder}">
                         <StackPanel>
                             <TextBlock Text="SHARE MINING STATS" Style="{StaticResource Label}" />
-                            <TextBlock Text="Once a day, send the developer a short summary of the rocks you scanned, the pings read, your ship and loadout, and how well the reader did. It helps fix the reader and gives the developer real game data." TextWrapping="Wrap" />
+                            <TextBlock Text="Once a day, send the developer a short summary of what you scan and refine, the places you fly to, your ships and loadout, how you use the app, and how well the reader did. It goes under a random ID and helps fix the reader." TextWrapping="Wrap" />
                             <CheckBox Content="Share anonymous mining stats" IsChecked="{Binding ShareStats}" Margin="0,8,0,0" />
-                            <TextBlock Text="Off until you agree, and separate from sending frames. It never includes screenshots or your player name, and the only place it names is the star system." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="26,0,0,0" />
+                            <TextBlock Text="On by default and separate from sending frames. It never includes screenshots, your player name, chat, coordinates or exact times. Places are the quantum destinations and star systems Game.log names." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="26,0,0,0" />
                             <WrapPanel Margin="0,8,0,0">
                                 <Button Content="Show what would be sent" Command="{Binding ShowStatsPreviewCommand}" Margin="0,0,6,6" />
                                 <Button Content="Make a new random ID" Command="{Binding NewStatsIdCommand}" Margin="0,0,6,6" />

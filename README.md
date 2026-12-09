@@ -52,7 +52,8 @@ It fetches public prices and refinery data from [UEX](https://uexcorp.space); no
 It also checks GitHub for updates (see Updates below). It sends the developer cut-outs of the scan panels, pings and
 refinery terminals it reads, so the reader can learn from them. This is on by default. Untick "Send mining data to the
 developer" on the Scan page to stop it (see "Sending frames" in [docs/usage.md](docs/usage.md)). Anonymous mining
-stats are a separate switch. It stays off until you turn it on and agree to the text (see "Sharing stats" below).
+stats are a separate switch. They are on by default and send a short summary once a day under a random
+ID. Settings turns them off (see "Sharing stats" below).
 
 ## Status
 
@@ -97,35 +98,39 @@ The app checks GitHub Releases for newer versions and shows a notice when one ex
 **Download and restart** installs it after checking the SHA-256. Settings and data are kept.
 To make a release, see [docs/RELEASING.md](docs/RELEASING.md).
 
-## Sharing stats (optional, off by default)
+## Sharing stats (on by default, anonymous)
 
-The Training tab in Settings has a switch called Share anonymous mining stats. It stays off until you turn it on and
-agree to the text the app shows. It is separate from sending frames. When it is on, the app sends the developer a short
-summary of what it read, at most once a day.
+Substrate sends the developer a short summary at most once a day, under a random ID made on your PC. The first time you
+open a version that does this, a notice says so. OK keeps it on, Turn off stops it, and See what's sent shows the next
+summary exactly as it would go. The switch is Share anonymous mining stats in Settings, on the Training tab, and it is
+separate from sending frames.
 
 The summary holds:
 
 - for each rock you scanned: the day, the ores with their percentages and quality, the mass, resistance and instability,
-  the break verdict and your break mode
+  the break verdict, your break mode and the star system
+- for each finished refinery order: the station, method, material, quality, amounts, cost, estimated value and how long
+  it took
+- the places you fly to, in order, as Game.log names them
 - pings, counted by signature and result
-- your ship, heads, modules and gadget
+- your ship, heads, modules and gadget, and the minutes in each ship
 - how often the reader read or missed, with your HUD maker, FOV and screen height
-- the app and Windows versions, your screen size, display scaling, number of monitors and the game build
-- the star system, if Game.log names it
-- which days you opened the app (the last 14 at most), which pages you use, and your theme, price source and break mode
-- refinery orders added and completed, and counts of updates and errors
-- a random ID made on your PC, which links your summaries together
+- how long the app was open and how long the game ran each day
+- which pages, hotkeys and settings you use (names only, never values)
+- the app and Windows versions, your screen size, display scaling, number of monitors, how the game is captured and the
+  game build
+- counts of updates, price lookups and errors
+- a small ping each time the app starts
 
-It never holds your player name, chat, coordinates or exact location, file paths, your PC or Windows user name, your
-upload token, your email, or anything from a screenshot.
+It never holds your player name, chat, coordinates, exact times (only UTC dates), file paths, your PC or Windows user
+name, your invite code, your email, or anything from a screenshot.
 
-The Show what would be sent button next to the switch opens the next summary exactly as it would go, and Make a new
-random ID replaces the ID. Summaries go to a storage bucket the developer runs on Cloudflare. Cloudflare is a US company,
-so they may be processed outside your country. They are kept for up to one year. Cloudflare sees your IP address when a
-summary is sent; the developer's server code does not store it.
+The Make a new random ID button in Settings replaces the ID. Summaries go to a storage bucket the developer runs on Cloudflare.
+Cloudflare is a US company, so they may be processed outside your country. They are kept for up to one year. Cloudflare
+sees your IP address when a summary is sent; the developer's server code does not store it.
 
-Switching sharing off deletes anything not yet sent from your PC. To have your data deleted, send the developer the
-random ID shown in Settings.
+Switching sharing off deletes anything not yet sent from your PC. Turning it back on asks you to agree to this text. To
+have your data deleted, send the developer the random ID shown in Settings.
 
 Your own counts (rocks scanned, pings read, sessions and so on) are in Your stats on the General tab. They stay on your
 PC whether sharing is on or off.
