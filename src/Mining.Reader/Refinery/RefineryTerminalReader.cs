@@ -91,17 +91,104 @@ public sealed class RefineryTerminalReader : IRefineryScreenReader
         var w = frame.Width;
         if (h < 200 || w < 200 || frame.Bgra.Length < w * h * 4) return [];
         var step = Math.Max(1, h / 720);
-        var minWidth = (int)(MinBarWidth * h);
-        var maxWidth = (int)(MaxBarWidth * h);
-        var maxGap = Math.Max(2, (int)(0.012 * h)); // the lettering's gaps along the bar
-        var tolerance = Math.Max(2, (int)(0.01 * h));
+        var found = Candidates(frame, LightGrey, (int)(MinBarWidth * h), (int)(MaxBarWidth * h));
 
-        // Runs of light grey along sampled rows.
+        var bars = new List<RefineryBar>();
+        foreach (var c in found)
+        {
+            var barHeight = c.LastY - c.FirstY + step;
+            if (barHeight < MinBarHeight * h || barHeight > MaxBarHeight * h) continue;
+            var rect = new PixelRect(c.X0, c.FirstY, c.X1 - c.X0, barHeight);
+            if (!DarkAbove(frame, rect, step)) continue;
+            var kind = BandKind(frame, rect);
+            if (kind == RefineryPanelKind.None) continue;
+            bars.Add(new RefineryBar(rect, kind));
+        }
+        foreach (var pyro in FindPyroPanels(frame, step))
+            if (!bars.Any(b => Math.Abs(b.Bar.X - pyro.Bar.X) < pyro.Bar.Width / 2))
+                bars.Add(pyro);
+        return bars.OrderBy(b => b.Bar.X).ToList();
+    }
+
+    // Pyro's terminal (measured on Pyro Gateway at 4K, 2026-12-09): a panel's header is a hatched block in the state's colour
+    // (red for setup, amber while it runs, yellow-green once done) over "WORK ORDER n", and its sections stand under dim
+    // blue-grey bars about 0.318 of the height wide (setup has three, the others two). The station-profile column's bars are
+    // 0.24 wide. Where the player stands tilts and shifts the screen a degree or two, so the bars are found as runs that may
+    // drift, and the hatch is read as a mean colour over a generous patch, never from fixed pixels.
+    internal const double PyroMinBarWidth = 0.28, PyroMaxBarWidth = 0.36;
+    internal const double PyroHatchLeft = 0.0, PyroHatchWidth = 0.16, PyroHatchAbove = 0.07, PyroHatchDepth = 0.055;
+
+    private static IReadOnlyList<RefineryBar> FindPyroPanels(Frame frame, int step)
+    {
+        var h = frame.Height;
+        var tolerance = Math.Max(2, (int)(0.02 * h));
+        var bars = new List<PixelRect>();
+        foreach (var c in Candidates(frame, DimBlueGrey, (int)(PyroMinBarWidth * h), (int)(PyroMaxBarWidth * h), tolerance))
+        {
+            var barHeight = c.LastY - c.FirstY + step;
+            if (barHeight >= MinBarHeight * h && barHeight <= 0.04 * h)
+                bars.Add(new PixelRect(c.X0, c.FirstY, c.X1 - c.X0, barHeight));
+        }
+        var panels = new List<RefineryBar>();
+        // a panel is a stack of two or more such bars in one column; its top bar says where the header is
+        foreach (var stack in bars.GroupBy(b => b.X / (2 * tolerance)).Select(g => g.OrderBy(b => b.Y).ToList()))
+        {
+            var top = stack[0];
+            var column = bars.Where(b => Math.Abs(b.X - top.X) <= 2 * tolerance && Math.Abs(b.Width - top.Width) <= 2 * tolerance).OrderBy(b => b.Y).ToList();
+            if (column.Count < 2 || column[0] != top || panels.Any(p => Math.Abs(p.Bar.X - top.X) <= 2 * tolerance)) continue;
+            var kind = HatchKind(frame, top);
+            if (kind != RefineryPanelKind.None) panels.Add(new RefineryBar(top, kind));
+        }
+        return panels;
+    }
+
+    /// <summary>The state in the hatched block over a Pyro panel's top bar: the mean colour of its bright saturated pixels.</summary>
+    internal static RefineryPanelKind HatchKind(Frame f, PixelRect topBar)
+    {
+        var h = f.Height;
+        var patch = Clip(f, new PixelRect(topBar.X + (int)(PyroHatchLeft * h), topBar.Y - (int)(PyroHatchAbove * h), (int)(PyroHatchWidth * h), (int)(PyroHatchDepth * h)));
+        if (patch.Width <= 0 || patch.Height <= 0) return RefineryPanelKind.None;
+        long r = 0, g = 0, b = 0, n = 0, seen = 0;
+        for (var y = patch.Y; y < patch.Y + patch.Height; y += 2)
+            for (var x = patch.X; x < patch.X + patch.Width; x += 2)
+            {
+                seen++;
+                var i = (y * f.Width + x) * 4;
+                int pb = f.Bgra[i], pg = f.Bgra[i + 1], pr = f.Bgra[i + 2];
+                var max = Math.Max(pr, Math.Max(pg, pb));
+                var min = Math.Min(pr, Math.Min(pg, pb));
+                if (max < 110 || max - min < 0.4 * max) continue;
+                r += pr; g += pg; b += pb; n++;
+            }
+        // stripes cover roughly a fifth of the patch; a few stray pixels are not a hatched block
+        if (n < 0.05 * seen) return RefineryPanelKind.None;
+        return KindOfColour((double)r / n, (double)g / n, (double)b / n);
+    }
+
+    /// <summary>Dim blue-grey bar fill (Pyro): measured about (90, 90, 100).</summary>
+    internal static bool DimBlueGrey(Frame f, int x, int y)
+    {
+        var i = (y * f.Width + x) * 4;
+        int b = f.Bgra[i], g = f.Bgra[i + 1], r = f.Bgra[i + 2];
+        var max = Math.Max(r, Math.Max(g, b));
+        var min = Math.Min(r, Math.Min(g, b));
+        return max is >= 65 and <= 140 && max - min <= 36 && b >= r - 6;
+    }
+
+    /// <summary>Runs of <paramref name="isBar"/> pixels that stand in about the same columns on consecutive sampled rows, as candidates for a bar.</summary>
+    private static List<Candidate> Candidates(Frame frame, Func<Frame, int, int, bool> isBar, int minWidth, int maxWidth, int? driftTolerance = null)
+    {
+        var h = frame.Height;
+        var step = Math.Max(1, h / 720);
+        var maxGap = Math.Max(2, (int)(0.012 * h)); // the lettering's gaps along the bar
+        var tolerance = driftTolerance ?? Math.Max(2, (int)(0.01 * h));
+
+        // Runs along sampled rows.
         var open = new List<Candidate>();
         var found = new List<Candidate>();
         for (var y = 0; y < h; y += step)
         {
-            var runs = LightRuns(frame, y, step, maxGap, minWidth, maxWidth);
+            var runs = LightRuns(frame, y, step, maxGap, minWidth, maxWidth, isBar);
             var next = new List<Candidate>();
             foreach (var (x0, x1) in runs)
             {
@@ -117,19 +204,7 @@ public sealed class RefineryTerminalReader : IRefineryScreenReader
             open = next.Concat(open.Where(o => !next.Contains(o) && y - o.LastY <= step)).ToList();
         }
         found.AddRange(open);
-
-        var bars = new List<RefineryBar>();
-        foreach (var c in found)
-        {
-            var barHeight = c.LastY - c.FirstY + step;
-            if (barHeight < MinBarHeight * h || barHeight > MaxBarHeight * h) continue;
-            var rect = new PixelRect(c.X0, c.FirstY, c.X1 - c.X0, barHeight);
-            if (!DarkAbove(frame, rect, step)) continue;
-            var kind = BandKind(frame, rect);
-            if (kind == RefineryPanelKind.None) continue;
-            bars.Add(new RefineryBar(rect, kind));
-        }
-        return bars.OrderBy(b => b.Bar.X).ToList();
+        return found;
     }
 
     private sealed class Candidate(int x0, int x1, int firstY)
@@ -140,7 +215,7 @@ public sealed class RefineryTerminalReader : IRefineryScreenReader
     }
 
     /// <summary>Stretches of light grey along row <paramref name="y"/>, gaps up to <paramref name="maxGap"/> bridged, mostly light.</summary>
-    private static List<(int X0, int X1)> LightRuns(Frame f, int y, int step, int maxGap, int minWidth, int maxWidth)
+    private static List<(int X0, int X1)> LightRuns(Frame f, int y, int step, int maxGap, int minWidth, int maxWidth, Func<Frame, int, int, bool> isBar)
     {
         var runs = new List<(int, int)>();
         int start = -1, lastLight = -1, light = 0, seen = 0;
@@ -154,7 +229,7 @@ public sealed class RefineryTerminalReader : IRefineryScreenReader
         }
         for (var x = 0; x < f.Width; x += step)
         {
-            var isLight = LightGrey(f, x, y);
+            var isLight = isBar(f, x, y);
             if (isLight)
             {
                 if (start >= 0 && x - lastLight > maxGap) Close();

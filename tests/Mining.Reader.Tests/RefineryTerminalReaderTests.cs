@@ -43,6 +43,91 @@ public class RefineryTerminalReaderTests
 
     private static readonly (byte, byte, byte) Red = (150, 30, 40), Amber = (210, 125, 60), Green = (175, 195, 100);
 
+    // ---- Pyro's terminal (measured on Pyro Gateway at 4K, 2026-12-09): the panel's header is a hatched block in the state's
+    // colour, and the sections stand under dim blue-grey bars about 0.318 of the screen height wide. Where the player stands
+    // tilts and shifts the screen, so nothing here may depend on exact positions.
+
+    private static readonly (byte, byte, byte) PyroRed = (147, 55, 46), PyroOrange = (174, 95, 34), PyroGreen = (155, 156, 70);
+
+    /// <summary>Draws one Pyro panel's header and <paramref name="bars"/> section bars; <paramref name="tilt"/> shifts rows down by that much per pixel to the right.</summary>
+    private static PixelRect PyroPanel(Frame f, int x, int y, (byte, byte, byte) hatch, int bars = 2, double tilt = 0)
+    {
+        int Tilt(int px) => (int)((px - x) * tilt);
+        var width = (int)(0.318 * H);
+        var barHeight = (int)(0.0153 * H);
+        // the hatched block: diagonal stripes, bright in the state's colour and dark between
+        var hx = x + (int)(0.006 * H);
+        var hy = y - (int)(0.0486 * H);
+        for (var px = hx; px < hx + (int)(0.1324 * H); px++)
+            for (var py = 0; py < (int)(0.0218 * H); py++)
+                if ((px + py) % 8 < 4) Fill(f, new PixelRect(px, hy + py + Tilt(px), 1, 1), hatch);
+        for (var i = 0; i < bars; i++)
+            for (var px = x; px < x + width; px++)
+            {
+                var lettering = px - x is > 10 and < 120 && (px - x) % 9 < 4;
+                Fill(f, new PixelRect(px, y + i * (int)(0.19 * H) + Tilt(px), 1, barHeight), lettering ? ((byte)219, (byte)213, (byte)219) : ((byte)92, (byte)90, (byte)99));
+            }
+        return new PixelRect(x, y, width, barHeight);
+    }
+
+    [Theory]
+    [InlineData(147, 55, 46, RefineryPanelKind.Setup)]
+    [InlineData(174, 95, 34, RefineryPanelKind.Processing)]
+    [InlineData(155, 156, 70, RefineryPanelKind.Completed)]
+    public void A_Pyro_panel_is_found_by_its_bars_and_its_state_by_the_hatched_block(int r, int g, int b, RefineryPanelKind kind)
+    {
+        var f = Ground();
+        var bar = PyroPanel(f, 520, 300, ((byte)r, (byte)g, (byte)b));
+        var bars = new RefineryTerminalReader(null).FindBars(f);
+
+        var found = Assert.Single(bars);
+        Assert.Equal(kind, found.Kind);
+        Assert.InRange(found.Bar.X, bar.X - 6, bar.X + 6);
+        Assert.InRange(found.Bar.Y, bar.Y - 6, bar.Y + 6);
+        Assert.InRange(found.Bar.Width, bar.Width - 8, bar.Width + 8);
+    }
+
+    [Fact]
+    public void A_tilted_and_shifted_Pyro_screen_is_still_found()
+    {
+        var f = Ground();
+        PyroPanel(f, 640, 330, PyroRed, bars: 3, tilt: 0.025);
+        var found = Assert.Single(new RefineryTerminalReader(null).FindBars(f));
+        Assert.Equal(RefineryPanelKind.Setup, found.Kind);
+    }
+
+    [Fact]
+    public void Two_Pyro_panels_side_by_side_are_found_left_to_right()
+    {
+        var f = Ground();
+        PyroPanel(f, 1100, 300, PyroGreen);
+        PyroPanel(f, 300, 300, PyroOrange);
+        var bars = new RefineryTerminalReader(null).FindBars(f);
+        Assert.Equal([RefineryPanelKind.Processing, RefineryPanelKind.Completed], bars.Select(b => b.Kind));
+    }
+
+    [Fact]
+    public void Narrow_section_bars_orange_lettering_and_a_lone_dim_bar_are_not_Pyro_panels()
+    {
+        var f = Ground();
+        // the station-profile column: bars 0.24 of the height wide with orange lettering above them
+        var narrow = (int)(0.24 * H);
+        for (var i = 0; i < 3; i++) Fill(f, new PixelRect(100, 300 + i * 150, narrow, 16), (92, 90, 99));
+        for (var x = 100; x < 100 + narrow; x += 6) Fill(f, new PixelRect(x, 270, 3, 12), PyroOrange);
+        // one panel-wide dim bar on its own is a heading, not a work order
+        Fill(f, new PixelRect(900, 300, (int)(0.318 * H), 16), (92, 90, 99));
+        Assert.Empty(new RefineryTerminalReader(null).FindBars(f));
+    }
+
+    [Fact]
+    public void Panel_wide_dim_bars_with_no_hatched_block_above_say_nothing()
+    {
+        var f = Ground();
+        var width = (int)(0.318 * H);
+        for (var i = 0; i < 2; i++) Fill(f, new PixelRect(520, 300 + i * 200, width, 16), (92, 90, 99));
+        Assert.Empty(new RefineryTerminalReader(null).FindBars(f));
+    }
+
     [Fact]
     public void Bars_with_a_state_band_are_found_left_to_right()
     {
