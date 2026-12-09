@@ -13,7 +13,7 @@ public class GadgetEffectsTests
     {
         var g = new Gadget("Okunis", 0, 0, 50, 100, -20);
         Assert.Equal(["↑↑ Charge window", "↑↑ Charge rate"], GadgetEffects.Ups(g).Select(e => e.Arrow + " " + e.Label));
-        Assert.Equal(["↓ Inner material"], GadgetEffects.Downs(g).Select(e => e.Arrow + " " + e.Label));
+        Assert.Equal(["↓ Inert materials"], GadgetEffects.Downs(g).Select(e => e.Arrow + " " + e.Label));
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public class GadgetEffectsTests
     public void A_change_under_fifty_percent_gets_one_arrow_and_fifty_gets_two()
     {
         var g = new Gadget("BoreMax", 10, -70, 0, 0, 30);
-        Assert.Equal(["↑ Resistance", "↑ Inner material"], GadgetEffects.Ups(g).Select(e => e.Arrow + " " + e.Label));
+        Assert.Equal(["↑ Resistance", "↑ Inert materials"], GadgetEffects.Ups(g).Select(e => e.Arrow + " " + e.Label));
         Assert.Equal(["↓↓ Instability"], GadgetEffects.Downs(g).Select(e => e.Arrow + " " + e.Label));
     }
 }

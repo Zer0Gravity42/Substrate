@@ -27,7 +27,7 @@ public static class GadgetEffects
             (g.InstabilityPct, "Instability"),
             (g.WindowPct, "Charge window"),
             (g.RatePct, "Charge rate"),
-            (g.ClusterPct, "Inner material"),
+            (g.ClusterPct, "Inert materials"),
         }
         .Where(x => x.Change != 0)
         .Select(x => new GadgetEffect(x.Change > 0, Math.Abs(x.Change) >= LargeAt, x.Label));
