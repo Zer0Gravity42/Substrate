@@ -99,6 +99,14 @@ public sealed class CrashCount
     public int N { get; set; }
 }
 
+/// <summary>Refined SCU of one material on one UTC day, summed over the finished orders (so the total survives the row cap).</summary>
+public sealed class ResourceDay
+{
+    public string Day { get; set; } = "";
+    public string Material { get; set; } = "";
+    public double Scu { get; set; }
+}
+
 /// <summary>
 /// What has been gathered for the next shared summary since the last one was made. It exists only while sharing is on;
 /// switching sharing off drops it. Capped so a summary stays small.
@@ -112,6 +120,10 @@ public sealed class ShareBuffer
     public const int MaxCrashRows = 20;
     public const int MaxPages = 30;
     public const int MaxOpenedDays = 14;
+    public const int MaxRefineryRows = 200;
+    public const int MaxResourceRows = 400;
+    public const int MaxRoutePlaces = 60;
+    public const int MaxRouteDays = 14;
 
     public List<RockRecord> Rocks { get; set; } = [];
 
@@ -122,6 +134,21 @@ public sealed class ShareBuffer
     public List<ReaderCount> Reader { get; set; } = [];
     public List<LoadoutCount> Loadouts { get; set; } = [];
     public List<CrashCount> Crashes { get; set; } = [];
+
+    /// <summary>Finished refinery orders, one row per material (see <see cref="LedgerEntry"/>); at most <see cref="MaxRefineryRows"/>.</summary>
+    public List<Refining.LedgerEntry> RefineryRows { get; set; } = [];
+
+    /// <summary>Rows finished after <see cref="MaxRefineryRows"/> was reached: counted, not kept (their SCU is still in <see cref="Resources"/>).</summary>
+    public int RefineryRowsLeftOut { get; set; }
+
+    /// <summary>Refined SCU per UTC day and material.</summary>
+    public List<ResourceDay> Resources { get; set; } = [];
+
+    /// <summary>The places flown to, by UTC day, in order with repeats collapsed; at most <see cref="MaxRoutePlaces"/> a day and <see cref="MaxRouteDays"/> days.</summary>
+    public Dictionary<string, List<string>> Routes { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>Places after a day's <see cref="MaxRoutePlaces"/> were reached: counted, not kept.</summary>
+    public int RoutePlacesLeftOut { get; set; }
 
     /// <summary>Times each page of the app window was opened.</summary>
     public Dictionary<string, int> Pages { get; set; } = new(StringComparer.Ordinal);
@@ -147,6 +174,7 @@ public sealed class ShareBuffer
     /// <summary>Nothing new since the last summary.</summary>
     public bool IsEmpty =>
         Rocks.Count == 0 && RocksLeftOut == 0 && Pings.Count == 0 && Reader.Count == 0 && Loadouts.Count == 0 && Crashes.Count == 0
+        && RefineryRows.Count == 0 && RefineryRowsLeftOut == 0 && Resources.Count == 0 && Routes.Count == 0 && RoutePlacesLeftOut == 0
         && Pages.Count == 0 && OpenedDays.Count == 0 && Sessions == 0 && SessionMinutes == 0 && RefineryAdded == 0 && RefineryCompleted == 0
         && UpdateNoticeShown == 0 && UpdateAccepted == 0 && UpdateFailed == 0;
 }

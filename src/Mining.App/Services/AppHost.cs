@@ -774,6 +774,9 @@ public sealed class AppHost : IDisposable
     /// <summary>On the UI thread: the game log's completion notices to the order book.</summary>
     private void TakeRefineryCompletions()
     {
+        // The places flown to go into the shared route (only kept while sharing is on; replay runs have none).
+        if (_location.TakeRoute() is { Count: > 0 } route && !IsReplay)
+            _stats?.RouteSteps(route);
         var completions = _location.TakeRefineryCompletions();
         if (completions.Count == 0) return;
         ViewModel.RefineryCompletedInLog(completions);

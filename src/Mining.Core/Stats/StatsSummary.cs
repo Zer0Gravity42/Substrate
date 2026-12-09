@@ -29,7 +29,7 @@ public sealed record StatsEnvironment(string AppVersion, string Windows, int Mon
 /// </summary>
 public static partial class StatsSummary
 {
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
 
     /// <summary>The server's limit for one summary.</summary>
     public const int MaxBytes = 256 * 1024;
@@ -48,19 +48,44 @@ public static partial class StatsSummary
 
     private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
 
-    /// <summary>The summary of <paramref name="buffer"/> as compact JSON, trimmed (rocks, then pings) to fit the server's limit.</summary>
+    /// <summary>
+    /// The summary of <paramref name="buffer"/> as compact JSON, trimmed to fit the server's limit: route places first, then
+    /// refinery rows, then rocks, then pings. What was left out is counted in the summary.
+    /// </summary>
     public static string Build(ShareBuffer buffer, StatsEnvironment env, string? installId, DateTime nowUtc)
     {
         ArgumentNullException.ThrowIfNull(buffer);
         ArgumentNullException.ThrowIfNull(env);
         var rocks = buffer.Rocks.ToList();
         var pings = buffer.Pings.ToList();
+        var rows = buffer.RefineryRows.ToList();
+        var routes = RouteDays(buffer, out var placesLeftOut);
         var leftOut = buffer.RocksLeftOut;
+        var rowsLeftOut = buffer.RefineryRowsLeftOut;
         while (true)
         {
-            var json = Node(buffer, rocks, leftOut, pings, env, installId, nowUtc).ToJsonString();
-            if (Encoding.UTF8.GetByteCount(json) <= TargetBytes || (rocks.Count == 0 && pings.Count == 0)) return json;
-            if (rocks.Count > 0)
+            var json = Node(buffer, rocks, leftOut, pings, rows, rowsLeftOut, routes, placesLeftOut, env, installId, nowUtc).ToJsonString();
+            if (Encoding.UTF8.GetByteCount(json) <= TargetBytes || (rocks.Count == 0 && pings.Count == 0 && rows.Count == 0 && routes.Count == 0)) return json;
+            if (routes.Count > 0)
+            {
+                // The oldest day's places go first.
+                var drop = Math.Max(1, routes.Sum(r => r.Places.Count) / 10);
+                while (drop > 0 && routes.Count > 0)
+                {
+                    var take = Math.Min(drop, routes[0].Places.Count);
+                    routes[0].Places.RemoveRange(0, take);
+                    placesLeftOut += take;
+                    drop -= take;
+                    if (routes[0].Places.Count == 0) routes.RemoveAt(0);
+                }
+            }
+            else if (rows.Count > 0)
+            {
+                var drop = Math.Max(1, rows.Count / 10);
+                rows.RemoveRange(rows.Count - drop, drop);
+                rowsLeftOut += drop;
+            }
+            else if (rocks.Count > 0)
             {
                 var drop = Math.Max(1, rocks.Count / 10);
                 rocks.RemoveRange(rocks.Count - drop, drop);
@@ -73,10 +98,36 @@ public static partial class StatsSummary
         }
     }
 
+    /// <summary>One day of a route: the places in the order they were flown to.</summary>
+    private sealed record RouteDay(string Day, List<string> Places);
+
+    /// <summary>
+    /// The buffer's routes as sent: valid days only (the newest <see cref="ShareBuffer.MaxRouteDays"/>), valid place names only,
+    /// at most <see cref="ShareBuffer.MaxRoutePlaces"/> a day. <paramref name="leftOut"/> counts the places not sent.
+    /// </summary>
+    private static List<RouteDay> RouteDays(ShareBuffer buffer, out int leftOut)
+    {
+        leftOut = buffer.RoutePlacesLeftOut;
+        var days = new List<RouteDay>();
+        foreach (var (day, places) in buffer.Routes.Where(r => r.Key is not null && DayText().IsMatch(r.Key)).OrderBy(r => r.Key, StringComparer.Ordinal))
+        {
+            var valid = (places ?? []).Select(Logging.GameLogRoute.Place).Where(p => p is not null).Select(p => p!).ToList();
+            leftOut += (places?.Count ?? 0) - valid.Count + Math.Max(0, valid.Count - ShareBuffer.MaxRoutePlaces);
+            if (valid.Count > 0) days.Add(new RouteDay(day, valid.Take(ShareBuffer.MaxRoutePlaces).ToList()));
+        }
+        while (days.Count > ShareBuffer.MaxRouteDays)
+        {
+            leftOut += days[0].Places.Count;
+            days.RemoveAt(0);
+        }
+        return days;
+    }
+
     /// <summary>The same summary laid out for reading (the "Show what would be sent" window).</summary>
     public static string Indented(string json) => JsonNode.Parse(json)!.ToJsonString(Pretty);
 
-    private static JsonObject Node(ShareBuffer b, List<RockRecord> rocks, int leftOut, List<PingCount> pings, StatsEnvironment env, string? installId, DateTime nowUtc)
+    private static JsonObject Node(ShareBuffer b, List<RockRecord> rocks, int leftOut, List<PingCount> pings, List<Refining.LedgerEntry> rows, int rowsLeftOut,
+        List<RouteDay> routes, int placesLeftOut, StatsEnvironment env, string? installId, DateTime nowUtc)
     {
         var screen = b.ScreenWidth > 0 && b.ScreenHeight > 0 ? $"{b.ScreenWidth}x{b.ScreenHeight}" : null;
         return new JsonObject
@@ -140,6 +191,17 @@ public static partial class StatsSummary
                 ["n"] = l.N,
             }).ToArray()),
             ["refinery"] = new JsonObject { ["added"] = b.RefineryAdded, ["completed"] = b.RefineryCompleted },
+            ["refineryRows"] = new JsonArray(rows.Take(ShareBuffer.MaxRefineryRows).Where(r => r is not null && DayText().IsMatch(r.Day ?? "")).Select(RefineryRow).ToArray()),
+            ["refineryRowsLeftOut"] = rowsLeftOut,
+            ["resources"] = new JsonArray(b.Resources.Take(ShareBuffer.MaxResourceRows).Where(r => r is not null && DayText().IsMatch(r.Day ?? "") && r.Scu >= 0)
+                .Select(r => (JsonNode?)new JsonObject { ["day"] = r.Day, ["material"] = OreName(r.Material), ["scu"] = Num(r.Scu, 2) }).ToArray()),
+            ["routes"] = new JsonArray(routes.Select(r => (JsonNode?)new JsonObject
+            {
+                ["day"] = r.Day,
+                ["places"] = new JsonArray(r.Places.Select(p => (JsonNode?)p).ToArray()),
+            }).ToArray()),
+            ["routePlacesLeftOut"] = placesLeftOut,
+            ["career"] = new JsonObject { ["ranksReached"] = 0, ["achievements"] = new JsonArray() },
             ["updater"] = new JsonObject { ["noticeShown"] = b.UpdateNoticeShown, ["accepted"] = b.UpdateAccepted, ["failed"] = b.UpdateFailed },
             ["crashes"] = new JsonArray(b.Crashes.Take(ShareBuffer.MaxCrashRows).Where(c => Safe(c.Type) is not null).Select(c => (JsonNode?)new JsonObject
             {
@@ -173,6 +235,23 @@ public static partial class StatsSummary
         ["breakMode"] = r.BreakMode is "solo" or "crew" ? r.BreakMode : null,
         ["confident"] = r.Confident,
     };
+
+    private static JsonNode RefineryRow(Refining.LedgerEntry e) => new JsonObject
+    {
+        ["day"] = e.Day,
+        ["station"] = Safe(e.Station),
+        ["method"] = Safe(e.Method),
+        ["material"] = OreName(e.Material),
+        ["quality"] = e.Quality is >= 0 and <= 1000 ? e.Quality : null,
+        ["scuIn"] = NonNegative(Num(e.ScuIn, 2)),
+        ["scuOut"] = NonNegative(Num(e.ScuOut, 2)),
+        ["costAuec"] = NonNegative(Num(e.CostAuec, 0)),
+        ["valueAuec"] = NonNegative(Num(e.ValueAuec, 0)),
+        ["minutes"] = Math.Clamp(e.Minutes, 0, 100000),
+        ["source"] = e.Typed ? "typed" : "terminal",
+    };
+
+    private static double? NonNegative(double? value) => value is >= 0 ? value : null;
 
     /// <summary>A catalog ore name, "Inert", or "Unknown".</summary>
     private static string OreName(string? name) =>

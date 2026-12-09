@@ -176,7 +176,58 @@ public sealed partial class MiningStats
     public void RefineryFinished(IReadOnlyList<Refining.LedgerEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
+        Count(null, b =>
+        {
+            foreach (var e in entries)
+            {
+                if (b.RefineryRows.Count < ShareBuffer.MaxRefineryRows) b.RefineryRows.Add(e);
+                else b.RefineryRowsLeftOut++;
+                if (e.ScuOut is not > 0) continue;
+                var material = OreName(e.Material, inert: false);
+                var row = b.Resources.FirstOrDefault(r => r.Day == e.Day && r.Material == material);
+                if (row is null)
+                {
+                    if (b.Resources.Count >= ShareBuffer.MaxResourceRows) continue;
+                    b.Resources.Add(row = new ResourceDay { Day = e.Day, Material = material });
+                }
+                row.Scu += e.ScuOut.Value;
+            }
+        });
     }
+
+    /// <summary>
+    /// Places the player flew to (UTC day and a plain place name each, see <see cref="Logging.GameLogRoute"/>), in the order they
+    /// happened. A place the same as the day's last is not counted again; a day keeps <see cref="ShareBuffer.MaxRoutePlaces"/>
+    /// and the buffer <see cref="ShareBuffer.MaxRouteDays"/> days. Kept only while sharing is on.
+    /// </summary>
+    public void RouteSteps(IReadOnlyList<Logging.RouteStep> steps)
+    {
+        ArgumentNullException.ThrowIfNull(steps);
+        Count(null, b =>
+        {
+            foreach (var step in steps)
+            {
+                if (step is null || !DayShape().IsMatch(step.Day ?? "") || Logging.GameLogRoute.Place(step.Place) is not { } place) continue;
+                if (!b.Routes.TryGetValue(step.Day!, out var places))
+                {
+                    if (b.Routes.Count >= ShareBuffer.MaxRouteDays)
+                    {
+                        var oldest = b.Routes.Keys.Order(StringComparer.Ordinal).First();
+                        if (string.CompareOrdinal(step.Day, oldest) <= 0) continue; // older than everything kept
+                        b.RoutePlacesLeftOut += b.Routes[oldest].Count;
+                        b.Routes.Remove(oldest);
+                    }
+                    b.Routes[step.Day!] = places = [];
+                }
+                if (places.Count > 0 && places[^1] == place) continue;
+                if (places.Count >= ShareBuffer.MaxRoutePlaces) b.RoutePlacesLeftOut++;
+                else places.Add(place);
+            }
+        });
+    }
+
+    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}$")]
+    private static partial Regex DayShape();
 
     /// <summary>
     /// The place for a future "rock finished" signal (a rock fractured or mined out). Nothing calls it yet: the app cannot see a
