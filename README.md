@@ -115,8 +115,8 @@ The summary holds:
 - pings, counted by signature and result
 - your ship, heads, modules and gadget, and the minutes in each ship
 - how often the reader read or missed, with your HUD maker, FOV and screen height
-- how long the app was open and how long the game ran each day
-- which pages, hotkeys and settings you use (names only, never values)
+- which days you opened the app (the last 14 at most), how long it was open and how long the game ran each day
+- which pages, hotkeys and settings you use (names only, never values), and your theme, price source and break mode
 - the app and Windows versions, your screen size, display scaling, number of monitors, how the game is captured and the
   game build
 - counts of updates, price lookups and errors
@@ -129,8 +129,8 @@ The Make a new random ID button in Settings replaces the ID. Summaries go to a s
 Cloudflare is a US company, so they may be processed outside your country. They are kept for up to one year. Cloudflare
 sees your IP address when a summary is sent; the developer's server code does not store it.
 
-Switching sharing off deletes anything not yet sent from your PC. Turning it back on asks you to agree to this text. To
-have your data deleted, send the developer the random ID shown in Settings.
+Switching sharing off deletes anything not yet sent from your PC. To have your data deleted, send the developer the
+random ID shown in Settings.
 
 Your own counts (rocks scanned, pings read, sessions and so on) are in Your stats on the General tab. They stay on your
 PC whether sharing is on or off.
