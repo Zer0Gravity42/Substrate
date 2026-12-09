@@ -193,7 +193,7 @@ public sealed class SettingsStore
         s.QualityThreshold = ClampQuality(s.QualityThreshold);
         if (!Enum.IsDefined(s.PriceMode))
             s.PriceMode = PriceMode.InGamePlusMarketWhenHigher;
-        s.MinReadableHeight = Math.Max(0, s.MinReadableHeight);
+        s.MinReadableHeight = s.MinReadableHeight == Settings.OldDefaultMinReadableHeight ? Settings.DefaultMinReadableHeight : Math.Max(0, s.MinReadableHeight);
         if (!s.TrainingOptOutApplied)
         {
             s.AutoTrainingCapture = true;

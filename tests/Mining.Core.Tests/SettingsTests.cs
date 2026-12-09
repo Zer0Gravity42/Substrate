@@ -152,7 +152,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Empty(loaded.MethodBaseYields);
         Assert.Empty(loaded.StationModifierOverrides);
         Assert.Equal(1.0, loaded.OverlayOpacity);
-        Assert.Equal(2000, loaded.MinReadableHeight);
+        Assert.Equal(1440, loaded.MinReadableHeight);
         Assert.Empty(loaded.TargetOres);
         Assert.Empty(loaded.QualityOverrides);
         Assert.False(File.Exists(_path));
@@ -347,14 +347,24 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
-    public void Load_OldFileWithoutMinReadableHeight_DefaultsTo2000()
+    public void Load_OldFileWithoutMinReadableHeight_DefaultsTo1440()
     {
         File.WriteAllText(_path, "{ \"qualityThreshold\": 650 }");
 
         var loaded = new SettingsStore(_path).Load();
 
         Assert.Equal(650, loaded.QualityThreshold);
-        Assert.Equal(2000, loaded.MinReadableHeight);
+        Assert.Equal(1440, loaded.MinReadableHeight);
+    }
+
+    [Fact]
+    public void Load_AFileSavedWithTheOldDefaultOf2000_MovesTo1440_ButAChosenValueStays()
+    {
+        File.WriteAllText(_path, "{ \"minReadableHeight\": 2000 }");
+        Assert.Equal(1440, new SettingsStore(_path).Load().MinReadableHeight);
+
+        File.WriteAllText(_path, "{ \"minReadableHeight\": 1800 }");
+        Assert.Equal(1800, new SettingsStore(_path).Load().MinReadableHeight);
     }
 
     [Fact]

@@ -553,14 +553,14 @@ public sealed class ReadingPipelineTests : IDisposable
     [Fact]
     public void LowResolutionFrame_IsResolutionTooLow_AndReadersAreNotCalled()
     {
-        _frames.Next = OfHeight(1440);
+        _frames.Next = OfHeight(1080);
         _pings.Readings = [Number(3200)];
         _panel.Reading = RockB();
 
         var state = Pipeline().Tick();
 
         Assert.Equal(EngineStatus.ResolutionTooLow, state.Status);
-        Assert.Equal("Resolution too low to read reliably (1440 px; minimum 2000 px)", state.StatusDetail);
+        Assert.Equal("Resolution too low to read reliably (1080 px; minimum 1440 px)", state.StatusDetail);
         Assert.Equal(1, _frames.Calls);
         Assert.Equal(0, _pings.Calls);
         Assert.Equal(0, _panel.Calls);
@@ -574,7 +574,7 @@ public sealed class ReadingPipelineTests : IDisposable
     public void NotFocused_WinsOverALowResolutionFrame_AndCaptureIsNotCalled()
     {
         _focus.GameIsForeground = false;
-        _frames.Next = OfHeight(1440);
+        _frames.Next = OfHeight(1080);
 
         var state = Pipeline().Tick();
 
@@ -593,7 +593,7 @@ public sealed class ReadingPipelineTests : IDisposable
         var before = pipeline.Tick().Health;
         Assert.Equal(2, before.PingsRead);
 
-        _frames.Next = OfHeight(1440);
+        _frames.Next = OfHeight(1080);
         var low1 = pipeline.Tick();
         var low2 = pipeline.Tick();
 

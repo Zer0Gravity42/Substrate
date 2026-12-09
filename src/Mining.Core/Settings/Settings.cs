@@ -136,13 +136,15 @@ public sealed class Settings
 
     /// <summary>
     /// Captured frames (the game window's client area) lower than this many pixels are not read
-    /// (status ResolutionTooLow). Default 2000: below the 2160 px reference with room for a windowed or
-    /// maximised game on a 4K screen (client about 2080-2120 px), well above 1440p. 0 reads every frame.
-    /// Negative values become 0 on load.
+    /// (status ResolutionTooLow). Default 1440, so 1440p screens (including 3440x1440 ultrawides) are read. 0 reads
+    /// every frame. Negative values become 0 on load, and the old default of 2000 becomes 1440.
     /// </summary>
     public int MinReadableHeight { get; set; } = DefaultMinReadableHeight;
 
-    public const int DefaultMinReadableHeight = 2000;
+    public const int DefaultMinReadableHeight = 1440;
+
+    /// <summary>The default before 1.2.2; a saved file that still holds it never chose it, so it moves to the new default.</summary>
+    public const int OldDefaultMinReadableHeight = 2000;
 
     /// <summary>
     /// Global hotkeys as text such as "Alt+Shift+W" (Ctrl is avoided: held in the game it makes the ship go down): at least one of Ctrl/Alt/Shift/Win plus one key, no

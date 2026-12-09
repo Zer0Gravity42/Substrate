@@ -79,10 +79,10 @@ public class MainViewModelTests
     public void Resolution_too_low_shows_the_detail()
     {
         var vm = Vm();
-        vm.Latest = Make.State(EngineStatus.ResolutionTooLow, ResolutionGate.TooLowText(1440, 2000));
+        vm.Latest = Make.State(EngineStatus.ResolutionTooLow, ResolutionGate.TooLowText(1080, 1440));
         Assert.StartsWith("Resolution too low to read reliably", vm.StatusText);
+        Assert.Contains("1080 px", vm.StatusText);
         Assert.Contains("1440 px", vm.StatusText);
-        Assert.Contains("2000 px", vm.StatusText);
     }
 
     [Fact]
