@@ -51,6 +51,11 @@ public partial class MainWindow : Window
             viewModel.ShareConsentRequested -= askShare;
             viewModel.StatsPreviewRequested -= preview;
         };
+        // The first-run notice for anonymous sharing shows when the window is actually displayed (see MainViewModel.ShowStatsNoticeIfNeeded).
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible) viewModel.ShowStatsNoticeIfNeeded();
+        };
         viewModel.ChooseExportPath = ChooseExportPath;
         viewModel.RevealRequested = Reveal;
         // Enter commits a text field (they save on losing focus).

@@ -299,7 +299,7 @@ public class UiRenderTests
     {
         Ui.Value.Invoke(() =>
         {
-            var settings = new Settings();
+            var settings = new Settings { StatsNoticeAtRocks = -1 }; // a player who already decided about sharing: no first-run banner to move the layout
             var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
             vm.NewShipType = vm.LoadoutShips.First();
             vm.NewShipName = "Layout";
@@ -629,9 +629,11 @@ public class UiRenderTests
                 Assert.Contains(Logical<Button>(training), b => b.Content as string == "Make a new random ID");
                 Draw(window, 1280, 1400, "window-settings-training-share.png");
 
-                // The one-time notice in the window (sharing off, enough rocks).
+                // The first-run banner in the window (a player who has not seen the current sharing text).
                 settings.ShareStats = false;
-                vm.RefreshYourStats();
+                settings.ShareStatsConsentVersion = 0;
+                settings.StatsNoticeAtRocks = 20;
+                vm.ShowStatsNoticeIfNeeded();
                 Assert.True(vm.StatsNoticeVisible);
                 window.UpdateLayout();
                 Draw(window, 1280, 1400, "window-stats-notice.png");

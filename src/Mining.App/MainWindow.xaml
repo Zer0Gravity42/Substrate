@@ -125,17 +125,17 @@
                 </StackPanel>
             </Border>
 
-            <!-- Offered once after about 20 rocks while stats sharing is off; same quiet layout as the update notice. Yes still shows the consent. -->
+            <!-- Shown once, when the window is first displayed after the sharing text changed: sharing is already on; OK keeps it, Turn off stops it. Same quiet layout as the update notice. -->
             <Border Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10"
                     Visibility="{Binding StatsNoticeVisible, Converter={StaticResource BoolToVisible}}">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Share anonymous mining stats?" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,16,0" />
-                        <Button Content="Yes" Command="{Binding StatsNoticeYesCommand}" Margin="0,0,6,0" />
-                        <Button Content="Not now" Command="{Binding StatsNoticeLaterCommand}" Margin="0,0,6,0" />
-                        <Button Content="Don't ask again" Command="{Binding StatsNoticeNeverCommand}" />
+                        <TextBlock Text="Anonymous stats are on" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <Button Content="OK" Command="{Binding StatsBannerOkCommand}" Margin="0,0,6,0" />
+                        <Button Content="Turn off" Command="{Binding StatsBannerOffCommand}" Margin="0,0,6,0" />
+                        <Button Content="See what's sent" Command="{Binding ShowStatsPreviewCommand}" />
                     </StackPanel>
-                    <TextBlock Text="A short daily summary of the rocks you scan helps improve the reader. Nothing is sent until you agree." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Text="Once a day Substrate sends a short summary: what you mine and refine, the ships you use, the places you fly to, how you use the app, and errors. It goes under a random ID, with no name and no exact times. You can turn this off here or in Settings." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             </StackPanel>

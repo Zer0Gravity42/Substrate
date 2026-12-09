@@ -125,7 +125,7 @@ public sealed class AppHost : IDisposable
             // One small ping per live start (random ID, version, UTC day), only while sharing is on. It runs in the background with a
             // short timeout and never retries, so it cannot slow the start-up.
             _ = Task.Run(() => Mining.Core.Stats.BootPing.SendAsync(new Mining.Core.Stats.BootUploader(_http, UploadService.Worker),
-                () => { var s = _settings.Snapshot(); return s.ShareStats && s.ShareStatsConsentVersion == Mining.Core.Stats.StatsPolicy.ConsentVersion; },
+                () => Mining.Core.Stats.StatsPolicy.Decide(_settings.Snapshot()) == Mining.Core.Stats.SharingState.On,
                 _settings.Snapshot().StatsInstallId, version, DateTime.UtcNow, CancellationToken.None));
             var share = _statsService = new StatsService(_settings.Snapshot, _stats, paths.StatsOutbox,
                 new Mining.Core.Stats.StatsUploader(_http, UploadService.Worker),

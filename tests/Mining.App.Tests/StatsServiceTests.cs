@@ -42,6 +42,20 @@ public class StatsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Nothing_is_sent_after_an_upgrade_until_the_new_notice_was_shown()
+    {
+        _settings.ShareStatsConsentVersion = 1; // the player agreed to the old text; the new notice has not been shown yet
+        var (service, stats, transport) = Make();
+        stats.RefineryOrderAdded();
+
+        await service.PassAsync(default);
+
+        Assert.Empty(transport.Sent);
+        Assert.Empty(new StatsOutbox(Outbox).Pending());
+        Assert.False(service.Status.StartsWith("Sent", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_summary_goes_at_most_once_a_day_and_only_when_something_is_new()
     {
         var (service, stats, transport) = Make();

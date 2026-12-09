@@ -292,11 +292,27 @@ public static partial class StatsSummary
     private static string Day(DateTime utc) => utc.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 }
 
+/// <summary>Where a player stands on sharing: off, on, or not yet shown the notice (nothing is gathered or sent until it was).</summary>
+public enum SharingState { Off, NeedsNotice, On }
+
 /// <summary>When summaries are made and how many may wait. Pure.</summary>
 public static class StatsPolicy
 {
-    /// <summary>Version of the sharing consent text. Bump it when the text changes, so everyone is asked again.</summary>
-    public const int ConsentVersion = 1;
+    /// <summary>Version of the sharing text (the first-run notice and the consent window). Bump it when the text changes, so everyone is shown it again.</summary>
+    public const int ConsentVersion = 2;
+
+    /// <summary>
+    /// Sharing is on by default after a first-run notice, and the player can turn it off. A player who said No or Never before
+    /// (the offer was closed and sharing is off) stays off. Anyone who has not seen the current text, including someone who was
+    /// on under an older one, needs the notice first: nothing is gathered or sent until it was shown.
+    /// </summary>
+    public static SharingState Decide(Config.Settings s)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        if (s.StatsNoticeAtRocks == -1 && !s.ShareStats) return SharingState.Off;
+        if (s.ShareStatsConsentVersion != ConsentVersion) return SharingState.NeedsNotice;
+        return s.ShareStats ? SharingState.On : SharingState.Off;
+    }
 
     /// <summary>At most one new summary per this long.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromHours(24);

@@ -90,8 +90,7 @@ public sealed class StatsService : IDisposable
 
     private bool Sharing()
     {
-        var s = _settings();
-        return s.ShareStats && s.ShareStatsConsentVersion == StatsPolicy.ConsentVersion;
+        return StatsPolicy.Decide(_settings()) == SharingState.On;
     }
 
     private async Task RunAsync(CancellationToken ct)
