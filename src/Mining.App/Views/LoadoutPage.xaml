@@ -223,7 +223,7 @@
                                             </Button>
                                         <Grid Grid.Row="1" Margin="10,6,6,0">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                            <ItemsControl Grid.Column="0" ItemsSource="{Binding Ups}" ItemTemplate="{StaticResource GadgetUpLine}" />
+                                            <ItemsControl Grid.Column="0" Margin="0,0,10,0" ItemsSource="{Binding Ups}" ItemTemplate="{StaticResource GadgetUpLine}" />
                                             <ItemsControl Grid.Column="1" ItemsSource="{Binding Downs}" ItemTemplate="{StaticResource GadgetDownLine}" />
                                         </Grid>
                                         </Grid>

@@ -457,6 +457,8 @@ public class UiRenderTests
             Assert.True(dark > 80, $"only {dark} dark pixels inside the applied button: its name is not dark on the fill");
             DrawAlone(on, "gadget-applied.png");
             DrawAlone(buttons.First(b => !ReferenceEquals(b, on)), "gadget-off.png");
+            var gadgetList = VisualDescendants<ItemsControl>(page).First(ic => ic.Items.Count > 0 && ic.Items[0] is GadgetRow);
+            DrawAlone(gadgetList, "scan-gadget-list.png");
             window.Close();
         });
     }
