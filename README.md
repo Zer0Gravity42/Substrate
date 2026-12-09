@@ -23,7 +23,7 @@
   </tr>
   <tr>
     <td align="center"><img src="docs/readme/icons/cannot-break.svg" width="24" alt=""></td>
-    <td>A warning when the game marks a rock IMPOSSIBLE.</td>
+    <td>A can-break or cannot-break pill on each rock, worked out from your saved ship and heads. The game's own difficulty badge is not used.</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/readme/icons/alert-bell.svg" width="24" alt=""></td>

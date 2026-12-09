@@ -8,7 +8,7 @@ namespace Mining.Core.Pipeline;
 /// on at once when one frame proves it (<see cref="SingleFrameProof"/>), else only when the previous read had the same number at the same tag (centres within
 /// <see cref="MaxMoveInTagSizes"/> tag sizes); otherwise it becomes a grey "Reading…" (Unclear, no number,
 /// raw text kept). A valid panel is passed on only when the previous read had a valid panel with the same
-/// content (<see cref="PanelKeys.Content"/>: rock and badge, not position); otherwise it becomes
+/// content (<see cref="PanelKeys.Content"/>: the rock, not position); otherwise it becomes
 /// <see cref="PanelView.Pending"/>. Ship and Unclear pings and invalid panels pass straight through.
 /// One frame (a tag fading in, motion blur, a residual misread) can therefore never show, alert or log a
 /// value. <see cref="Reset"/> after a tick that read nothing (not focused, no capture, an error), so only

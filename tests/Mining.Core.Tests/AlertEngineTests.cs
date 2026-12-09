@@ -469,39 +469,48 @@ public class AlertEngineTests
     }
 
     [Fact]
-    public void EasyBadgeWithTargetOre_FiresCanMine_Once()
+    public void ARockTheMathsSaysBreaks_WithATargetOre_FiresCanMine_Once()
     {
-        var engine = Engine(new Settings
-        {
-            QualityThreshold = 1000,
-            TargetOres = new HashSet<string> { "iron" }, // case-sensitive set, different case
-        });
+        // The badge is read Other here: only the saved rig's verdict counts. 21,832 kg at 0 % is well within one Helix I.
+        var settings = Rig();
+        settings.TargetOres = new HashSet<string> { "iron" }; // case-sensitive set, different case
+        var engine = Engine(settings);
 
-        var first = engine.OnPanel(IronRock(Badge.Easy), Valid, null);
-        var second = engine.OnPanel(IronRock(Badge.Easy), Valid, null);
+        var first = engine.OnPanel(IronRock(Badge.Other), Valid, null);
+        var second = engine.OnPanel(IronRock(Badge.Other), Valid, null);
 
         Assert.Equal([new Alert(AlertKind.CanMine, "Can mine this", null)], first);
         Assert.Empty(second);
     }
 
     [Fact]
-    public void EasyBadgeWithoutTargetOre_FiresNothing()
+    public void AnEasyBadge_FiresNoCanMine_WithoutARigToDoTheMaths()
     {
-        var engine = Engine(new Settings { QualityThreshold = 1000, TargetOres = new HashSet<string> { "Gold" } });
+        var engine = Engine(new Settings { QualityThreshold = 1000, TargetOres = new HashSet<string> { "Iron" } });
 
         Assert.Empty(engine.OnPanel(IronRock(Badge.Easy), Valid, null));
     }
 
     [Fact]
+    public void ARockTheMathsSaysBreaks_WithoutATargetOre_FiresNothing()
+    {
+        var settings = Rig();
+        settings.TargetOres = new HashSet<string> { "Gold" };
+
+        Assert.Empty(Engine(settings).OnPanel(IronRock(Badge.Other), Valid, null));
+    }
+
+    [Fact]
     public void SettingsAreReadOnEveryCall()
     {
-        var settings = new Settings { QualityThreshold = 1000 };
+        var settings = Rig();
         var engine = new AlertEngine(() => settings, clock: () => _now);
-        Assert.Empty(engine.OnPanel(IronRock(Badge.Easy), Valid, null));
+        Assert.Empty(engine.OnPanel(IronRock(Badge.Other), Valid, null));
 
-        settings = new Settings { QualityThreshold = 1000, TargetOres = new HashSet<string> { "Iron" } };
+        settings = Rig();
+        settings.TargetOres = new HashSet<string> { "Iron" };
 
-        Assert.Single(engine.OnPanel(IronRock(Badge.Easy), Valid, null));
+        Assert.Single(engine.OnPanel(IronRock(Badge.Other), Valid, null));
     }
 
     [Fact]

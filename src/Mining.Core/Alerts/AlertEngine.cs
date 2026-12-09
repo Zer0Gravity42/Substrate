@@ -102,7 +102,8 @@ public sealed class AlertEngine
         var alerts = new List<Alert>();
 
         // The maths decides, never the game's badge: the saved rig says this rock cannot be broken. No rig, no cannot-mine alert.
-        var cannotMine = RockRig.Verdict(panel, settings, GearCatalog.Default) is { Verdict: BreakVerdict.No };
+        var verdict = RockRig.Verdict(panel, settings, GearCatalog.Default)?.Verdict;
+        var cannotMine = verdict == BreakVerdict.No;
         if (cannotMine && !rock.CannotMineFired)
         {
             rock.CannotMineFired = true;
@@ -114,7 +115,8 @@ public sealed class AlertEngine
         for (var i = 0; i < rows.Count; i++)
             resolved[i] = _catalog.ResolvePanelName(rows[i].OreText);
 
-        if (!cannotMine && panel.Badge == Badge.Easy && !rock.CanMineFired)
+        // Can mine: the maths says the saved rig breaks it. The game's badge is never read for this.
+        if (verdict == BreakVerdict.Yes && !rock.CanMineFired)
         {
             var hasTarget = false;
             for (var i = 0; i < rows.Count && !hasTarget; i++)

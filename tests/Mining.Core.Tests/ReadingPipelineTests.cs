@@ -354,14 +354,15 @@ public sealed class ReadingPipelineTests : IDisposable
     }
 
     [Fact]
-    public void PanelReadsWithADifferentBadge_StayPending()
+    public void AReadThatOnlyDiffersInTheGamesBadge_IsTheSamePanel_NotPending()
     {
+        // The badge is not used for anything, so a read that differs only in it confirms the first one instead of starting over.
         var pipeline = Pipeline();
         _panel.Reading = RockB();
         pipeline.Tick();
         _panel.Reading = RockB() with { Badge = Badge.Impossible };
 
-        Assert.True(pipeline.Tick().Panel!.Pending);
+        Assert.False(pipeline.Tick().Panel!.Pending);
     }
 
     [Fact]
