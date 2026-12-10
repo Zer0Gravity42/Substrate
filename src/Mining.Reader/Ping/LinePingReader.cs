@@ -27,8 +27,14 @@ namespace Mining.Reader.Ping;
 /// Rows that read nothing give no reading. Two or more tags side by side are a ship, as in the template reader.
 /// </para>
 /// </summary>
-public sealed class LinePingReader : IPingReader
+public sealed class LinePingReader : IPingReader, IPingJudge
 {
+    /// <summary>
+    /// How sure of its line (mean certainty) the line model must be to overrule a number the first reader read with all its
+    /// figures (the reference's OVERRULE_MEAN: on moving footage it was right at 92 to 98 %, wrong at 87 to 92 %).
+    /// </summary>
+    public const double OverruleMean = 0.93;
+
     /// <summary>Reads one line of text in a region of the frame: the text and the mean certainty of its characters (0 to 1).</summary>
     public delegate (string Text, double Mean) LineRead(Frame f, PixelRect region);
 
@@ -201,12 +207,37 @@ public sealed class LinePingReader : IPingReader
 
     private PingReading? Accept(string line, double mean, TagCandidate tag)
     {
-        if (SignatureIn(line) is not { } number) return null;
+        if (SignatureIn(line) is not { } number || !Known(number.Value)) return null;
         var figures = tag.Text.Glyphs.Count(g => !g.IsComma);
         if (figures - number.Digits > MaxRowSurplus) return null;
-        var reading = new PingReading(PingReadKind.Number, tag.Bounds, number.Value, line.Trim(),
+        return new PingReading(PingReadKind.Number, tag.Bounds, number.Value, line.Trim(),
             Math.Clamp(Math.Min(mean, ReadConfirmer.SingleFrameConfidence - 0.01), 0, 1), Reason: Alone, TextBounds: tag.Text.Bounds);
-        return PingInterpreter.Interpret(reading, _catalog).State is PingState.Unclear or PingState.NoMatch ? null : reading;
+    }
+
+    /// <summary>Whether a rock, wreck or deposit can carry this number.</summary>
+    private bool Known(int value) =>
+        PingInterpreter.Interpret(new PingReading(PingReadKind.Number, default, value), _catalog).State is not (PingState.Unclear or PingState.NoMatch);
+
+    /// <summary>
+    /// Reads the row of a number another reader read (the reference's judge): <see cref="LineVerdict.Agrees"/> when the line
+    /// holds the same number; <see cref="LineVerdict.Differs"/> (the line's number takes its place) when it holds another
+    /// known number and either the figure counts differ (a digit lost) or the line is read at <see cref="OverruleMean"/> or
+    /// better; else <see cref="LineVerdict.Doubts"/>. <see cref="LineVerdict.None"/> when there is no row, no known number,
+    /// or the first reading has more than <see cref="MaxRowSurplus"/> figures beyond the line's.
+    /// </summary>
+    public (LineVerdict Verdict, int Value) Judge(Frame f, PingReading first)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        ArgumentNullException.ThrowIfNull(first);
+        if (first.Number is not int accepted || first.TextBounds is not { } text || LineAround(text, f) is not { } crop)
+            return (LineVerdict.None, 0);
+        var (line, mean) = _read(f, crop);
+        if (SignatureIn(line) is not { } number || !Known(number.Value)) return (LineVerdict.None, 0);
+        var figures = (first.Raw ?? accepted.ToString(CultureInfo.InvariantCulture)).Count(char.IsAsciiDigit);
+        if (figures - number.Digits > MaxRowSurplus) return (LineVerdict.None, 0);
+        if (number.Value == accepted) return (LineVerdict.Agrees, accepted);
+        var digitLost = accepted.ToString(CultureInfo.InvariantCulture).Length != number.Value.ToString(CultureInfo.InvariantCulture).Length;
+        return (digitLost || mean >= OverruleMean ? LineVerdict.Differs : LineVerdict.Doubts, number.Value);
     }
 
     /// <summary>
@@ -268,12 +299,16 @@ public sealed class LinePingReader : IPingReader
 /// first are added. The second is not asked when the first read every tag it found. A second reading that is the first's
 /// figures with one more in front is the pin read as a figure (26,800 for 6,800) and is dropped.
 /// </summary>
-public sealed class SecondLookPingReader(IPingReader first, IPingReader second) : IPingReader
+public sealed class SecondLookPingReader(IPingReader first, IPingReader second, IPingJudge? judge = null) : IPingReader
 {
+    private int _agreedValue;
+    private PixelRect _agreedAt;
+
     public IReadOnlyList<PingReading> Read(Frame f)
     {
         ArgumentNullException.ThrowIfNull(f);
-        var a = first.Read(f);
+        IReadOnlyList<PingReading> a = first.Read(f);
+        if (judge is not null) a = a.Select(r => r.Kind == PingReadKind.Number ? Judged(f, r) : r).ToList();
         if (a.Count > 0 && a.All(r => r.Kind is PingReadKind.Number or PingReadKind.Ship)) return a;
         var b = second.Read(f);
         if (b.Count == 0) return a;
@@ -290,10 +325,50 @@ public sealed class SecondLookPingReader(IPingReader first, IPingReader second) 
         return result;
     }
 
+    /// <summary>
+    /// The first reader's number as the judge has it: agreed (one read shows it), overruled (the judge's number, which then
+    /// needs three reads) or as it was. A number agreed to is not asked about again while it stands where it stood.
+    /// </summary>
+    private PingReading Judged(Frame f, PingReading r)
+    {
+        if (r.Number == _agreedValue && Overlaps(r.Bounds, _agreedAt))
+        {
+            _agreedAt = r.Bounds;
+            return r with { Reason = PingReasons.BothReaders };
+        }
+        var (verdict, value) = judge!.Judge(f, r);
+        switch (verdict)
+        {
+            case LineVerdict.Agrees:
+                (_agreedValue, _agreedAt) = (value, r.Bounds);
+                return r with { Reason = PingReasons.BothReaders };
+            case LineVerdict.Differs:
+                _agreedValue = 0;
+                return r with { Number = value, Reason = PingReasons.LineModelAlone };
+            case LineVerdict.Doubts:
+                _agreedValue = 0;
+                return r;
+            default:
+                return r;
+        }
+    }
+
+    private static bool Overlaps(PixelRect a, PixelRect b) =>
+        a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
+
     private static bool PinAsFigure(PingReading second, PingReading first)
     {
         var theirs = new string((first.Raw ?? "").Where(char.IsAsciiDigit).ToArray());
         var mine = second.Number?.ToString(CultureInfo.InvariantCulture) ?? "";
         return theirs.Length > 0 && mine.Length == theirs.Length + 1 && mine.EndsWith(theirs, StringComparison.Ordinal);
     }
+}
+
+/// <summary>What the line model makes of a number another reader read off a row (see <see cref="LinePingReader.Judge"/>).</summary>
+public enum LineVerdict { None, Agrees, Differs, Doubts }
+
+/// <summary>Reads the row of a number another reader read and says whether it agrees.</summary>
+public interface IPingJudge
+{
+    (LineVerdict Verdict, int Value) Judge(Frame f, PingReading first);
 }

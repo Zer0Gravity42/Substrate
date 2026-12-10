@@ -37,5 +37,6 @@ public static class PingInterpreter
         {
             ReadConfidence = reading.Confidence,
             LineAlone = reading.Reason == PingReasons.LineModelAlone,
+            BothAgreed = reading.Reason == PingReasons.BothReaders,
         };
 }

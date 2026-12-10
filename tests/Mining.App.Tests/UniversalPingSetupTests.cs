@@ -33,7 +33,10 @@ public class UniversalPingSetupTests
     }
 
     /// <summary>A fresh install's folders: models\panel (empty) and, when asked, models\textline beside it.</summary>
-    private static ReaderSetup FreshInstall(TempDir dir, bool lineModel)
+    private static string Net => Path.Combine(Root() ?? "", "models", "glyphnet.bin");
+    private static string ArgoFrame => Path.Combine(Root() ?? "", "fixtures", "line-pings", "capture-20261203-035913.png");
+
+    private static ReaderSetup FreshInstall(TempDir dir, bool lineModel, string? net = null)
     {
         var models = Path.Combine(dir.Path, "models");
         Directory.CreateDirectory(Path.Combine(models, "panel"));
@@ -43,7 +46,7 @@ public class UniversalPingSetupTests
             foreach (var f in Directory.GetFiles(Line)) File.Copy(f, Path.Combine(models, "textline", Path.GetFileName(f)));
         }
         return ReaderSetup.Load(new AppPaths(dir.Path), new ReaderHealth(), OreCatalog.Default, null,
-            new ReaderSetupOptions(Path.Combine(dir.Path, "no-fonts"), () => new FakeOcr(false), _ => new TemplateSet(), ReaderModeTests.NoNet,
+            new ReaderSetupOptions(Path.Combine(dir.Path, "no-fonts"), () => new FakeOcr(false), _ => new TemplateSet(), net ?? ReaderModeTests.NoNet,
                 Path.Combine(models, "panel"), GatacHud: () => false));
     }
 
@@ -65,5 +68,19 @@ public class UniversalPingSetupTests
         using var dir = new TempDir();
         using var setup = FreshInstall(dir, lineModel: false);
         Assert.Contains(setup.StatusLines, l => l.StartsWith("Line model ping reader: off", StringComparison.Ordinal));
+    }
+
+    [LineAndAnvilFact]
+    public void A_fresh_install_with_the_plate_reader_reads_an_argo_tag_the_plate_reader_leaves()
+    {
+        // The plate reader reads none of the labelled numbers in fixtures/line-pings (it knows the default FOV only); the
+        // line model reads the tag it leaves, and alone, so the number waits for more reads.
+        if (!File.Exists(Net) || !File.Exists(ArgoFrame)) return;
+        using var dir = new TempDir();
+        using var setup = FreshInstall(dir, lineModel: true, net: Net);
+        var r = Assert.Single(setup.PingReader.Read(FrameLoader.FromPng(ArgoFrame)), p => p.Kind == PingReadKind.Number);
+        Assert.Equal(11700, r.Number);
+        Assert.Equal(PingReasons.LineModelAlone, r.Reason);
+        Assert.Contains(setup.StatusLines, l => l.Contains("checks the plate reader's numbers", StringComparison.Ordinal));
     }
 }

@@ -120,12 +120,15 @@ public sealed class ReadConfirmer
 
     /// <summary>
     /// A ping that needs no second read (the reference method): exactly one ore's signature times a count, every glyph read at
-    /// <see cref="SingleFrameConfidence"/> or better. Markers can stand on screen for one scan only, a misread rarely repeats,
-    /// and a value read that cleanly that the table knows is the marker; anything less waits for the next read to agree.
+    /// <see cref="SingleFrameConfidence"/> or better; or any number the tables know that two readers read the same off one
+    /// row (<see cref="PingResult.BothAgreed"/>). Markers can stand on screen for one scan only, a misread rarely repeats,
+    /// and two readers that fail in different ways rarely fail the same way; anything less waits for more reads to agree.
     /// </summary>
     public static bool SingleFrameProof(PingResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
+        if (result.BothAgreed && result.State is PingState.Match or PingState.Complex or PingState.Salvage or PingState.Ground)
+            return true;
         return result.State == PingState.Match && result.ReadConfidence >= SingleFrameConfidence;
     }
 

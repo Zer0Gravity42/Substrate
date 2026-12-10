@@ -200,22 +200,33 @@ public sealed class ReaderSetup : IDisposable
         status.Insert(1, net is not null
             ? "Plate tag reader (Argo, default FOV): glyph network loaded; it reads the marker first, the readers below are its fallback"
             : $"Plate tag reader: off ({netProblem})");
-        // Tags the template reader leaves unread (all of them on a new install) are read by the line model, the reference's
-        // second reader; a number from it alone is shown only once a later read agrees.
+        // The first readers: the plate tag reader, then the template reader. With no harvested digit templates the template
+        // reader can read nothing and would only search every frame a second time, so it is left out.
+        var noTemplates = !twoReader && digits.Templates.Count == 0;
+        IPingReader? firstReaders = noTemplates && lineModel is not null ? null : ping;
+        if (net is not null)
+        {
+            var plate = new PlateTagReader(net, ocr is { Available: true } ? ocr : null);
+            firstReaders = firstReaders is null ? plate : new FallbackPingReader(plate, firstReaders);
+        }
+        // The line model, the reference's second reader: it reads the row of every number the first readers read (agreeing,
+        // one read shows it; overruling, three reads), and reads the tags they leave (all of them on a new install of a HUD
+        // the plate reader does not know); a number from it alone shows only once two later reads agree.
         if (lineModel is not null)
         {
             var lineReader = new LinePingReader((f, r) => { var l = lineModel.ReadLine(f, r); return (l.Text, l.Mean); }, catalog);
-            // With no harvested digit templates the template reader can read nothing and would only search every frame a
-            // second time: the line model reads alone.
-            var noTemplates = !twoReader && digits.Templates.Count == 0;
-            ping = noTemplates ? lineReader : new SecondLookPingReader(ping, lineReader);
-            status.Insert(2, noTemplates
+            ping = firstReaders is null ? lineReader : new SecondLookPingReader(firstReaders, lineReader, lineReader);
+            status.Insert(2, firstReaders is null
                 ? "Line model ping reader: on, reading alone (no harvested templates), on any ship and HUD colour"
-                : "Line model ping reader: on; it reads the tags the readers above leave, on any ship and HUD colour");
+                : noTemplates
+                    ? "Line model ping reader: on; it checks the plate reader's numbers and reads the tags it leaves (no harvested templates), on any ship and HUD colour"
+                    : "Line model ping reader: on; it checks the readers' numbers and reads the tags they leave, on any ship and HUD colour");
         }
-        else status.Insert(2, $"Line model ping reader: off ({lineWarning ?? "not loaded"}, {lineFolder}): pings need harvested templates");
-        if (net is not null)
-            ping = new FallbackPingReader(new PlateTagReader(net, ocr is { Available: true } ? ocr : null), ping);
+        else
+        {
+            ping = firstReaders!;
+            status.Insert(2, $"Line model ping reader: off ({lineWarning ?? "not loaded"}, {lineFolder}): pings need harvested templates");
+        }
         text.Append("\nPing icons: ").Append(Trained(icons));
         if (icons.Templates.Count == 0)
             fallbackWarnings.Add($"no icon templates in {paths.IconTemplates}: no ping can be read");

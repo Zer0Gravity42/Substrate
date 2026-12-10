@@ -251,6 +251,88 @@ public class SecondLookPingReaderTests
     }
 }
 
+/// <summary>The line model reads the row of a number the first reader read (the reference's judge).</summary>
+public class LineJudgeTests
+{
+    private sealed class Canned(params PingReading[] reads) : IPingReader
+    {
+        public IReadOnlyList<PingReading> Read(Mining.Core.Pipeline.Frame f) => reads;
+    }
+
+    private sealed class Line(string text, double mean)
+    {
+        public int Calls;
+        public (string, double) Read(Mining.Core.Pipeline.Frame f, PixelRect r) { Calls++; return (text, mean); }
+    }
+
+    private static readonly Mining.Core.Pipeline.Frame Big = new(800, 600, new byte[800 * 600 * 4]);
+    private static readonly PixelRect Tag = new(100, 100, 120, 30), Text = new(130, 108, 80, 14);
+
+    private static PingReading First(int n, string raw) => new(PingReadKind.Number, Tag, n, raw, 0.95, TextBounds: Text);
+
+    private static (PingReading Result, Line Line) Judge(PingReading first, string line, double mean)
+    {
+        var l = new Line(line, mean);
+        var reader = new LinePingReader(l.Read);
+        var r = Assert.Single(new SecondLookPingReader(new Canned(first), reader, reader).Read(Big));
+        return (r, l);
+    }
+
+    [Fact]
+    public void When_the_line_model_agrees_the_number_needs_one_read()
+    {
+        var (r, _) = Judge(First(11700, "11,700"), "11,700", 0.80);
+        Assert.Equal((PingReadKind.Number, (int?)11700, PingReasons.BothReaders), (r.Kind, r.Number, r.Reason));
+        var result = PingInterpreter.Interpret(r with { Confidence = 0.5 }, OreCatalog.Default);
+        Assert.True(result.BothAgreed);
+        Assert.True(ReadConfirmer.SingleFrameProof(result));
+    }
+
+    [Fact]
+    public void A_sure_line_model_overrules_and_its_value_needs_three_reads()
+    {
+        Assert.Equal(0.93, LinePingReader.OverruleMean);
+        var (r, _) = Judge(First(11700, "11,700"), "15,600", 0.95);
+        Assert.Equal((PingReadKind.Number, (int?)15600, PingReasons.LineModelAlone), (r.Kind, r.Number, r.Reason));
+    }
+
+    [Fact]
+    public void A_lost_digit_is_overruled_however_unsure_the_line_model_is()
+    {
+        var (r, _) = Judge(First(7080, "7,080"), "17,080", 0.50);
+        Assert.Equal((int?)17080, r.Number);
+        Assert.Equal(PingReasons.LineModelAlone, r.Reason);
+    }
+
+    [Fact]
+    public void An_unsure_line_model_only_doubts_and_the_first_number_stands()
+    {
+        var (r, _) = Judge(First(11700, "11,700"), "15,600", 0.90);
+        Assert.Equal((int?)11700, r.Number);
+        Assert.Null(r.Reason);
+    }
+
+    [Fact]
+    public void A_line_with_no_known_number_leaves_the_first_reading_alone()
+    {
+        var (r, _) = Judge(First(11700, "11,700"), "CPLD", 0.99);
+        Assert.Equal((int?)11700, r.Number);
+        Assert.Null(r.Reason);
+    }
+
+    [Fact]
+    public void An_agreed_number_is_not_asked_about_again_where_it_stood()
+    {
+        var l = new Line("11,700", 0.9);
+        var reader = new LinePingReader(l.Read);
+        var look = new SecondLookPingReader(new Canned(First(11700, "11,700")), reader, reader);
+        look.Read(Big);
+        var again = Assert.Single(look.Read(Big));
+        Assert.Equal(1, l.Calls);
+        Assert.Equal(PingReasons.BothReaders, again.Reason);
+    }
+}
+
 /// <summary>The line model (models/textline) and labelled frames in fixtures/line-pings, both local only: skips without them.</summary>
 public sealed class LinePingFixtureFactAttribute : FactAttribute
 {

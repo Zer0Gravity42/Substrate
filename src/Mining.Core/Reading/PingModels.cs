@@ -9,6 +9,9 @@ public static class PingReasons
 {
     /// <summary>On a number read by the line model alone (no template or text-recognition agreement): it needs three reads to show.</summary>
     public const string LineModelAlone = "line model alone";
+
+    /// <summary>On a number the line model read the same as the reader that read it first: one read is enough to show it.</summary>
+    public const string BothReaders = "both readers agree";
 }
 
 /// <summary>
@@ -37,6 +40,9 @@ public sealed record PingResult(PingState State, PixelRect Bounds, int? Number, 
 
     /// <summary>The number was read by the line model alone (no template or text-recognition agreement): it needs three reads to show.</summary>
     public bool LineAlone { get; init; }
+
+    /// <summary>Two readers read this number off the same row (<see cref="PingReasons.BothReaders"/>): one read shows it.</summary>
+    public bool BothAgreed { get; init; }
 
     /// <summary>Every ground kind the number fits, in catalog order; empty when it fits none.</summary>
     public IReadOnlyList<GroundCandidate> Ground => GroundKinds ?? [];
