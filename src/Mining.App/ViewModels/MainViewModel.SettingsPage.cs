@@ -122,7 +122,7 @@ public sealed partial class MainViewModel
 
     // ---------------------------------------------------------------- game and about
 
-    /// <summary>The game's LIVE folder, once found (set by the app).</summary>
+    /// <summary>The game's channel folder (LIVE, PTU...), once found (set by the app).</summary>
     public string? LiveFolder
     {
         get => _liveFolder;
