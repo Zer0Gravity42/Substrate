@@ -177,6 +177,179 @@ def modifiers_of(context: ET.Element | None) -> list[ET.Element]:
         return []
     return [m for m in context.iter() if strip_ns(m.tag) == "CraftingGameplayPropertyModifierCommon"]
 
+TOKEN = re.compile(r"~mission\([^)]*\)")
+
+
+# Localities whose files name several systems together; the game has no single name for them.
+COMBINED_LOCALITIES = {
+    "stantonandnyx": "Stanton and Nyx",
+    "stantonandpyro": "Stanton and Pyro",
+    "pyroandnyx": "Pyro and Nyx",
+    "stantonpyronyx": "Stanton, Pyro and Nyx",
+}
+
+
+def lower_keys(strings: dict[str, str]) -> dict[str, str]:
+    return {k.lower(): v for k, v in strings.items()}
+
+
+def text_for(key: str | None, strings_lc: dict[str, str]) -> str | None:
+    """The game text for an '@key' (or a plain value); None when there is no key or it is missing."""
+    if not key:
+        return None
+    if key.startswith("@"):
+        return strings_lc.get(key[1:].lower())
+    return key
+
+
+def read_tag_names(records: Path) -> dict[str, str]:
+    """Tag name (lower case) -> tag id, from the game's tag database."""
+    out: dict[str, str] = {}
+    path = records / "tagdatabase" / "tagdatabase.tagdatabase.xml"
+    if not path.exists():
+        return out
+    for el in ET.parse(path).getroot().iter():
+        name, ref = el.attrib.get("tagName"), el.attrib.get("__ref")
+        if name and ref:
+            out[name.lower()] = ref.lower()
+    return out
+
+
+def read_org_strings(records: Path) -> dict[str, dict[str, str]]:
+    """Organisation file stem -> (tag id -> '@key') for the mission text each organisation uses."""
+    out: dict[str, dict[str, str]] = {}
+    for path in (records / "missiondata" / "pu_organizations").rglob("*.xml"):
+        tags: dict[str, str] = {}
+        for el in ET.parse(path).getroot().iter("MissionStringVariant"):
+            tag, string = el.attrib.get("tag"), el.attrib.get("string")
+            if tag and string:
+                tags.setdefault(tag.lower(), string)
+        out[path.stem.lower()] = tags
+    return out
+
+
+def resolve_title(value: str | None, strings_lc, tag_ids, org_tags, org_hints: list[str]) -> str | None:
+    """A contract's title in plain text. Titles that name a tag are looked up in the contractor's own text."""
+    text = text_for(value, strings_lc)
+    if text is None:
+        return None
+    m = re.fullmatch(r"~mission\(Contractor\|(\w+)\)", text)
+    if m:
+        tag = tag_ids.get(m.group(1).lower())
+        key = None
+        for stem in org_hints + list(org_tags):
+            key = org_tags.get(stem, {}).get(tag or "")
+            if key:
+                break
+        text = text_for(key, strings_lc) if key else None
+        if text is None:
+            return None
+    text = TOKEN.sub("\u2026", text).strip()  # runtime tokens, such as the target, are filled in by the game
+    return text or None
+
+
+def mission_tables(records: Path, strings: dict[str, str]) -> tuple[list[dict], list[dict], list[str]]:
+    """
+    The missions that pay out a blueprint (one row per contract and reward pool) and the reward pools they draw from.
+    Chance is the chance the mission pays out from that pool at all; a blueprint's own odds are chance / pool size.
+    """
+    strings_lc = lower_keys(strings)
+    tag_ids = read_tag_names(records)
+    org_tags = read_org_strings(records)
+
+    # Locality id -> the name a player sees. Pyro's sub-regions are named only by letter in the files.
+    localities: dict[str, str] = {}
+    for path in (records / "missiondata" / "pu_missionlocality").rglob("*.xml"):
+        root = read_root(path)
+        if root is None or not root.get("__ref"):
+            continue
+        stem = path.stem.lower()
+        if path.parent.name.lower() == "pyro_regions" and stem.startswith("region") and len(stem) == 7:
+            localities[root.get("__ref").lower()] = f"Pyro region {stem[-1].upper()}"
+        else:
+            localities[root.get("__ref").lower()] = COMBINED_LOCALITIES.get(stem) or strings_lc.get(stem) or stem.replace("_", " ").capitalize()
+
+    # Rank id -> (name, minimum reputation). The game's own minimum orders the ranks.
+    standings: dict[str, tuple[str, float]] = {}
+    for path in (records / "reputation" / "standings").rglob("*.xml"):
+        root = read_root(path)
+        if root is not None and root.get("__ref"):
+            name = text_for(root.get("displayName"), strings_lc) or path.stem
+            standings[root.get("__ref").lower()] = (name, float(root.get("minReputation", 0) or 0))
+
+    pools: dict[str, list[str]] = {}
+    for path in (records / "crafting" / "blueprintrewards").rglob("*.xml"):
+        root = read_root(path)
+        if root is None or not root.get("__ref"):
+            continue
+        members = [r.attrib.get("blueprintRecord", "").lower() for r in root.iter("BlueprintReward")]
+        pools[root.get("__ref").lower()] = [m for m in members if m]
+
+    missions: list[dict] = []
+    used_pools: set[str] = set()
+    ranks_seen: dict[str, float] = {}
+    contracts = records / "contracts"
+    for path in contracts.rglob("*.xml"):
+        raw = path.read_bytes()
+        if b"blueprintPool=" not in raw:
+            continue
+        root = ET.fromstring(raw)
+        parent = {child: el for el in root.iter() for child in el}
+        rel_parts = [p.lower() for p in path.relative_to(contracts).parts]
+        giver = giver_of(path.relative_to(contracts).as_posix())
+        for contract in root.iter():
+            if strip_ns(contract.tag) not in ("CareerContract", "Contract"):
+                continue
+            rewards = list(contract.iter("BlueprintRewards"))
+            if not rewards:
+                continue
+            # Parameters the contract may inherit from the generator that holds it.
+            handler = contract
+            while handler in parent and not strip_ns(handler.tag).startswith("ContractGeneratorHandler"):
+                handler = parent[handler]
+            h_params = handler.find("contractParams") if handler is not contract else None
+            def param(name: str) -> str | None:
+                for scope in (contract, h_params):
+                    if scope is None:
+                        continue
+                    for p in scope.iter("ContractStringParam"):
+                        if p.attrib.get("param") == name:
+                            return p.attrib.get("value")
+                return None
+            title = resolve_title(param("Title"), strings_lc, tag_ids, org_tags, rel_parts)
+            if title is None:
+                title = (contract.attrib.get("debugName") or path.stem).replace("_", " ")
+            contractor = text_for(param("Contractor"), strings_lc) or giver
+            locality = contract.find(".//ContractPrerequisite_Locality")
+            regions = []
+            if locality is not None:
+                name = localities.get(locality.attrib.get("localityAvailable", "").lower())
+                if name:
+                    regions.append(name)
+            standing = standings.get(contract.attrib.get("minStanding", "").lower())
+            rank = standing[0] if standing else None
+            if standing:
+                ranks_seen[standing[0]] = standing[1]
+            contract_id = (contract.attrib.get("id") or contract.attrib.get("debugName") or path.stem).lower()
+            for br in rewards:
+                pool = br.attrib.get("blueprintPool", "").lower()
+                if not pool:
+                    continue
+                used_pools.add(pool)
+                missions.append({
+                    "id": f"{contract_id}:{pool[:8]}",
+                    "contractor": contractor,
+                    "title": title,
+                    "rank": rank,
+                    "regions": regions,
+                    "chance": float(br.attrib.get("chance", 1)),
+                    "pool": pool,
+                })
+
+    pool_rows = [{"id": pid, "blueprints": pools[pid]} for pid in sorted(used_pools) if pid in pools]
+    rank_order = [name for name, _ in sorted(ranks_seen.items(), key=lambda kv: kv[1])]
+    return missions, pool_rows, rank_order
+
 
 def giver_of(rel: str) -> str:
     """The name of who gives a contract, from its path under contracts/ (contractgenerator/<guild>/... or contractgenerator/<file>.xml)."""
@@ -303,12 +476,16 @@ def build(records: Path, strings: dict[str, str], build_id: str) -> dict:
 
     if not blueprints:
         raise ShapeError("no blueprints found")
+    missions, pool_rows, rank_order = mission_tables(records, strings)
     return {
         "source": (f"Star Citizen {build_id} game files, read by scripts/blueprints/make_blueprints.py. "
                    "Figures belong to Cloud Imperium Games. A blueprint with no reward pool is marked noKnownSource; "
                    "the eight starting blueprints are not marked (the game files do not say which they are)."),
         "properties": sorted(used_properties.values(), key=lambda p: p["key"]),
         "blueprints": blueprints,
+        "ranks": rank_order,
+        "pools": pool_rows,
+        "missions": missions,
     }
 
 

@@ -212,19 +212,68 @@ public sealed class BlueprintsViewModel : ObservableObject
         : b.NoKnownSource ? "No known source: no mission reward gives it in the game files."
         : "In a reward pool, but the game files do not name who gives it.";
 
-    /// <summary>The short form for a list row: the first giver, or the note for no source.</summary>
-    private static string SourceSummary(Blueprint b) =>
-        b.GivenBy.Count > 0 ? b.GivenBy[0] + (b.GivenBy.Count > 1 ? " +" + (b.GivenBy.Count - 1) : "")
-        : b.NoKnownSource ? "No known source" : "In a reward pool";
+    /// <summary>The short form for a list row: the best source with its odds, else the first giver, else the note for no source.</summary>
+    private string SourceSummary(Blueprint b)
+    {
+        var best = _book.ObtainedFrom(b).FirstOrDefault();
+        if (best is not null) return $"{OddsText(best.Odds)} · {best.Contractor}"; // the odds first, so truncation never hides them
+        return b.GivenBy.Count > 0 ? b.GivenBy[0] + (b.GivenBy.Count > 1 ? " +" + (b.GivenBy.Count - 1) : "")
+            : b.NoKnownSource ? "No known source" : "In a reward pool";
+    }
+
+    /// <summary>The chance for one blueprint in a line: "14%", or one decimal place below 10%, or "0%".</summary>
+    public static string OddsText(double odds)
+    {
+        var pct = odds * 100;
+        if (pct <= 0) return "0%";
+        return pct >= 10
+            ? Math.Round(pct).ToString("0", CultureInfo.InvariantCulture) + "%"
+            : Math.Round(pct, 1).ToString("0.0", CultureInfo.InvariantCulture) + "%";
+    }
+
+    /// <summary>
+    /// The sources for the open blueprint, best odds first: each contractor's missions with the same title grouped, with their
+    /// rank span and regions. Empty when no mission in the game files pays the blueprint out.
+    /// </summary>
+    private IReadOnlyList<BlueprintSourceView> ObtainedViews(Blueprint b) =>
+        _book.ObtainedFrom(b).Select(block =>
+        {
+            var lines = block.Missions.GroupBy(m => m.Title, StringComparer.OrdinalIgnoreCase)
+                .Select(g => new BlueprintMissionLine(g.Key,
+                    $"{_book.RankRange(g.Select(m => m.Rank))} · {RegionText(g.SelectMany(m => m.Regions))}"))
+                .ToList();
+            var pays = block.Chance >= 1 ? "pays out every time" : $"pays out {OddsText(block.Chance)} of the time";
+            return new BlueprintSourceView(
+                block.Contractor,
+                OddsText(block.Odds) + " per mission",
+                $"One of {block.PoolSize.ToString(CultureInfo.InvariantCulture)} blueprints in this reward · {pays}",
+                lines,
+                $"Show {lines.Count.ToString(CultureInfo.InvariantCulture)} missions");
+        }).ToList();
+
+    private static string RegionText(IEnumerable<string> regions)
+    {
+        var names = regions.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (names.Count == 0) return "Any region";
+        return names.Count <= 3
+            ? string.Join(", ", names)
+            : string.Join(", ", names.Take(3)) + " +" + (names.Count - 3).ToString(CultureInfo.InvariantCulture);
+    }
 
     private readonly Dictionary<string, string> _haystacks = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>What a search looks in: the name, kind, maker and ingredients, each reduced to letters and digits and kept apart by a bar.</summary>
+    /// <summary>
+    /// What a search looks in: the name, kind, maker, ingredients, and each source's contractor and mission titles, each reduced to
+    /// letters and digits and kept apart by a bar.
+    /// </summary>
     private string Haystack(Blueprint b)
     {
         if (_haystacks.TryGetValue(b.Id, out var cached)) return cached;
+        var sources = _book.ObtainedFrom(b).SelectMany(block => new[] { block.Contractor }
+            .Concat(block.Missions.Select(m => m.Title)));
         var hay = string.Join("|", new[] { SearchKey(b.Name), SearchKey(BlueprintKinds.Label(b.Type, b.Subtype)), SearchKey(b.Maker) }
-            .Concat(b.Slots.Select(s => SearchKey(s.Ingredient))));
+            .Concat(b.Slots.Select(s => SearchKey(s.Ingredient)))
+            .Concat(sources.Select(SearchKey)));
         _haystacks[b.Id] = hay;
         return hay;
     }
@@ -340,7 +389,7 @@ public sealed class BlueprintsViewModel : ObservableObject
                 _picturePath, b.Id, b.Name, BlueprintKinds.Label(b.Type, b.Subtype), meta,
                 owned, fav, b.NoKnownSource && !owned, b.NoKnownSource && !owned ? UnobtainableNote : null,
                 targetText, missing.Count > 0,
-                targets.Count == 0 ? "" : string.Join(", ", targets), WikiUrl(b.Name), SourceText(b));
+                targets.Count == 0 ? "" : string.Join(", ", targets), WikiUrl(b.Name), SourceText(b), ObtainedViews(b));
         }
     }
 
@@ -447,4 +496,15 @@ public sealed class BlueprintsViewModel : ObservableObject
 /// <summary>The open blueprint's header.</summary>
 public sealed record BlueprintCard(
     string? PicturePath, string Id, string Name, string KindText, string MetaText, bool IsOwned, bool IsFavourite,
-    bool IsUnobtainable, string? UnobtainableText, string TargetText, bool CanTarget, string TargetOresText, string WikiUrl, string SourceText);
+    bool IsUnobtainable, string? UnobtainableText, string TargetText, bool CanTarget, string TargetOresText, string WikiUrl, string SourceText,
+    IReadOnlyList<BlueprintSourceView> ObtainedFrom)
+{
+    /// <summary>True when a mission in the game files pays this blueprint out.</summary>
+    public bool HasMissions => ObtainedFrom.Count > 0;
+}
+
+/// <summary>One contractor's source for a blueprint, as the page shows it: the odds, a line of detail, and the missions behind it.</summary>
+public sealed record BlueprintSourceView(string Contractor, string OddsText, string DetailText, IReadOnlyList<BlueprintMissionLine> Missions, string MissionsToggleText);
+
+/// <summary>One mission title in a source, with its rank span and regions.</summary>
+public sealed record BlueprintMissionLine(string Title, string Detail);

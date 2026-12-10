@@ -65,7 +65,9 @@ public class BlueprintsViewModelTests
         h.Vm.Search = "aves arms";
         Assert.Contains(h.Vm.Rows, r => r.Name == "Aves Arms");
         Assert.True(h.Vm.Rows.Count < Shipped.All.Count);
-        Assert.Equal(h.Vm.Rows.Count, Shipped.All.Count(b => b.Name.Contains("aves", StringComparison.OrdinalIgnoreCase) && b.Name.Contains("arms", StringComparison.OrdinalIgnoreCase)));
+        // Every blueprint whose name has both words is found; mission titles and contractors can add more.
+        var named = Shipped.All.Where(b => b.Name.Contains("aves", StringComparison.OrdinalIgnoreCase) && b.Name.Contains("arms", StringComparison.OrdinalIgnoreCase));
+        Assert.All(named, b => Assert.Contains(h.Vm.Rows, r => r.Id == b.Id));
     }
 
     [Theory]
@@ -143,6 +145,42 @@ public class BlueprintsViewModelTests
         Assert.Equal("https://starcitizen.tools/index.php?search=Aves%20Arms&go=Go", h.Vm.Card!.WikiUrl);
         h.Vm.OpenWikiCommand.Execute(null);
         Assert.Equal(["https://starcitizen.tools/index.php?search=Aves%20Arms&go=Go"], opened);
+    }
+
+    [Fact]
+    public void The_open_blueprint_lists_its_contractor_odds_and_missions()
+    {
+        var h = Make();
+        h.Vm.ChosenId = Shipped.All.First(b => b.Name == "Aril Arms").Id;
+        var card = h.Vm.Card!;
+        Assert.True(card.HasMissions);
+        var source = Assert.Single(card.ObtainedFrom, s => s.Contractor == "Shubin Interstellar");
+        Assert.Equal("14% per mission", source.OddsText);
+        Assert.Contains("One of 7 blueprints in this reward", source.DetailText);
+        Assert.Contains(source.Missions, m => m.Title == "XS Purchase Order: Ship Mined Ore" && m.Detail.StartsWith("Neutral · ", StringComparison.Ordinal));
+        Assert.Equal($"Show {source.Missions.Count} missions", source.MissionsToggleText);
+    }
+
+    [Fact]
+    public void Odds_read_as_whole_percent_and_one_decimal_below_ten()
+    {
+        Assert.Equal("14%", BlueprintsViewModel.OddsText(1.0 / 7));
+        Assert.Equal("3.6%", BlueprintsViewModel.OddsText(0.25 / 7));
+        Assert.Equal("0%", BlueprintsViewModel.OddsText(0));
+        Assert.Equal("100%", BlueprintsViewModel.OddsText(1));
+    }
+
+    [Fact]
+    public void The_list_row_names_the_best_contractor_with_its_odds_and_search_finds_contractors()
+    {
+        var h = Make();
+        var aril = Shipped.All.First(b => b.Name == "Aril Arms");
+        var row = h.Vm.Rows.First(r => r.Id == aril.Id);
+        Assert.StartsWith("14% · Shubin Interstellar", row.SourceText, StringComparison.Ordinal);
+        h.Vm.Search = "shubin";
+        Assert.Contains(h.Vm.Rows, r => r.Id == aril.Id);
+        h.Vm.Search = "purchase order ship mined";
+        Assert.Contains(h.Vm.Rows, r => r.Id == aril.Id);
     }
 
     [Fact]
