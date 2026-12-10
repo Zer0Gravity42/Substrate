@@ -818,6 +818,52 @@ public class UiRenderTests
     }
 
     [Fact]
+    public void A_click_on_a_blueprint_slider_thumb_reaches_the_thumb()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var settings = new Settings();
+            var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+            vm.Blueprints.ChosenId = Mining.Core.Crafting.BlueprintBook.Default.All.First(b => b.Name == "Aril Arms").Id;
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("blueprints");
+            window.UpdateLayout();
+
+            static IEnumerable<T> FindAll<T>(DependencyObject root) where T : DependencyObject
+            {
+                for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+                {
+                    var c = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+                    if (c is T t) yield return t;
+                    foreach (var deep in FindAll<T>(c)) yield return deep;
+                }
+            }
+            // Aril Arms has two sliders (Plating, Insulative Liner); the third slot has no effect and so no slider.
+            var sliders = FindAll<System.Windows.Controls.Slider>(window).Where(sl => sl.IsVisible).ToList();
+            Assert.Equal(2, sliders.Count);
+            var misses = new List<string>();
+            foreach (var slider in sliders)
+            {
+                var thumb = FindAll<System.Windows.Controls.Primitives.Thumb>(slider).First();
+                var centre = thumb.TranslatePoint(new Point(thumb.ActualWidth / 2, thumb.ActualHeight / 2), window);
+                var chain = new List<string>();
+                System.Windows.Media.VisualTreeHelper.HitTest(window, null,
+                    r => { chain.Add(r.VisualHit.GetType().Name); return System.Windows.Media.HitTestResultBehavior.Stop; },
+                    new System.Windows.Media.PointHitTestParameters(centre));
+                if (chain.FirstOrDefault() is not ("Ellipse" or "Thumb")) misses.Add($"thumb at {centre} hit {chain.FirstOrDefault()}");
+            }
+            var msg = string.Join("; ", misses);
+            window.Close();
+            Assert.True(misses.Count == 0, msg);
+        });
+    }
+
+    [Fact]
     public void The_loadout_page_draws_a_mole_against_a_rock()
     {
         Ui.Value.Invoke(() =>
