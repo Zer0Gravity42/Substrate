@@ -69,6 +69,38 @@ public class ReadConfirmerTests
         Assert.True(Confirmed(c.Pings([LineNumber(3200)], null, T0)));
     }
 
+    [Theory]
+    [InlineData(17080, 7080)]   // its thin first 1 lost
+    [InlineData(63000, 3000)]
+    [InlineData(39000, 3900)]   // its last figure lost
+    public void A_read_with_a_figure_lost_counts_for_the_whole_number(int whole, int part)
+    {
+        var c = new ReadConfirmer();
+        c.Pings([Number(whole)], null, T0);
+        c.Pings([Number(whole)], null, T0);
+        var shown = Assert.Single(c.Pings([Number(part)], null, T0));
+        Assert.Equal(whole, shown.Result.Number);
+    }
+
+    [Fact]
+    public void A_fragment_needs_three_reads_of_the_whole_number_and_never_shows_itself()
+    {
+        var c = new ReadConfirmer();
+        c.Pings([Number(17080)], null, T0);
+        var shown = Assert.Single(c.Pings([Number(7080)], null, T0));
+        Assert.Null(shown.Result.Number);               // two reads of 17,080 with the fragment: not yet
+        Assert.Equal(17080, Assert.Single(c.Pings([Number(17080)], null, T0)).Result.Number);
+    }
+
+    [Fact]
+    public void A_number_the_line_model_read_alone_has_no_fragments()
+    {
+        var c = new ReadConfirmer();
+        c.Pings([LineNumber(17080)], null, T0);
+        c.Pings([Number(7080)], null, T0);
+        Assert.Equal(7080, Assert.Single(c.Pings([Number(7080)], null, T0)).Result.Number);
+    }
+
     [Fact]
     public void A_single_read_is_never_confirmed()
     {

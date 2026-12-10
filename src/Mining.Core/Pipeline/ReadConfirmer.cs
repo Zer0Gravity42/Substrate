@@ -30,7 +30,8 @@ public sealed class ReadConfirmer
 
     private static readonly IReadOnlySet<string> NoTargets = new HashSet<string>();
 
-    private readonly List<(int Number, PixelRect Bounds, DateTime? At)> _window = [];
+    /// <summary>The reads of numbers kept: the number, where, when, whether the line model read it alone, and how it was shown.</summary>
+    private readonly List<(int Number, PixelRect Bounds, DateTime? At, bool Alone, PingView View)> _window = [];
     private string? _lastPanel;
     private int _panelMisses;
 
@@ -53,7 +54,7 @@ public sealed class ReadConfirmer
             _window.RemoveAll(w => w.At is { } seen && at - seen > TimeSpan.FromSeconds(WindowSeconds));
 
         var shown = new List<PingView>(pings.Count);
-        var readNow = new List<(int Number, PixelRect Bounds, DateTime? At)>();
+        var readNow = new List<(int Number, PixelRect Bounds, DateTime? At, bool Alone, PingView View)>();
         foreach (var ping in pings)
         {
             if (ping.Result.State is PingState.Ship or PingState.Unclear || ping.Result.Number is not int number)
@@ -61,13 +62,26 @@ public sealed class ReadConfirmer
                 shown.Add(ping);
                 continue;
             }
+            // A figure lost off a number read moments ago ("17,080" with its thin 1 gone reads 7,080) is not a new number: it
+            // counts for the whole one, never shows itself, and needs three reads like a repaired one. Only a number not read
+            // by the line model alone can be the whole: that reader can take the pin for a leading figure.
+            var view = ping;
+            var repaired = false;
+            var whole = _window.LastOrDefault(w => !w.Alone && FragmentOf(number, w.Number) && Near(w.Bounds, ping.Result.Bounds));
+            if (whole.View is { } wholeView)
+            {
+                number = whole.Number;
+                view = wholeView with { Result = wholeView.Result with { Bounds = ping.Result.Bounds } };
+                repaired = true;
+            }
             // Counted against the window as it stood before this read: two tags with one number in the same read do not
             // agree with each other.
             var agreeing = 1 + _window.Count(w => w.Number == number && Near(w.Bounds, ping.Result.Bounds));
-            readNow.Add((number, ping.Result.Bounds, now));
-            if (SingleFrameProof(ping.Result) || agreeing >= RequiredReads(ping.Result))
+            readNow.Add((number, ping.Result.Bounds, now, ping.Result.LineAlone, view));
+            var proof = !repaired && SingleFrameProof(ping.Result);
+            if (proof || agreeing >= (repaired ? 3 : RequiredReads(ping.Result)))
             {
-                shown.Add(ping);
+                shown.Add(view);
                 continue;
             }
             var waiting = new PingResult(PingState.Unclear, ping.Result.Bounds, null, [], ping.Result.Raw);
@@ -84,6 +98,19 @@ public sealed class ReadConfirmer
 
     /// <summary>The reads of a number the window needs before it shows: three for the line model alone, two for the rest.</summary>
     public static int RequiredReads(PingResult result) => result.LineAlone ? 3 : 2;
+
+    /// <summary>
+    /// Whether <paramref name="part"/> is <paramref name="whole"/> with its last figure or its leading figures lost (7,080 of
+    /// 17,080; 3,900 of 39,000; 3,000 of 63,000). The tables cannot object: every multiple of 3,000 or 4,000 is a signature.
+    /// </summary>
+    public static bool FragmentOf(int part, int whole)
+    {
+        if (part <= 0 || whole <= part) return false;
+        if (whole == part * 10) return true;
+        for (long p = 10; p <= 100_000 && p <= whole; p *= 10)
+            if (p > part && whole % p == part) return true;
+        return false;
+    }
 
     /// <summary>
     /// The panel to show for this read, remembering a valid panel's content for the next. No panel at all (a
