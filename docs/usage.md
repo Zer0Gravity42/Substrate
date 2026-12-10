@@ -100,8 +100,8 @@ are running.
   rule: rock icon, ship rule, confidence floor and margin, thousands format. The line model then checks each
   number it reads. When the line model is sure of a different number it wins; when it only lost a digit or is
   unsure, the template reading stands. A number both readers agree on can show after a single read.
-- **Windows text recognition (OCR)** is off by default and nothing needs it. To use it as an extra reader, set
-  `useWindowsTextRecognition` to `true` in `settings.json` and restart. It needs the Windows **English (United
+- **Windows text recognition (OCR)** is off by default and nothing needs it. To use it as an extra reader, tick
+  **Also read pings with Windows text recognition** in Settings and restart. It needs the Windows **English (United
   States)** language with its text recognition (OCR) part (Settings > Time & language > Language & region).
 
 A tag that reads the same number at the same place for about 15 seconds without moving is treated as a mark on

@@ -902,6 +902,13 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Read the screen instead of the game window, so Windows draws no capture border (used from the next frame).</summary>
+    /// <summary>Windows text recognition as an extra ping reader (off by default; used from the next start).</summary>
+    public bool UseWindowsTextRecognition
+    {
+        get => _get().UseWindowsTextRecognition;
+        set { Change(s => s.UseWindowsTextRecognition = value); Raise(); }
+    }
+
     public bool CaptureScreenCopy
     {
         get => _get().CaptureScreenCopy;

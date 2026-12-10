@@ -61,4 +61,18 @@ public class TextRecognitionSettingTests
         Assert.Equal(1, created);
         Assert.True(setup.TwoReaderMode);
     }
+
+    [Fact]
+    public void The_switch_in_settings_changes_and_saves_the_choice()
+    {
+        var settings = new Settings();
+        var saved = 0;
+        var vm = new Mining.App.ViewModels.MainViewModel(() => settings, _ => saved++, OreCatalog.Default);
+
+        Assert.False(vm.UseWindowsTextRecognition);
+        vm.UseWindowsTextRecognition = true;
+
+        Assert.True(settings.UseWindowsTextRecognition);
+        Assert.True(saved > 0);
+    }
 }
