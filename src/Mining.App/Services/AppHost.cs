@@ -89,6 +89,10 @@ public sealed class AppHost : IDisposable
     private volatile string? _gameBuild;
     private volatile string? _logSystem;
 
+    /// <summary>The place Game.log last named (tells clusters with the same ping number apart), and the player's career.</summary>
+    private volatile string? _logPlace;
+    private readonly Mining.Core.Career.CareerTracker _career;
+
     /// <summary>True when the game's log was written to in the last ten minutes, that is, the game is running and the log is this session's.</summary>
     private static bool LogIsLive() =>
         Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder() is { } live
@@ -134,7 +138,11 @@ public sealed class AppHost : IDisposable
                 _settings.Snapshot().StatsInstallId, version, DateTime.UtcNow, CancellationToken.None));
             var share = _statsService = new StatsService(_settings.Snapshot, _stats, paths.StatsOutbox,
                 new Mining.Core.Stats.StatsUploader(_http, UploadService.Worker),
-                s => Mining.Core.Stats.StatsEnvironment.From(s, version, windows, monitors, scale));
+                s => Mining.Core.Stats.StatsEnvironment.From(s, version, windows, monitors, scale) with
+                {
+                    CareerRank = ViewModel.Career?.Rank ?? 0,
+                    CareerAchievements = ViewModel.Career?.Earned,
+                });
             share.StatusChanged += () => Post(() => ViewModel.ShareStatusText = share.Status);
             ViewModel.ShareStatsSwitchedOff += share.SharingOff;
             ViewModel.PropertyChanged += (_, e) =>
@@ -165,6 +173,12 @@ public sealed class AppHost : IDisposable
         var ledger = new Mining.Core.Refining.RefineryLedger(IsReplay ? null : paths.RefineryLedger);
         ledger.Load();
         ViewModel.RefineryLedger = ledger;
+        // The career: permanent counts in career.json (memory only for a replay), worked out with the ledger.
+        var careerStore = new Mining.Core.Career.CareerStore(IsReplay ? null : paths.Career);
+        careerStore.Load();
+        _career = new Mining.Core.Career.CareerTracker(careerStore);
+        if (_stats is { } scanned) _career.BackfillRocks(scanned.Lifetime.RocksScanned);
+        ViewModel.CareerTracker = _career;
         var orders = new Mining.Core.Refining.RefineryBook(IsReplay ? null : paths.RefineryOrders);
         orders.Load();
         ViewModel.RefineryOrders = orders;
@@ -192,7 +206,7 @@ public sealed class AppHost : IDisposable
             {
                 _logScanBusy = false;
                 ViewModel.OwnedBlueprints = owned;
-                if (t.IsCompletedSuccessfully && t.Result is { } logged) _logSystem = logged.System;
+                if (t.IsCompletedSuccessfully && t.Result is { } logged) (_logSystem, _logPlace) = (logged.System, Mining.Core.Career.CareerReads.PlaceOf(logged));
                 // The log wins over a saved system when the game is running (its log was written in the last ten minutes);
                 // with the game closed, the log is an old session's and only fills an empty picker.
                 if (t.IsCompletedSuccessfully && t.Result is { } where && (!ViewModel.HasLocation || LogIsLive())) ViewModel.LocationFromLog(where);
@@ -205,6 +219,10 @@ public sealed class AppHost : IDisposable
             ViewModel.AddReaderWarning(settingsProblem);
         if (ledger.LoadProblem is { } ledgerProblem)
             ViewModel.AddReaderWarning(ledgerProblem);
+        if (careerStore.LoadProblem is { } careerProblem)
+            ViewModel.AddReaderWarning(careerProblem);
+        if (_career.SaveProblem is { } careerSaveProblem)
+            ViewModel.AddReaderWarning(careerSaveProblem);
 
         _prices = new PriceService(_http, paths.PriceCache, () => DateTimeOffset.Now, paths.MarketCache, catalog);
         _prices.Fetched += ok => _stats?.PriceLookup(ok);
@@ -288,6 +306,8 @@ public sealed class AppHost : IDisposable
                         LookForRefinery(seen, state);
                     if (!replay)
                         CountStats(state, recorder.Last is { } counted && ReferenceEquals(counted.State, state) ? counted.Frame : null);
+                    if (!replay)
+                        CountCareer(state);
                     return state;
                 }
                 _loop = new ReadLoop(Tick, state => Post(() => OnState(state)),
@@ -584,6 +604,20 @@ public sealed class AppHost : IDisposable
         }
     }
 
+    /// <summary>On the read thread, after a tick: new clusters and rocks for the career; the page is redrawn when one counted. Never throws.</summary>
+    private void CountCareer(OverlayState state)
+    {
+        try
+        {
+            if (Mining.Core.Career.CareerReads.Observe(_career, state, _logSystem, _logPlace, DateTime.UtcNow))
+                Post(ViewModel.RefreshCareer);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Counting must never stop the reader.
+        }
+    }
+
     private int _statsWidth; // read thread only
     private int _statsHeight;
 
@@ -727,6 +761,7 @@ public sealed class AppHost : IDisposable
             if (t.IsCompletedSuccessfully && t.Result.Where is { } where)
             {
                 _logSystem = where.System;
+                _logPlace = Mining.Core.Career.CareerReads.PlaceOf(where);
                 ViewModel.LocationFromLog(where);
             }
             if (t.IsCompletedSuccessfully && t.Result.Info is { } info)

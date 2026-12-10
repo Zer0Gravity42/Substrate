@@ -189,6 +189,29 @@ public class StatsSummaryV2Tests : IDisposable
     }
 
     [Fact]
+    public void The_career_block_has_the_rank_number_and_codes_only()
+    {
+        var env = Env() with { CareerRank = 2, CareerAchievements = ["a24", "a18", "a18", "Regular", "a31", "a00"] };
+        using var doc = JsonDocument.Parse(StatsSummary.Build(new ShareBuffer(), env, Id, Now));
+        var json = doc.RootElement.GetRawText();
+        var career = doc.RootElement.GetProperty("career");
+
+        Assert.Equal(2, career.GetProperty("ranksReached").GetInt32());
+        Assert.Equal(["a18", "a24"], career.GetProperty("achievements").EnumerateArray().Select(e => e.GetString()));
+        Assert.DoesNotContain("Rookie", json);
+        Assert.DoesNotContain("Regular", json);
+    }
+
+    [Theory]
+    [InlineData(-3, 0)]
+    [InlineData(16, 15)]
+    public void The_career_rank_stays_within_the_ladder(int rank, int sent)
+    {
+        using var doc = JsonDocument.Parse(StatsSummary.Build(new ShareBuffer(), Env() with { CareerRank = rank }, Id, Now));
+        Assert.Equal(sent, doc.RootElement.GetProperty("career").GetProperty("ranksReached").GetInt32());
+    }
+
+    [Fact]
     public void Sharing_off_keeps_nothing()
     {
         var stats = Sharing(on: false);

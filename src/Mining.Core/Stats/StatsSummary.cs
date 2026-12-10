@@ -7,10 +7,12 @@ using Mining.Core.Ores;
 namespace Mining.Core.Stats;
 
 /// <summary>
-/// The app's side of a summary: its version, the Windows version, the number of monitors, the Windows display scale, and
-/// the options the player has on (theme, price source, break mode).
+/// The app's side of a summary: its version, the Windows version, the number of monitors, the Windows display scale, the
+/// options the player has on (theme, price source, break mode), and the player's career: the rank number and the codes of
+/// the achievements earned. The career goes with every summary but never makes one due on its own.
 /// </summary>
-public sealed record StatsEnvironment(string AppVersion, string Windows, int Monitors, double DisplayScale, string Palette, string PriceSource, string BreakMode)
+public sealed record StatsEnvironment(string AppVersion, string Windows, int Monitors, double DisplayScale, string Palette, string PriceSource, string BreakMode,
+    int CareerRank = 0, IReadOnlyList<string>? CareerAchievements = null)
 {
     /// <summary>The environment with the options read from the settings.</summary>
     public static StatsEnvironment From(Config.Settings s, string appVersion, string windows, int monitors, double displayScale)
@@ -48,6 +50,9 @@ public static partial class StatsSummary
 
     [GeneratedRegex(@"^[0-9a-f]{32}$")]
     private static partial Regex IdText();
+
+    [GeneratedRegex(@"^a(0[1-9]|[12][0-9]|30)$")]
+    private static partial Regex CareerCode();
 
     private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
 
@@ -205,7 +210,12 @@ public static partial class StatsSummary
                 ["places"] = new JsonArray(r.Places.Select(p => (JsonNode?)p).ToArray()),
             }).ToArray()),
             ["routePlacesLeftOut"] = placesLeftOut,
-            ["career"] = new JsonObject { ["ranksReached"] = 0, ["achievements"] = new JsonArray() },
+            ["career"] = new JsonObject
+            {
+                ["ranksReached"] = Math.Clamp(env.CareerRank, 0, Career.CareerRules.Ranks.Count),
+                ["achievements"] = new JsonArray((env.CareerAchievements ?? []).Where(c => c is not null && CareerCode().IsMatch(c)).Distinct()
+                    .Order(StringComparer.Ordinal).Select(c => (JsonNode?)c).ToArray()),
+            },
             ["usageDays"] = new JsonArray(b.UsageDays.Take(ShareBuffer.MaxUsageDays).Where(u => u is not null && DayText().IsMatch(u.Day ?? "")).OrderBy(u => u.Day, StringComparer.Ordinal)
                 .Select(u => (JsonNode?)new JsonObject { ["day"] = u.Day, ["minutes"] = Math.Max(0, u.Minutes), ["sessions"] = Math.Max(0, u.Sessions), ["gameMinutes"] = Math.Max(0, u.GameMinutes) }).ToArray()),
             ["shipMinutes"] = new JsonArray(b.ShipMinutes.Take(ShareBuffer.MaxShipRows).Where(r => r is not null && DayText().IsMatch(r.Day ?? "") && r.Ship is not null && ShipText().IsMatch(r.Ship))

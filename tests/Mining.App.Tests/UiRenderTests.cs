@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -149,6 +150,193 @@ public class UiRenderTests
         });
     }
 
+
+    private static IEnumerable<T> Below<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T hit) yield return hit;
+            foreach (var deeper in Below<T>(child)) yield return deeper;
+        }
+    }
+
+    private static MainWindow CareerWindow(int height, out MainViewModel vm)
+    {
+        var settings = new Settings();
+        vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+        var ledger = new Mining.Core.Refining.RefineryLedger();
+        for (var i = 1; i <= 6; i++)
+            ledger.Add(new Mining.Core.Refining.LedgerEntry($"o{i}:0", "2026-12-09", "Levski", "Dinyx Solventation", i % 2 == 0 ? "Stileron" : "Iron", 905, 32, null, null, null, 60, false));
+        vm.RefineryLedger = ledger;
+        vm.CareerTracker = new Mining.Core.Career.CareerTracker(new Mining.Core.Career.CareerStore(null));
+        var window = new MainWindow(vm, (_, _) => false)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+            Width = 1280, Height = height,
+        };
+        window.Show();
+        window.UpdateLayout();
+        return window;
+    }
+
+    [Fact]
+    public void The_career_pip_floats_in_the_bottom_right_corner_at_the_mockup_size()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out _);
+            var pip = Below<CareerPip>(window).Single();
+            var page = Below<ContentControl>(window).First(c => ReferenceEquals(c.Content, window.Shell.View));
+            var pipBox = pip.TransformToAncestor(window).TransformBounds(new Rect(pip.RenderSize));
+            var pageBox = page.TransformToAncestor(window).TransformBounds(new Rect(page.RenderSize));
+            Draw(pip, (int)pip.ActualWidth, (int)pip.ActualHeight, "career-pip.png");
+            window.Close();
+
+            Assert.InRange(pipBox.Width, 240, 300);
+            Assert.InRange(pipBox.Height, 50, 80);
+            // It floats: it sits inside the page area (taking none of its height) and hugs the right and bottom edges.
+            Assert.True(pipBox.Bottom <= pageBox.Bottom + 1 && pipBox.Top >= pageBox.Bottom - 100, $"pip {pipBox} page {pageBox}");
+            Assert.True(pipBox.Right <= pageBox.Right + 1 && pipBox.Right >= pageBox.Right - 30, $"pip {pipBox} page {pageBox}");
+        });
+    }
+
+    [Fact]
+    public void The_career_panel_pulls_up_above_the_pip_and_stays_inside_the_window()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            foreach (var height in new[] { 900, 600 })
+            {
+                var window = CareerWindow(height, out var vm);
+                var panel = Below<CareerPanel>(window).Single();
+                Assert.False(panel.IsVisible, "the panel starts closed");
+
+                vm.ToggleCareerPanel();
+                window.UpdateLayout();
+                Draw(panel, 820, (int)panel.ActualHeight, $"career-panel-{height}.png");
+
+                var pip = Below<CareerPip>(window).Single();
+                var pipBox = pip.TransformToAncestor(window).TransformBounds(new Rect(pip.RenderSize));
+                var box = panel.TransformToAncestor(window).TransformBounds(new Rect(panel.RenderSize));
+                var content = ((FrameworkElement)window.Content).ActualHeight;
+                window.Close();
+
+                Assert.True(panel.RenderSize.Width >= 560, $"panel is {panel.RenderSize.Width} wide");
+                Assert.True(box.Bottom <= pipBox.Top + 1, $"panel {box} overlaps the pip {pipBox} at {height}");
+                Assert.True(box.Top >= 0 && box.Right <= 1280 + 1 && box.Bottom <= content + 1, $"panel {box} leaves the window at {height}");
+            }
+        });
+    }
+
+    [Fact]
+    public void The_rank_ladder_and_the_xp_bar_share_their_left_and_right_edges()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            var panel = Below<CareerPanel>(window).Single();
+            var steps = Below<Border>((FrameworkElement)panel.FindName("Ladder")).Where(b => b.DataContext is CareerLadderStep).ToList();
+            var bar = (FrameworkElement)panel.FindName("XpBar");
+            var barBox = bar.TransformToAncestor(panel).TransformBounds(new Rect(bar.RenderSize));
+            var left = steps.Min(b => b.TransformToAncestor(panel).TransformBounds(new Rect(b.RenderSize)).Left);
+            var right = steps.Max(b => b.TransformToAncestor(panel).TransformBounds(new Rect(b.RenderSize)).Right);
+            window.Close();
+
+            Assert.InRange(barBox.Left - left, -0.5, 0.5);
+            Assert.InRange(barBox.Right - right, -0.5, 0.5);
+        });
+    }
+
+    [Fact]
+    public void The_rank_ladder_and_the_xp_bar_are_different_colours()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            var panel = Below<CareerPanel>(window).Single();
+            var reached = Below<Border>((FrameworkElement)panel.FindName("Ladder")).First(b => b.DataContext is CareerLadderStep { Reached: true, Current: false });
+            var bar = (ProgressBar)panel.FindName("XpBar");
+            bar.ApplyTemplate();
+            var indicator = (Border)bar.Template.FindName("PART_Indicator", bar);
+            var ladderColour = ((SolidColorBrush)reached.Background).Color;
+            var barColour = ((SolidColorBrush)indicator.Background).Color;
+            window.Close();
+
+            Assert.NotEqual(barColour, ladderColour);
+        });
+    }
+
+    [Fact]
+    public void The_xp_info_stays_folded_until_it_is_opened()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            var panel = Below<CareerPanel>(window).Single();
+            var toggle = (ToggleButton)panel.FindName("XpInfoToggle");
+            var text = (UIElement)panel.FindName("XpInfoText");
+            var folded = text.Visibility;
+
+            toggle.IsChecked = true;
+            var opened = text.Visibility;
+            window.Close();
+
+            Assert.Equal(Visibility.Collapsed, folded);
+            Assert.Equal(Visibility.Visible, opened);
+        });
+    }
+
+    [Fact]
+    public void The_career_panel_fits_the_default_window_without_scrolling()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            var panel = Below<CareerPanel>(window).Single();
+            var scroll = Below<ScrollViewer>(panel).First();
+            var overflow = scroll.ExtentHeight - scroll.ViewportHeight;
+            window.Close();
+
+            Assert.True(overflow <= 0.5, $"the panel is {overflow:0} px taller than the window leaves room for");
+        });
+    }
+
+    [Fact]
+    public void Escape_and_a_click_elsewhere_close_the_career_panel_but_a_click_inside_does_not()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            var panel = Below<CareerPanel>(window).Single();
+            var page = (FrameworkElement)window.Shell.View;
+
+            void Click(FrameworkElement target) => target.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            { RoutedEvent = UIElement.PreviewMouseDownEvent, Source = target });
+
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            Click(panel);
+            Assert.True(vm.CareerPanelOpen, "a click inside the panel keeps it open");
+
+            Click(page);
+            Assert.False(vm.CareerPanelOpen, "a click on the page closes it");
+
+            vm.ToggleCareerPanel();
+            window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, Environment.TickCount, Key.Escape)
+            { RoutedEvent = Keyboard.KeyDownEvent });
+            Assert.False(vm.CareerPanelOpen, "Escape closes it");
+            window.Close();
+        });
+    }
 
     [Fact]
     public void The_ships_page_draws_each_ship_from_above_with_its_markers()
