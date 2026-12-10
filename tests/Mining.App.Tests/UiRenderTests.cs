@@ -987,6 +987,67 @@ public class UiRenderTests
     }
 
     [Fact]
+    public void Ready_refinery_orders_are_green_and_refining_ones_are_not()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.Zero);
+            var vm = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default) { Clock = () => now };
+            var book = new Mining.Core.Refining.RefineryBook();
+            book.Add("ARC-L1 Wide Forest Station", "Quantainium", 32, now.AddHours(-3), TimeSpan.FromHours(2)); // done
+            book.Add("CRU-L1 Ambitious Dream Station", "Bexalite", 12.5, now, TimeSpan.FromMinutes(83)); // still refining
+            vm.RefineryOrders = book;
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("refinery");
+            window.UpdateLayout();
+
+            var good = ((SolidColorBrush)Application.Current.Resources["Good"]).Color;
+            static Color? Fill(Brush? brush) => (brush as SolidColorBrush)?.Color;
+            static Color? Stripe(DependencyObject from)
+            {
+                for (var up = VisualTreeHelper.GetParent(from); up != null; up = VisualTreeHelper.GetParent(up))
+                    if (up is Border { BorderThickness.Left: 3 } row) return Fill(row.BorderBrush);
+                return null;
+            }
+
+            var chips = Below<Border>(window).Where(b => b.Child is TextBlock).ToList();
+            var ready = chips.Single(b => ((TextBlock)b.Child).Text == "READY");
+            var refining = chips.Single(b => ((TextBlock)b.Child).Text == "REFINING");
+            Assert.Equal(good, Fill(ready.Background));
+            Assert.NotEqual(good, Fill(refining.Background));
+            Assert.Equal(good, Stripe(ready));
+            Assert.NotEqual(good, Stripe(refining));
+
+            var label = Below<TextBlock>(window).Single(t => t.Text == "READY TO COLLECT");
+            var count = ((Panel)VisualTreeHelper.GetParent(label)).Children.OfType<TextBlock>().Last();
+            Assert.Equal(good, Fill(count.Foreground));
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public void Dark_text_on_the_green_ready_chip_reads_in_every_theme()
+    {
+        static double Lum(string hex)
+        {
+            var v = int.Parse(hex.TrimStart('#'), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
+            static double Lin(int c) { var s = c / 255.0; return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4); }
+            return 0.2126 * Lin((v >> 16) & 0xFF) + 0.7152 * Lin((v >> 8) & 0xFF) + 0.0722 * Lin(v & 0xFF);
+        }
+        foreach (var theme in Mining.App.Themes.ThemeManager.All)
+        {
+            var (a, b) = (Lum(theme.Tokens["OnGold"]), Lum(theme.Tokens["Good"]));
+            var ratio = (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+            Assert.True(ratio >= 4.5, $"{theme.Name}: ready chip text on green is {ratio:F2}:1");
+        }
+    }
+
+    [Fact]
     public void The_ore_finder_draws_an_ore_with_its_places_and_blueprints()
     {
         Ui.Value.Invoke(() =>

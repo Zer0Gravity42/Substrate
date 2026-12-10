@@ -203,6 +203,27 @@ hashing your PC and Windows user names, so the developer cannot read those names
 - **How long:** deleted after 14 days. Ask the developer to delete something sooner.
 - **How to stop:** untick the Scan-page checkbox. Frames still waiting on your PC stay there until sent or deleted.
 
+## Discord (optional)
+
+Signing in is off unless you do it. Settings > Discord has the sign-in button, Save now, Sign out and
+Unlink and delete online data. Sign-in opens Discord in your browser and waits on 127.0.0.1, port 53134, until
+Discord sends you back. Substrate keeps your Discord name, display name, ID and profile picture (on your PC, and
+in the developer's storage for the account), and a copy of your career saved online. It never keeps your Discord
+access token. The sign-in token on your PC is encrypted for your Windows user.
+
+Signed in, the career is saved online about once an hour when it has changed, on close, and on Save now. If an
+online copy already exists when you sign in on a second PC, it is merged into this PC's files the next time Substrate
+starts, and the files it changes are kept as `*.before-restore` beside them. Nothing is uploaded from a PC until it has
+taken in that online copy.
+
+The profile card (Settings > Discord > Show what I'm doing on my Discord profile) is on by default. While Star Citizen
+runs and the Discord app is open, your profile shows "Mining in <system>" and your rank, with a timer. It talks only to
+the Discord app on your PC through its local pipe, needs no sign-in, and sends nothing to the developer. Turning it off
+clears the card.
+
+Sign out keeps the online copy and revokes this PC's token. Unlink and delete online data asks first, then deletes the
+online copy and the account, and signs out. Your PC keeps its own files either way.
+
 ## Sharing stats (on by default, anonymous)
 
 Substrate sends the developer a short summary of what is new about once an hour while it runs and when you close it,
@@ -225,6 +246,8 @@ The summary holds:
 - the app and Windows versions, your screen size, display scaling, number of monitors, how the game is captured and the
   game build
 - counts of updates, price lookups and errors
+- your career rank and the codes of the achievements you have earned (codes only, never a name)
+- whether your Discord link and profile card are on, and how often a sign-in or online save worked or failed (never a name or ID)
 - a small ping each time the app starts
 
 It never holds your player name, chat, coordinates, exact times (only UTC dates), file paths, your PC or Windows user
