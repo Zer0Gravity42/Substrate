@@ -92,7 +92,7 @@ public sealed class BlueprintSlotRow : ObservableObject
     /// </summary>
     public bool HasEffect { get; }
 
-    public string NoEffectText => HasEffect ? "" : "Any quality crafts the same";
+    public string NoEffectText => HasEffect ? "" : "This material does not affect stats in game right now.";
 }
 
 /// <summary>

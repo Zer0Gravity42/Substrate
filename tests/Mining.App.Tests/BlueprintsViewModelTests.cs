@@ -171,7 +171,7 @@ public class BlueprintsViewModelTests
         var slots = h.Vm.Slots;
         Assert.Equal(["Plating", "Insulative Liner", "Plating Barrier"], slots.Select(s => s.Name).ToArray());
         Assert.Equal([true, true, false], slots.Select(s => s.HasEffect).ToArray());
-        Assert.Equal("Any quality crafts the same", slots[2].NoEffectText);
+        Assert.Equal("This material does not affect stats in game right now.", slots[2].NoEffectText);
         Assert.Equal("", slots[0].NoEffectText);
 
         slots[0].QualityValue = 1000;
