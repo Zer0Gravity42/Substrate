@@ -55,7 +55,7 @@ Early and rough. Tested at 3840x2160 with the default FOV, 86.
 Later versions install from inside the app (see Updates).
 
 <p align="center">
-  <img src="docs/readme/screenshots/break-close-up.png" alt="Close-up of the scan break verdict: can break, stable at 63 percent, or cannot break" width="100%">
+  <img src="docs/readme/screenshots/scan-page.png" alt="The Scan page reading a rock: mass, resistance, ores and quality, and whether your lasers can break it" width="100%">
 </p>
 
 ## More stuff
