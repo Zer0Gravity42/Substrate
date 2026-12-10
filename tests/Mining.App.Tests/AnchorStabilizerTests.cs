@@ -146,9 +146,9 @@ public class AnchorStabilizerTests
         new(new PingResult(PingState.Unclear, bounds, null, [], "3?00"), new TagView(TagKind.Unsure, "Reading…"));
 
     [Fact]
-    public void The_hold_times_are_three_and_one_and_a_half_seconds()
+    public void The_hold_times_are_a_minute_and_one_and_a_half_seconds()
     {
-        Assert.Equal(TimeSpan.FromSeconds(3), AnchorStabilizer.FarTagHold);
+        Assert.Equal(TimeSpan.FromSeconds(60), AnchorStabilizer.FarTagHold);
         Assert.Equal(TimeSpan.FromSeconds(1.5), AnchorStabilizer.FarTagMissHold);
     }
 
@@ -189,6 +189,19 @@ public class AnchorStabilizerTests
     }
 
     [Fact]
+    public void A_value_stays_locked_to_its_tag_as_the_tag_drifts_across_the_screen()
+    {
+        var (s, c) = Make();
+        PlanAt(s, c, Active([Number(3200, "Gold", TagA)]));
+        // Twenty seconds of glare: the tag is found every look but never read, and it drifts 2 px a look (200 px in all).
+        for (var t = 1; t <= 100; t++)
+        {
+            var drifted = TagA with { X = TagA.X + 2 * t };
+            Assert.Equal("Gold", Assert.IsType<FarTagItem>(Assert.Single(PlanAt(s, c, Active([Unclear(drifted)])))).Style.Text);
+        }
+    }
+
+    [Fact]
     public void A_different_read_number_replaces_the_value_at_once()
     {
         var (s, c) = Make();
@@ -201,14 +214,14 @@ public class AnchorStabilizerTests
     }
 
     [Fact]
-    public void A_value_held_under_reading_falls_back_to_reading_after_three_seconds_since_it_was_read()
+    public void A_value_held_under_reading_falls_back_to_reading_after_a_minute_since_it_was_read()
     {
         var (s, c) = Make();
         var value = Assert.Single(PlanAt(s, c, Active([Number(3200, "Gold", TagA)])));
-        for (var t = 1; t <= 15; t++) // 0.2 .. 3.0 s
-            Assert.Equal(value, Assert.Single(PlanAt(s, c, Active([Unclear(TagA)]))));
+        for (var t = 1; t <= 300; t++) // 0.2 .. 60.0 s
+            Assert.Equal("Gold", Assert.IsType<FarTagItem>(Assert.Single(PlanAt(s, c, Active([Unclear(TagA)])))).Style.Text);
 
-        var after = Assert.IsType<FarTagItem>(Assert.Single(PlanAt(s, c, Active([Unclear(TagA)])))); // 3.2 s
+        var after = Assert.IsType<FarTagItem>(Assert.Single(PlanAt(s, c, Active([Unclear(TagA)])))); // 60.2 s
         Assert.Equal("Reading…", after.Style.Text);
         Assert.Equal("Reading…", Assert.IsType<FarTagItem>(Assert.Single(PlanAt(s, c, Active([Unclear(TagA)])))).Style.Text);
     }

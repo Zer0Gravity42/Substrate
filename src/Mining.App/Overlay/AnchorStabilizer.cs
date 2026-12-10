@@ -32,10 +32,12 @@ public sealed class AnchorStabilizer
     public static readonly TimeSpan DefaultPresenceGrace = TimeSpan.FromMilliseconds(600);
 
     /// <summary>
-    /// How long a read far-tag value stays drawn, since it was last read, while its tag reads as unread
-    /// ("Reading…") at the same place; after that the tag shows "Reading…".
+    /// How long a read far-tag value stays locked to its tag, since it was last read, while the tag is still found but
+    /// does not read ("Reading…": glare, a bright planet, an odd frame). The lock follows the tag box as it moves, look by
+    /// look; a different number read there, or the tag missing for <see cref="FarTagMissHold"/>, ends it at once. The cap
+    /// only stops a lock from outliving the rock; after it the tag shows "Reading…".
     /// </summary>
-    public static readonly TimeSpan FarTagHold = TimeSpan.FromSeconds(3);
+    public static readonly TimeSpan FarTagHold = TimeSpan.FromSeconds(60);
 
     /// <summary>How long a read far-tag value stays drawn, since its tag was last seen, while no tag is found at all.</summary>
     public static readonly TimeSpan FarTagMissHold = TimeSpan.FromSeconds(1.5);

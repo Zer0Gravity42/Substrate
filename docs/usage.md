@@ -318,7 +318,7 @@ owner's screenshots:
   pop-up, for the tag nearest the screen centre; the app window lists the others.
 - **A read value stays steady.** The reader often alternates, for a number that never leaves the
   screen, between the value, "Reading…" and not finding the tag. The pop-up does not: once a number is
-  read, it keeps showing that value while the tag at the same place reads as "Reading…" (for up to 3 s
+  read, it keeps showing that value while the tag at the same place reads as "Reading…" (for up to a minute, following the tag as it moves,
   since it was last read) or is not found (for up to 1.5 s since it was last seen). "Reading…" shows
   while a tag is found but not read yet; a tag elsewhere, a different number or a ship replaces the
   value at once. This is drawing only: alerts and the session log are unchanged. Other elements (SHIP,
