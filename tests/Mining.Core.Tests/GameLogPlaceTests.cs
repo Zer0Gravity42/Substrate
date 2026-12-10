@@ -176,3 +176,77 @@ public class GameLogPlaceTests : IDisposable
         Assert.Equal("Pyro", found.System);
     }
 }
+
+public class GameLogPlaceRouteTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "placeroute-" + Guid.NewGuid().ToString("N"));
+
+    public GameLogPlaceRouteTests() => Directory.CreateDirectory(_dir);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_dir, true); } catch (IOException) { }
+    }
+
+    private static string Request(string code, string time) =>
+        $"<{time}> [Notice] <RequestLocationInventory> Player[Tester] requested inventory for Location[{code}] [Team_CoreGameplayFeatures][Inventory]";
+
+    [Fact]
+    public void The_places_arrived_at_go_into_the_route_by_their_codes_and_unknown_ones_do_not()
+    {
+        File.WriteAllLines(Path.Combine(_dir, "Game.log"),
+        [
+            Request("RR_P3_L1", "2026-12-09T22:44:46.845Z"),
+            Request("RR_JP_PyroStanton", "2026-12-09T23:36:20.519Z"),
+            Request("INVALID_LOCATION_ID", "2026-12-09T23:38:00.000Z"),
+            Request("RR_JP_StantonPyro", "2026-12-09T23:40:34.933Z"),
+            Request("RR_MIC_L5", "2026-12-10T00:05:39.830Z"),
+        ]);
+        var tracker = new GameLogLocation();
+        tracker.Poll(_dir);
+        var route = tracker.TakeRoute();
+        Assert.Equal(
+            [new RouteStep("2026-12-09", "RR_P3_L1"), new RouteStep("2026-12-09", "RR_JP_PyroStanton"), new RouteStep("2026-12-09", "RR_JP_StantonPyro"), new RouteStep("2026-12-10", "RR_MIC_L5")],
+            route);
+    }
+}
+
+public class GameLogBuildInfoTests
+{
+    private const string Head = """
+        <2026-12-09T22:43:32.330Z> BackupNameAttachment=" Build(13220821) 09 Dec 26 (17 43 28)"  -- used by backup system
+        <2026-12-09T22:43:32.330Z> Log started on Wed Dec  9 22:43:32 2026
+        <2026-12-09T22:43:32.330Z> Built on Nov 18 2026 13:20:14
+        <2026-12-09T22:43:32.330Z> Running 64 bit version
+        <2026-12-09T22:43:32.330Z> Executable: C:\Program Files\Roberts Space Industries\StarCitizen\LIVE\Bin64\StarCitizen.exe
+        <2026-12-09T22:43:32.330Z> FileVersion: 4.10.201.48085
+        <2026-12-09T22:43:32.330Z> ProductVersion: 4.10.201.48085
+        """;
+
+    [Fact]
+    public void The_head_of_the_log_gives_the_version_the_build_and_the_channel()
+    {
+        var info = GameLogBuild.ParseInfo(Head)!;
+        Assert.Equal("4.10.201.48085", info.Version);
+        Assert.Equal("13220821", info.Build);
+        Assert.Equal("LIVE", info.Channel);
+        Assert.Equal("4.10.201.48085 LIVE", info.Text);
+    }
+
+    [Fact]
+    public void Only_the_channel_is_taken_from_the_executable_path()
+    {
+        var info = GameLogBuild.ParseInfo(Head.Replace(@"C:\Program Files\Roberts Space Industries", @"D:\Users\SomeName\Games"))!;
+        Assert.Equal("LIVE", info.Channel);
+        Assert.DoesNotContain("SomeName", info.Text);
+        Assert.Equal("PTU", GameLogBuild.ParseInfo(Head.Replace(@"\LIVE\", @"\PTU\"))!.Channel);
+        Assert.Null(GameLogBuild.ParseInfo(Head.Replace(@"\LIVE\", @"\My Odd Folder Name That Is Long\"))!.Channel);
+    }
+
+    [Fact]
+    public void A_log_without_a_version_gives_nothing()
+    {
+        Assert.Null(GameLogBuild.ParseInfo("<2026-12-09T22:43:32.330Z> Log started"));
+        Assert.Equal("4.10.201.48085", GameLogBuild.ParseInfo("ProductVersion: 4.10.201.48085")!.Text);
+    }
+}

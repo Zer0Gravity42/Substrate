@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Mining.Core.Logging;
 
 /// <summary>Where the game said the player's inventory moved to: the place code, the star system it is in, and a readable name.</summary>
-public sealed record PlaceFix(string Code, string System, string Place, DateTime? At);
+public sealed record PlaceFix(string Code, string System, string Place, DateTime? At, string? Day = null);
 
 /// <summary>
 /// The place codes in Game.log's "requested inventory for Location[CODE]" lines, which the game writes whenever the player
@@ -113,6 +113,6 @@ public static partial class GameLogPlace
         var code = m.Groups["c"].Value;
         if (SystemOf(code) is not { } system) return null;
         DateTime? at = DateTime.TryParse(m.Groups["ts"].Value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var t) ? t.ToLocalTime() : null;
-        return new PlaceFix(code, system, NameOf(code), at);
+        return new PlaceFix(code, system, NameOf(code), at, GameLogRoute.DayOf(m.Groups["ts"].Value));
     }
 }

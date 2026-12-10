@@ -124,6 +124,7 @@ public sealed partial class GameLogLocation
                     if (GameLogPlace.Parse(line) is { } fix)
                     {
                         newest = new LocationEvent(fix.Place, fix.System, fix.At, fix.Place);
+                        if (fix.Day is { } day && GameLogRoute.Place(fix.Code) is { } code) _route.Add(new RouteStep(day, code));
                         continue;
                     }
                     if (!line.Contains("Entered ", StringComparison.Ordinal)) continue;

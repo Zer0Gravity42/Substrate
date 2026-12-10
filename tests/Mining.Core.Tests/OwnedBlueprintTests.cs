@@ -149,4 +149,27 @@ public class OwnedBlueprintTests : IDisposable
         Directory.CreateDirectory(live);
         Assert.Equal(live, OwnedBlueprintBook.FindLiveFolder([_dir]));
     }
+
+    [Fact]
+    public void The_game_folder_with_the_newest_log_wins_whatever_channel_it_is()
+    {
+        var root = Path.Combine(_dir, "Roberts Space Industries", "StarCitizen");
+        var live = Path.Combine(root, "LIVE");
+        var ptu = Path.Combine(root, "PTU");
+        Directory.CreateDirectory(live);
+        Directory.CreateDirectory(ptu);
+        File.WriteAllText(Path.Combine(live, "Game.log"), "old");
+        File.WriteAllText(Path.Combine(ptu, "Game.log"), "new");
+        File.SetLastWriteTimeUtc(Path.Combine(live, "Game.log"), new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
+        File.SetLastWriteTimeUtc(Path.Combine(ptu, "Game.log"), new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc));
+        Assert.Equal(ptu, OwnedBlueprintBook.FindLiveFolder([_dir]));
+    }
+
+    [Fact]
+    public void A_ptu_folder_alone_is_found_too()
+    {
+        var ptu = Path.Combine(_dir, "Program Files", "Roberts Space Industries", "StarCitizen", "PTU");
+        Directory.CreateDirectory(ptu);
+        Assert.Equal(ptu, OwnedBlueprintBook.FindLiveFolder([_dir]));
+    }
 }

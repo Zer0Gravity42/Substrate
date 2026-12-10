@@ -182,7 +182,11 @@ public sealed class AppHost : IDisposable
             {
                 var live = Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder();
                 owned.Scan(live ?? "");
-                if (live is not null) _gameBuild = Mining.Core.Logging.GameLogBuild.Read(live);
+                if (live is not null && Mining.Core.Logging.GameLogBuild.ReadInfo(live) is { } info)
+                {
+                    _gameBuild = info.Build;
+                    Post(() => ViewModel.GameSeen(info));
+                }
                 return live is null ? null : _location.Poll(live);
             }).ContinueWith(t => Post(() =>
             {
@@ -711,11 +715,12 @@ public sealed class AppHost : IDisposable
     {
         if (_owned is not { } owned || _logScanBusy) return;
         // Not installed (or on a drive not looked at yet): try again about once a minute rather than every poll.
-        if (_liveFolder is null && _logPolls++ % 12 == 0) _liveFolder = Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder();
+        // looked for again now and then, not only until found: a channel folder can be renamed or another one played (LIVE, PTU...)
+        if (_logPolls++ % 12 == 0) _liveFolder = Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder();
         if (_liveFolder is not { } live) return;
         if (ViewModel.LiveFolder != live) ViewModel.LiveFolder = live; // the Settings page's game line
         _logScanBusy = true;
-        Task.Run(() => (Count: owned.Scan(live, currentOnly: true), Added: owned.LastAdded, Where: _location.Poll(live), Ship: _shipWatcher.Poll(live), Build: _gameBuild ?? Mining.Core.Logging.GameLogBuild.Read(live))).ContinueWith(t => Post(() =>
+        Task.Run(() => (Count: owned.Scan(live, currentOnly: true), Added: owned.LastAdded, Where: _location.Poll(live), Ship: _shipWatcher.Poll(live), Info: Mining.Core.Logging.GameLogBuild.ReadInfo(live))).ContinueWith(t => Post(() =>
         {
             _logScanBusy = false;
             if (t.IsCompletedSuccessfully && t.Result.Count > 0) ViewModel.BlueprintsReceived(t.Result.Added);
@@ -724,7 +729,12 @@ public sealed class AppHost : IDisposable
                 _logSystem = where.System;
                 ViewModel.LocationFromLog(where);
             }
-            if (_gameBuild is null && t.IsCompletedSuccessfully) _gameBuild = t.Result.Build;
+            if (t.IsCompletedSuccessfully && t.Result.Info is { } info)
+            {
+                // read each look, so a new game session's build replaces the last one's
+                if (info.Build is { } build) _gameBuild = build;
+                ViewModel.GameSeen(info);
+            }
             if (t.IsCompletedSuccessfully && t.Result.Ship is { Leaving: false } ship) _logShipClass = ship.Class;
             TakeRefineryCompletions();
         }), TaskScheduler.Default);
