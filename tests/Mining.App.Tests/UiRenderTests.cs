@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -536,13 +536,13 @@ public class UiRenderTests
         Ui.Value.Invoke(() =>
         {
             var view = new CloseNotesView();
-            view.Show("2.00", "â‰ˆ 163K AUEC", false, true);
+            view.Show("2.00", "≈ 163K AUEC", false, true);
             Draw(view, 640, 90, "note-high-quality.png");
             var text = RunText(VisualDescendants<TextBlock>(view).Single());
             Assert.Contains("HIGH QUALITY", text);
             Assert.True(text.IndexOf("AUEC", StringComparison.Ordinal) < text.IndexOf("HIGH QUALITY", StringComparison.Ordinal));
 
-            view.Show("2.00", "â‰ˆ 163K AUEC", false, false);
+            view.Show("2.00", "≈ 163K AUEC", false, false);
             Assert.DoesNotContain("HIGH QUALITY", RunText(VisualDescendants<TextBlock>(view).Single()));
         });
     }
@@ -864,6 +864,56 @@ public class UiRenderTests
     }
 
     [Fact]
+    public void A_click_on_the_slider_line_puts_the_ball_under_the_cursor()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var settings = new Settings();
+            var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+            vm.Blueprints.ChosenId = Mining.Core.Crafting.BlueprintBook.Default.All.First(b => b.Name == "Aril Arms").Id;
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("blueprints");
+            window.UpdateLayout();
+
+            var slider = FindSlider(window);
+            Assert.NotNull(slider);
+            Assert.True(Mining.App.Views.SliderJump.GetEnabled(slider!), "the house slider style turns the jump on");
+            var track = (System.Windows.Controls.Primitives.Track)slider!.Template.FindName("PART_Track", slider);
+            Assert.Equal(500, slider.Value);
+
+            var target = new Point(track.ActualWidth * 0.8, track.ActualHeight / 2);
+            Assert.True(Mining.App.Views.SliderJump.MoveTo(slider, target));
+            track.UpdateLayout();
+            var thumbCentre = track.Thumb.TranslatePoint(new Point(track.Thumb.ActualWidth / 2, 0), track).X;
+            Assert.InRange(slider.Value, 700, 900); // not one page step (a stock click would give 550)
+            Assert.InRange(Math.Abs(thumbCentre - target.X), 0, 2.5);
+            Assert.Equal(0, slider.Value % 10); // still on the tick
+
+            Assert.True(Mining.App.Views.SliderJump.MoveTo(slider, new Point(-500, 0)));
+            Assert.Equal(0, slider.Value);
+            Assert.True(Mining.App.Views.SliderJump.MoveTo(slider, new Point(50000, 0)));
+            Assert.Equal(1000, slider.Value);
+            window.Close();
+
+            static System.Windows.Controls.Slider? FindSlider(DependencyObject root)
+            {
+                for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+                {
+                    var c = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+                    if (c is System.Windows.Controls.Slider sl && sl.IsVisible) return sl;
+                    if (FindSlider(c) is { } deep) return deep;
+                }
+                return null;
+            }
+        });
+    }
+
+    [Fact]
     public void The_loadout_page_draws_a_mole_against_a_rock()
     {
         Ui.Value.Invoke(() =>
@@ -884,7 +934,7 @@ public class UiRenderTests
             window.Shell.Select("loadout");
             Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "window-loadout.png");
             window.Close();
-            Assert.NotEqual("â€”", vm.VerdictText);
+            Assert.NotEqual("—", vm.VerdictText);
         });
     }
     [Fact]
@@ -931,9 +981,9 @@ public class UiRenderTests
             Assert.Equal("16,840", vm.ScanSignatureText);
             var row = Assert.Single(vm.ScanMatches);
             Assert.Equal("Quartz", row.Name);
-            Assert.Equal("Ã—4", row.CountText);
+            Assert.Equal("×4", row.CountText);
             Assert.Equal("Quartz", vm.ScanOreName);
-            Assert.Equal("Ã—4", vm.ScanOreCountText);
+            Assert.Equal("×4", vm.ScanOreCountText);
             Assert.Equal("", vm.ScanOreMoreText);
         });
     }
