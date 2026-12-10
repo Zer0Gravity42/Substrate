@@ -43,6 +43,37 @@ public sealed class ReaderHealth
         }
     }
 
+    /// <summary>A tag is the same tag while it overlaps one seen within this many seconds.</summary>
+    public const double TagMemorySeconds = 3;
+
+    private readonly List<(Reading.PixelRect Bounds, DateTime Seen, bool Unclear)> _tags = [];
+
+    /// <summary>
+    /// One ping tag as this look read it. A tag counts once while it stays on screen, however many looks see it, and it
+    /// counts as unclear only while no look has read it: the reader often misses a tag on one look and reads it on the next.
+    /// </summary>
+    public void RecordPingTag(Reading.PixelRect bounds, bool unclear, DateTime now)
+    {
+        lock (_gate)
+        {
+            _tags.RemoveAll(t => (now - t.Seen).TotalSeconds > TagMemorySeconds);
+            var i = _tags.FindIndex(t => Overlaps(t.Bounds, bounds));
+            if (i < 0)
+            {
+                _tags.Add((bounds, now, unclear));
+                _pingsRead++;
+                if (unclear) _pingsUnclear++;
+                return;
+            }
+            var known = _tags[i];
+            if (known.Unclear && !unclear) _pingsUnclear--;
+            _tags[i] = (bounds, now, known.Unclear && unclear);
+        }
+    }
+
+    private static bool Overlaps(Reading.PixelRect a, Reading.PixelRect b) =>
+        a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
+
     public void RecordPanel(bool valid)
     {
         lock (_gate)

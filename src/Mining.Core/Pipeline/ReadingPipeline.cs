@@ -120,7 +120,7 @@ public sealed class ReadingPipeline
 
         var read = InterpretPings(readings, frame, settings);
         var readPanel = panelReading is null ? null : BuildPanel(panelReading, settings);
-        RecordHealth(read, readPanel); // what the reader read, before the two-agreeing-reads rule
+        RecordHealth(read, readPanel, started); // what the reader read, before the two-agreeing-reads rule
 
         // A number or a valid panel is shown, alerted and logged only when the next read agrees.
         var pings = _confirm.Pings(read, settings.TargetOres, started);
@@ -336,12 +336,12 @@ public sealed class ReadingPipeline
         return true;
     }
 
-    private void RecordHealth(IReadOnlyList<PingView> pings, PanelView? panel)
+    private void RecordHealth(IReadOnlyList<PingView> pings, PanelView? panel, DateTime now)
     {
         foreach (var ping in pings)
         {
             if (ping.Result.State != PingState.Ship)
-                _health.RecordPing(unclear: ping.Result.State == PingState.Unclear);
+                _health.RecordPingTag(ping.Result.Bounds, unclear: ping.Result.State == PingState.Unclear, now);
         }
         if (panel is not null)
             _health.RecordPanel(panel.Validation.IsValid);

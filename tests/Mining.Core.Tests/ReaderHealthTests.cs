@@ -125,4 +125,48 @@ public class ReaderHealthTests
 
         Assert.Equal("digit set incomplete: missing 3,4,9", h.Snapshot().Warning);
     }
+
+    // ---- Each tag once ----
+
+    private static readonly DateTime T0 = new(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly Mining.Core.Reading.PixelRect Tag = new(100, 100, 60, 14);
+
+    [Fact]
+    public void ATagReadOnEveryLookCountsOnce()
+    {
+        var h = new ReaderHealth();
+        for (var i = 0; i < 5; i++) h.RecordPingTag(Tag, unclear: true, T0.AddMilliseconds(200 * i));
+        Assert.Equal(1, h.Snapshot().PingsRead);
+        Assert.Equal(1, h.Snapshot().PingsUnclear);
+    }
+
+    [Fact]
+    public void ATagThatReadsLaterIsNotUnclear()
+    {
+        var h = new ReaderHealth();
+        h.RecordPingTag(Tag, unclear: true, T0);
+        h.RecordPingTag(Tag with { X = 103 }, unclear: false, T0.AddSeconds(1));
+        h.RecordPingTag(Tag, unclear: true, T0.AddSeconds(2));
+        Assert.Equal(1, h.Snapshot().PingsRead);
+        Assert.Equal(0, h.Snapshot().PingsUnclear);
+    }
+
+    [Fact]
+    public void TagsInDifferentPlacesCountApart()
+    {
+        var h = new ReaderHealth();
+        h.RecordPingTag(Tag, unclear: false, T0);
+        h.RecordPingTag(Tag with { Y = 400 }, unclear: true, T0);
+        Assert.Equal(2, h.Snapshot().PingsRead);
+        Assert.Equal(1, h.Snapshot().PingsUnclear);
+    }
+
+    [Fact]
+    public void ATagGoneLongerThanTheMemoryCountsAgain()
+    {
+        var h = new ReaderHealth();
+        h.RecordPingTag(Tag, unclear: false, T0);
+        h.RecordPingTag(Tag, unclear: false, T0.AddSeconds(ReaderHealth.TagMemorySeconds + 1));
+        Assert.Equal(2, h.Snapshot().PingsRead);
+    }
 }
