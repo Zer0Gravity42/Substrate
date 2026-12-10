@@ -17,53 +17,67 @@ public class ReadConfirmerTests
 
     private static bool Confirmed(IReadOnlyList<PingView> shown) => Assert.Single(shown).Result.Number is not null;
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    public void A_read_that_misses_the_tag_for_up_to_the_grace_keeps_the_pending_pair(int misses)
+    private static readonly DateTime T0 = new(2026, 12, 10, 12, 0, 0);
+
+    /// <summary>A number read by the line model alone (no template or OCR agreement): needs three reads.</summary>
+    private static PingView LineNumber(int n) =>
+        new(new PingResult(PingState.Match, Tag, n, [], n.ToString()) { LineAlone = true }, new TagView(TagKind.Resource, "Savrilium"));
+
+    [Fact]
+    public void A_read_missed_within_the_window_keeps_the_pending_read()
     {
-        Assert.Equal(3, ReadConfirmer.MissGraceReads); // 0.6 s at 5 reads a second
+        Assert.Equal(20, ReadConfirmer.WindowSeconds);
         var c = new ReadConfirmer();
-        Assert.False(Confirmed(c.Pings([Number(3200)], null)));
-        for (var i = 0; i < misses; i++)
-            Assert.Empty(c.Pings([], null));
-        Assert.True(Confirmed(c.Pings([Number(3200)], null))); // still two agreeing reads
+        Assert.False(Confirmed(c.Pings([Number(3200)], null, T0)));
+        for (var i = 1; i <= 3; i++)
+            Assert.Empty(c.Pings([], null, T0.AddSeconds(i)));
+        Assert.True(Confirmed(c.Pings([Number(3200)], null, T0.AddSeconds(4)))); // still two reads of it in the window
     }
 
     [Fact]
-    public void A_tag_missed_for_longer_than_the_grace_starts_a_new_pair()
+    public void A_read_older_than_the_window_is_forgotten()
     {
         var c = new ReadConfirmer();
-        c.Pings([Number(3200)], null);
-        for (var i = 0; i < ReadConfirmer.MissGraceReads + 1; i++)
-            c.Pings([], null);
-        Assert.False(Confirmed(c.Pings([Number(3200)], null)));
+        c.Pings([Number(3200)], null, T0);
+        Assert.False(Confirmed(c.Pings([Number(3200)], null, T0.AddSeconds(ReadConfirmer.WindowSeconds + 1))));
     }
 
     [Fact]
-    public void A_different_read_at_the_tag_still_resets_the_pair()
+    public void Reads_of_one_number_need_not_come_in_a_row()
     {
         var c = new ReadConfirmer();
-        c.Pings([Number(3200)], null);
-        c.Pings([Unclear()], null); // something was read there, and it did not agree
-        Assert.False(Confirmed(c.Pings([Number(3200)], null)));
-
-        c = new ReadConfirmer();
-        c.Pings([Number(3200)], null);
-        c.Pings([Number(3600)], null);
-        Assert.False(Confirmed(c.Pings([Number(3200)], null)));
+        c.Pings([Number(3200)], null, T0);
+        c.Pings([Number(3600)], null, T0);
+        Assert.True(Confirmed(c.Pings([Number(3200)], null, T0)));
     }
 
     [Fact]
-    public void A_single_read_is_never_confirmed_by_the_grace()
+    public void A_read_that_is_not_a_number_does_not_count_towards_the_window()
     {
         var c = new ReadConfirmer();
-        Assert.False(Confirmed(c.Pings([Number(3200)], null)));
-        Assert.Empty(c.Pings([], null));
-        Assert.Empty(c.Pings([], null));
+        c.Pings([Number(3200)], null, T0);
+        c.Pings([Unclear()], null, T0);
+        Assert.True(Confirmed(c.Pings([Number(3200)], null, T0)));
+    }
+
+    [Fact]
+    public void A_number_the_line_model_read_alone_needs_three_reads()
+    {
+        var c = new ReadConfirmer();
+        Assert.False(Confirmed(c.Pings([LineNumber(3200)], null, T0)));
+        Assert.False(Confirmed(c.Pings([LineNumber(3200)], null, T0)));
+        Assert.True(Confirmed(c.Pings([LineNumber(3200)], null, T0)));
+    }
+
+    [Fact]
+    public void A_single_read_is_never_confirmed()
+    {
+        var c = new ReadConfirmer();
+        Assert.False(Confirmed(c.Pings([Number(3200)], null, T0)));
+        Assert.Empty(c.Pings([], null, T0));
+        Assert.Empty(c.Pings([], null, T0));
         // A different tag elsewhere does not confirm anything either.
-        Assert.False(Confirmed(c.Pings([Number(3200, new PixelRect(200, 200, 40, 20))], null)));
+        Assert.False(Confirmed(c.Pings([Number(3200, new PixelRect(200, 200, 40, 20))], null, T0)));
     }
 
     [Fact]

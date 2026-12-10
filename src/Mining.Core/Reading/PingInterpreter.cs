@@ -33,5 +33,9 @@ public static class PingInterpreter
     }
 
     private static PingResult Result(PingState state, PingReading reading, IReadOnlyList<SignatureCandidate> candidates, IReadOnlyList<GroundCandidate>? ground = null) =>
-        new(state, reading.Bounds, reading.Number, candidates, reading.Raw, ground) { ReadConfidence = reading.Confidence };
+        new(state, reading.Bounds, reading.Number, candidates, reading.Raw, ground)
+        {
+            ReadConfidence = reading.Confidence,
+            LineAlone = reading.Reason == PingReasons.LineModelAlone,
+        };
 }

@@ -4,54 +4,56 @@ using Mining.Core.Reading;
 namespace Mining.Core.Pipeline;
 
 /// <summary>
-/// The two-agreeing-reads rule. A ping that carries a number (Match, Complex, NoMatch, Salvage) is passed
-/// on at once when one frame proves it (<see cref="SingleFrameProof"/>), else only when the previous read had the same number at the same tag (centres within
-/// <see cref="MaxMoveInTagSizes"/> tag sizes); otherwise it becomes a grey "Reading…" (Unclear, no number,
-/// raw text kept). A valid panel is passed on only when the previous read had a valid panel with the same
-/// content (<see cref="PanelKeys.Content"/>: the rock, not position); otherwise it becomes
-/// <see cref="PanelView.Pending"/>. Ship and Unclear pings and invalid panels pass straight through.
-/// One frame (a tag fading in, motion blur, a residual misread) can therefore never show, alert or log a
-/// value. <see cref="Reset"/> after a tick that read nothing (not focused, no capture, an error), so only
-/// reads of an unbroken run count. Within a run, a read that simply did not find a tag (or the panel), with
-/// nothing else read in its place, does not break the pair for up to <see cref="MissGraceReads"/> reads: a
-/// tag the finder misses one read in five would otherwise rarely get two reads in a row and stay "Reading…".
-/// The next read must still agree with the last one that was made. Not thread-safe.
+/// The agreeing-reads rule, as the reference scan does it. A ping that carries a number (Match, Complex, NoMatch, Salvage)
+/// is shown once the reads of that number within <see cref="WindowSeconds"/> reach what its evidence asks: a clean single
+/// read (<see cref="SingleFrameProof"/>) shows at once, a number the line model read alone needs three reads, any other
+/// needs two. The window holds the last <see cref="WindowSlots"/> reads that found a number, so the reads need not come
+/// in a row: a read that found nothing, or an unclear one, neither enters the window nor cancels what is in it. Until the
+/// number is shown it becomes a grey "Reading…" (Unclear, no number, raw text kept). A valid panel is passed on only when
+/// the previous read had a valid panel with the same content (<see cref="PanelKeys.Content"/>: the rock, not position);
+/// otherwise it becomes <see cref="PanelView.Pending"/>. Ship and Unclear pings and invalid panels pass straight through.
+/// <see cref="Reset"/> after a tick that read nothing (not focused, no capture, an error). Not thread-safe.
 /// </summary>
 public sealed class ReadConfirmer
 {
     /// <summary>How far a tag may move between two agreeing reads, in multiples of its larger side.</summary>
     public const double MaxMoveInTagSizes = 2.0;
 
-    /// <summary>
-    /// How many reads in a row may miss a tag or panel (nothing read there) before its pending read is
-    /// forgotten: 3 reads, about 0.6 s at the app's 5 reads a second.
-    /// </summary>
-    public const int MissGraceReads = 3;
+    /// <summary>How long a read of a number stays in the window (the reference's RECENT_SECONDS).</summary>
+    public const int WindowSeconds = 20;
+
+    /// <summary>How many reads of numbers the window keeps (the reference's RECENT_SLOTS).</summary>
+    public const int WindowSlots = 6;
 
     /// <summary>How many reads in a row may miss the panel before its memory is forgotten (the reference holds a rock view for 8 misses).</summary>
     public const int PanelMissGraceReads = 8;
 
     private static readonly IReadOnlySet<string> NoTargets = new HashSet<string>();
 
-    private List<(int Number, PixelRect Bounds, int Misses)> _lastNumbers = [];
+    private readonly List<(int Number, PixelRect Bounds, DateTime? At)> _window = [];
     private string? _lastPanel;
     private int _panelMisses;
 
     /// <summary>Forgets the previous read.</summary>
     public void Reset()
     {
-        _lastNumbers = [];
+        _window.Clear();
         _lastPanel = null;
         _panelMisses = 0;
     }
 
-    /// <summary>The pings to show for this read (same order), remembering this read's numbers for the next.</summary>
-    public IReadOnlyList<PingView> Pings(IReadOnlyList<PingView> pings, IReadOnlySet<string>? targets)
+    /// <summary>
+    /// The pings to show for this read (same order), and the reads of numbers the window keeps. <paramref name="now"/> ages
+    /// the window out after <see cref="WindowSeconds"/>; without it only the slot count limits the window.
+    /// </summary>
+    public IReadOnlyList<PingView> Pings(IReadOnlyList<PingView> pings, IReadOnlySet<string>? targets, DateTime? now = null)
     {
         ArgumentNullException.ThrowIfNull(pings);
-        var previous = _lastNumbers;
-        var current = new List<(int, PixelRect, int)>();
+        if (now is { } at)
+            _window.RemoveAll(w => w.At is { } seen && at - seen > TimeSpan.FromSeconds(WindowSeconds));
+
         var shown = new List<PingView>(pings.Count);
+        var readNow = new List<(int Number, PixelRect Bounds, DateTime? At)>();
         foreach (var ping in pings)
         {
             if (ping.Result.State is PingState.Ship or PingState.Unclear || ping.Result.Number is not int number)
@@ -59,8 +61,11 @@ public sealed class ReadConfirmer
                 shown.Add(ping);
                 continue;
             }
-            current.Add((number, ping.Result.Bounds, 0));
-            if (SingleFrameProof(ping.Result) || previous.Any(p => p.Number == number && Near(p.Bounds, ping.Result.Bounds)))
+            // Counted against the window as it stood before this read: two tags with one number in the same read do not
+            // agree with each other.
+            var agreeing = 1 + _window.Count(w => w.Number == number && Near(w.Bounds, ping.Result.Bounds));
+            readNow.Add((number, ping.Result.Bounds, now));
+            if (SingleFrameProof(ping.Result) || agreeing >= RequiredReads(ping.Result))
             {
                 shown.Add(ping);
                 continue;
@@ -69,17 +74,16 @@ public sealed class ReadConfirmer
             shown.Add(new PingView(waiting, TagDecider.Decide(waiting, targets ?? NoTargets)));
         }
 
-        // A number this read saw nothing at all near (a finder miss) is kept for a few reads, so the next
-        // read of it can still agree with it; anything read there (another number, an unclear read, a ship)
-        // replaces it, as before.
-        foreach (var p in previous)
+        foreach (var r in readNow)
         {
-            if (p.Misses < MissGraceReads && !pings.Any(x => Near(p.Bounds, x.Result.Bounds)))
-                current.Add((p.Number, p.Bounds, p.Misses + 1));
+            _window.Add(r);
+            if (_window.Count > WindowSlots) _window.RemoveAt(0);
         }
-        _lastNumbers = current;
         return shown;
     }
+
+    /// <summary>The reads of a number the window needs before it shows: three for the line model alone, two for the rest.</summary>
+    public static int RequiredReads(PingResult result) => result.LineAlone ? 3 : 2;
 
     /// <summary>
     /// The panel to show for this read, remembering a valid panel's content for the next. No panel at all (a

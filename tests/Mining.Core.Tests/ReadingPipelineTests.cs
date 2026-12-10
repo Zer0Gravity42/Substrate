@@ -189,7 +189,7 @@ public sealed class ReadingPipelineTests : IDisposable
 
         Assert.Equal(TagKind.Unsure, Assert.Single(misread.Pings).Tag.Kind);
         Assert.Empty(misread.NewAlerts);
-        Assert.Equal(TagKind.Unsure, Assert.Single(back.Pings).Tag.Kind); // the previous read disagrees
+        Assert.Equal(TagKind.Resource, Assert.Single(back.Pings).Tag.Kind); // three reads of 3600 in the window: the misread does not spoil it
         Assert.Equal(3600, Assert.Single(settled.Pings).Result.Number);
         Assert.Equal([3600], _log.Entries.Select(e => e.Signature!.Value));
     }
@@ -201,6 +201,19 @@ public sealed class ReadingPipelineTests : IDisposable
         var pipeline = Pipeline();
         pipeline.Tick();
         _pings.Readings = [Number(3200, FarFromCentre)];
+
+        var state = pipeline.Tick();
+
+        Assert.Equal(TagKind.Unsure, Assert.Single(state.Pings).Tag.Kind);
+    }
+
+    [Fact]
+    public void AReadMoreThanTheWindowAgoDoesNotCountTowardsAgreement()
+    {
+        _pings.Readings = [Number(3200)];
+        var pipeline = Pipeline();
+        pipeline.Tick();
+        _now += TimeSpan.FromSeconds(ReadConfirmer.WindowSeconds + 1);
 
         var state = pipeline.Tick();
 

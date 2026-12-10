@@ -54,7 +54,7 @@ public sealed class LinePingReader : IPingReader
     public const double RoomLeft = 0.3, RoomRight = 0.6, RoomAboveBelow = 0.3;
 
     /// <summary>Reason on every Number this reader gives: read by the line model alone, so it must repeat before it is shown.</summary>
-    public const string Alone = "line model alone";
+    public const string Alone = PingReasons.LineModelAlone;
 
     private readonly LineRead _read;
     private readonly OreCatalog _catalog;

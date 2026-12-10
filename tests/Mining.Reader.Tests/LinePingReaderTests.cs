@@ -114,7 +114,9 @@ public class LinePingReaderTests
     {
         var (reader, _, _) = Reader("11,700", mean: 1.0);
         var r = Assert.Single(reader.Read(Tag("11,700")));
-        Assert.False(ReadConfirmer.SingleFrameProof(PingInterpreter.Interpret(r, OreCatalog.Default)));
+        var result = PingInterpreter.Interpret(r, OreCatalog.Default);
+        Assert.True(result.LineAlone);
+        Assert.False(ReadConfirmer.SingleFrameProof(result));
     }
 
     [Fact]

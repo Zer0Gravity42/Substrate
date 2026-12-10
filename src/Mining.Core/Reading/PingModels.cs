@@ -4,6 +4,13 @@ namespace Mining.Core.Reading;
 
 public enum PingReadKind { Number, Ship, Unclear }
 
+/// <summary>Reasons a ping reading carries (<see cref="PingReading.Reason"/>).</summary>
+public static class PingReasons
+{
+    /// <summary>On a number read by the line model alone (no template or text-recognition agreement): it needs three reads to show.</summary>
+    public const string LineModelAlone = "line model alone";
+}
+
 /// <summary>
 /// One game tag found on screen. Ship = a heat tag and an electromagnetic tag side by side (Bounds covers the pair).
 /// "Nothing on screen" is the absence of any reading.
@@ -27,6 +34,9 @@ public sealed record PingResult(PingState State, PixelRect Bounds, int? Number, 
 {
     /// <summary>How sure the reader was of the tag's weakest glyph (0 to 1; 0 when not known).</summary>
     public double ReadConfidence { get; init; }
+
+    /// <summary>The number was read by the line model alone (no template or text-recognition agreement): it needs three reads to show.</summary>
+    public bool LineAlone { get; init; }
 
     /// <summary>Every ground kind the number fits, in catalog order; empty when it fits none.</summary>
     public IReadOnlyList<GroundCandidate> Ground => GroundKinds ?? [];

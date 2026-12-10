@@ -123,7 +123,7 @@ public sealed class ReadingPipeline
         RecordHealth(read, readPanel); // what the reader read, before the two-agreeing-reads rule
 
         // A number or a valid panel is shown, alerted and logged only when the next read agrees.
-        var pings = _confirm.Pings(read, settings.TargetOres);
+        var pings = _confirm.Pings(read, settings.TargetOres, started);
         // The rock's panel stays on view while its labels are seen, and for a few empty looks after (the reference method).
         var labelsSeen = looked is not null;
         var panel = _view.Apply(_confirm.Panel(readPanel, steadied, labelsSeen), labelsSeen, read.Count > 0);
