@@ -396,6 +396,42 @@ public class LoadoutTests
     }
 
     [Fact]
+    public void The_hold_line_says_how_far_off_it_holds()
+    {
+        var vm = Vm();
+        vm.HeadSlots[0].Head = "Helix I";
+        vm.RockMassText = "10000";
+        vm.RockResistanceText = "30";
+
+        Assert.Contains("Hold the throttle near 60 % inside 15 m; further off it needs more, up to full power at about 26 m (estimated).", vm.VerdictLines);
+        Assert.Equal("Requires 60 % · to 26 m", Assert.Single(vm.HeadSummaries).RequiresText);
+    }
+
+    [Fact]
+    public void A_rock_under_the_lasers_minimum_says_where_to_back_off_to()
+    {
+        var vm = Vm();
+        vm.HeadSlots[0].Head = "Helix I";
+        vm.RockMassText = "1000";
+        vm.RockResistanceText = "30";
+
+        Assert.Contains("At full power it needs only 6 %, under this laser's 20 % minimum, so up close the charge climbs on its own. "
+            + "Back off to about 41 m and hold near 45 % (estimated).", vm.VerdictLines);
+    }
+
+    [Fact]
+    public void A_rock_too_small_to_back_off_from_says_so()
+    {
+        var vm = Vm();
+        vm.HeadSlots[0].Head = "Helix I";
+        vm.RockMassText = "500";
+        vm.RockResistanceText = "30";
+
+        Assert.Contains("At full power it needs only 3 %, under this laser's 20 % minimum, so up close the charge climbs on its own, "
+            + "and only the last metres of its reach would bring it down.", vm.VerdictLines);
+    }
+
+    [Fact]
     public void Crew_mode_marks_the_heads_the_crew_does_not_need()
     {
         var vm = Vm();

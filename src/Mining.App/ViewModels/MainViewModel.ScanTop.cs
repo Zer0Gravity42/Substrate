@@ -140,6 +140,7 @@ public sealed partial class MainViewModel
         {
             var slots = HeadSlots;
             var plan = _plan;
+            var setups = CurrentSetups();
             return slots.Select((h, i) =>
             {
                 var parts = new List<string> { h.Head };
@@ -149,7 +150,11 @@ public sealed partial class MainViewModel
                 var requires = "";
                 if (plan is { } p && p.Alone.Count == slots.Count)
                 {
-                    requires = p.Alone[i].PowerThrough > 0 ? $"Requires {(p.Result.Drain / p.Alone[i].PowerThrough * 100).ToString("N0", Inv)} %" : "Cannot get through";
+                    var share = p.Alone[i].PowerThrough > 0 ? p.Result.Drain / p.Alone[i].PowerThrough : double.PositiveInfinity;
+                    requires = double.IsFinite(share) ? $"Requires {(share * 100).ToString("N0", Inv)} %" : "Cannot get through";
+                    // ...and how far off it still holds on its own, from where its power falls off.
+                    if (share <= 1 && i < setups.Count)
+                        requires += $" · to {Math.Floor(RangeFalloff.MetresFor(setups[i].Head, share)).ToString("0", Inv)} m";
                     if (p.Mode == BreakMode.Crew && !p.Seats.Contains(i))
                         requires = "Not needed";
                 }

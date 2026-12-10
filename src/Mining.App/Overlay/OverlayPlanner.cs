@@ -199,12 +199,22 @@ public static class OverlayPlanner
 
     /// <summary>
     /// "STABLE AT 63 % (EST.)": the laser intensity that holds the break, when the rig can break the rock and holding it is possible.
-    /// When only the active modules make the break, the line says so first.
+    /// It goes on with how far off the break still holds at full power ("· HOLDS TO 26 M"). A rock that needs less than the laser's
+    /// lowest throttle says where to back off to instead. When only the active modules make the break, the line says so first.
     /// </summary>
-    private static string? HoldText(BreakPlan plan) =>
-        plan.Result.Verdict == BreakVerdict.Yes && plan.Result.HoldPercent is { } hold
-            ? (plan.NeedsActive ? "NEEDS ACTIVE MODULE · " : "") + $"STABLE AT {Math.Min(100, Math.Ceiling(hold)).ToString("0", Inv)} % (EST.)"
-            : null;
+    private static string? HoldText(BreakPlan plan)
+    {
+        if (plan.Result.Verdict != BreakVerdict.Yes || plan.Result.HoldPercent is not { } hold)
+            return null;
+        var text = plan.BackOff switch
+        {
+            { Metres: { } m } b => $"BACK OFF TO {Math.Round(m).ToString("0", Inv)} M · STABLE AT {b.ThrottlePct.ToString("0", Inv)} %",
+            { } b => $"TOO STRONG EVEN AT ITS {Math.Round(b.FloorPct).ToString("0", Inv)} % MINIMUM",
+            _ => $"STABLE AT {Math.Min(100, Math.Ceiling(hold)).ToString("0", Inv)} %"
+                + (plan.HoldsTo is { } to ? $" · HOLDS TO {Math.Floor(to).ToString("0", Inv)} M" : ""),
+        };
+        return (plan.NeedsActive ? "NEEDS ACTIVE MODULE · " : "") + text + " (EST.)";
+    }
 
     private static string BreakLevel(BreakPlan plan) => BreakWording.NeedsMultiple(plan) ? "Multi" : plan.Result.Verdict switch
     {
