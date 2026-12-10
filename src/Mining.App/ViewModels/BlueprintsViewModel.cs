@@ -101,6 +101,9 @@ public sealed class BlueprintsViewModel : ObservableObject
     private readonly IReadOnlyList<string> _oreNames;
     private readonly Action<string> _notify;
     private readonly Action _targetsChanged;
+    private readonly Func<string, string, CancellationToken, Task<string?>>? _pictures;
+    private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
+    private string? _picturePath;
 
     private string _search = "";
     private bool _ownedOnly;
@@ -112,8 +115,10 @@ public sealed class BlueprintsViewModel : ObservableObject
 
     public BlueprintsViewModel(
         BlueprintBook book, Func<OwnedBlueprintBook> owned, Func<Settings> get, Action<Settings> save,
-        IEnumerable<string> oreNames, Action<string> notify, Action targetsChanged)
+        IEnumerable<string> oreNames, Action<string> notify, Action targetsChanged,
+        Func<string, string, CancellationToken, Task<string?>>? pictures = null)
     {
+        _pictures = pictures;
         _book = book ?? BlueprintBook.Empty;
         _owned = owned ?? (() => new OwnedBlueprintBook());
         _get = get ?? throw new ArgumentNullException(nameof(get));
@@ -256,8 +261,32 @@ public sealed class BlueprintsViewModel : ObservableObject
             if (string.Equals(value, _chosenId, StringComparison.OrdinalIgnoreCase)) return;
             _chosenId = value;
             _slots = BuildSlots(Chosen);
+            _picturePath = null;
             Raise(nameof(ChosenId), nameof(Chosen), nameof(Card), nameof(Slots), nameof(Results), nameof(HasChosen));
+            LoadPicture(Chosen);
         }
+    }
+
+    /// <summary>Looks for the open blueprint's picture; the card shows it when found. A late answer for a blueprint no longer open is dropped.</summary>
+    private void LoadPicture(Blueprint? b)
+    {
+        if (_pictures is null || b is null) return;
+        var id = b.Id;
+        _ = _pictures(id, b.Name, CancellationToken.None).ContinueWith(
+            t => Post(() => SetPicture(id, t.IsCompletedSuccessfully ? t.Result : null)), TaskScheduler.Default);
+    }
+
+    private void Post(Action action)
+    {
+        if (_ui is null) action();
+        else _ui.Post(_ => action(), null);
+    }
+
+    private void SetPicture(string id, string? path)
+    {
+        if (!string.Equals(id, _chosenId, StringComparison.OrdinalIgnoreCase)) return;
+        _picturePath = path;
+        Raise(nameof(Card));
     }
 
     public bool HasChosen => Chosen is not null;
@@ -277,7 +306,7 @@ public sealed class BlueprintsViewModel : ObservableObject
                 : "Target these ores";
             var meta = string.Join("  ·  ", new[] { b.Maker, TimeText(b.Seconds) }.Where(x => !string.IsNullOrWhiteSpace(x)));
             return new BlueprintCard(
-                b.Id, b.Name, BlueprintKinds.Label(b.Type, b.Subtype), meta,
+                _picturePath, b.Id, b.Name, BlueprintKinds.Label(b.Type, b.Subtype), meta,
                 owned, fav, b.NoKnownSource && !owned, b.NoKnownSource && !owned ? UnobtainableNote : null,
                 targetText, missing.Count > 0,
                 targets.Count == 0 ? "" : string.Join(", ", targets), WikiUrl(b.Name), SourceText(b));
@@ -385,5 +414,5 @@ public sealed class BlueprintsViewModel : ObservableObject
 
 /// <summary>The open blueprint's header.</summary>
 public sealed record BlueprintCard(
-    string Id, string Name, string KindText, string MetaText, bool IsOwned, bool IsFavourite,
+    string? PicturePath, string Id, string Name, string KindText, string MetaText, bool IsOwned, bool IsFavourite,
     bool IsUnobtainable, string? UnobtainableText, string TargetText, bool CanTarget, string TargetOresText, string WikiUrl, string SourceText);

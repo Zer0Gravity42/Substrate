@@ -15,3 +15,7 @@ Where each ore is found and the blueprints that use it (src/Mining.Core/Data/ore
 The blueprint data (src/Mining.Core/Data/blueprints.json: crafting blueprints, their ingredients, the quality curves and the
 reward pools that give them) is extracted from Star Citizen's game files by scripts/Update-Blueprints.ps1 and
 scripts/blueprints/make_blueprints.py, the same way as the gear table. That data belongs to Cloud Imperium Games.
+
+Blueprint pictures are not shipped. When a blueprint is opened, the app asks the Star Citizen Wiki (https://starcitizen.tools,
+its search and page-image interface) for the page's main image, and keeps a copy in the app's data folder. Images and page
+text belong to the wiki and its contributors. Confirm the wiki's licence before anyone redistributes them.

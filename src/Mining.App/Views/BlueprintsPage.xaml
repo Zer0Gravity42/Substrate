@@ -1,8 +1,10 @@
 <UserControl x:Class="Mining.App.Views.BlueprintsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Mining.App.Views">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <views:ImageFromPathConverter x:Key="ImageFromPath" />
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -104,6 +106,24 @@
             <StackPanel>
                 <Border Style="{StaticResource CardBorder}" Visibility="{Binding HasChosen, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                     <StackPanel DataContext="{Binding Card}">
+                        <!-- The wiki's picture, kept on this machine after the first look. -->
+                        <Border Height="150" CornerRadius="4" Background="{DynamicResource Raised}" Margin="0,0,0,12" ClipToBounds="True">
+                            <Grid>
+                                <Image Source="{Binding PicturePath, Converter={StaticResource ImageFromPath}}" Stretch="Uniform" Margin="6" />
+                                <TextBlock Text="No picture on the Star Citizen Wiki yet." HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PicturePath}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
                                 <Button Content="{Binding TargetText}" IsEnabled="{Binding CanTarget}" HorizontalAlignment="Right"

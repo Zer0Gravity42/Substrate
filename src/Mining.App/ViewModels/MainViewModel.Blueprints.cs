@@ -1,3 +1,4 @@
+using Mining.App.Services;
 using Mining.Core.Crafting;
 
 namespace Mining.App.ViewModels;
@@ -7,8 +8,11 @@ public sealed partial class MainViewModel
 {
     private BlueprintsViewModel? _blueprints;
 
+    private static readonly BlueprintImages Pictures = new(Path.Combine(AppPaths.Default.Root, "blueprint-images"));
+
     public BlueprintsViewModel Blueprints => _blueprints ??= new BlueprintsViewModel(
-        BlueprintBook.Default, () => _owned, _get, _save, _catalog.Ores.Select(o => o.Name), Notify, SyncTargetMarks);
+        BlueprintBook.Default, () => _owned, _get, _save, _catalog.Ores.Select(o => o.Name), Notify, SyncTargetMarks,
+        (id, name, ct) => Pictures.PathForAsync(id, name, ct));
 
     /// <summary>Targets added from the Blueprints page: the Ore Finder's and the picker's marks follow the settings.</summary>
     private void SyncTargetMarks()
