@@ -6,6 +6,7 @@ Original flat icons and logo for **Substrate**, the Star Citizen mining helper. 
 
 | File | Meaning | Where it is used | Design note |
 |---|---|---|---|
+| `icons/blueprints.svg` | Crafting blueprints | Blueprints page: rail entry | A sheet with a schematic of three linked nodes, cut out of it, between two rules |
 | `icons/scan.svg` | Run or show a scan of the targeted rock | Scan panel header; "last scan" row in the overlay | Viewfinder corners with one sweep line; kept bare so it stays crisp at 16 px |
 | `icons/rock.svg` | A mineable rock / deposit | Rock name row, rock list, empty state | Eight-sided boulder with two cut facets |
 | `icons/ore-crystal.svg` | Ore / mineral (an element in the composition) | Ore rows in the composition list, ore filter | Three-crystal cluster, side crystals splayed; facet cut in the tall one |
