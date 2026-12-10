@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 using System.Windows.Input;
 using Mining.Core.Config;
 using Mining.Core.Crafting;
@@ -93,6 +95,7 @@ public sealed class BlueprintsViewModel : ObservableObject
 
     private string _search = "";
     private bool _ownedOnly;
+    private bool _unownedOnly;
     private bool _favouritesOnly;
     private string? _chosenId;
     private IReadOnlyList<BlueprintSlotRow> _slots = [];
@@ -120,7 +123,24 @@ public sealed class BlueprintsViewModel : ObservableObject
     public bool OwnedOnly
     {
         get => _ownedOnly;
-        set { _ownedOnly = value; Raise(nameof(OwnedOnly), nameof(Rows), nameof(CountText)); }
+        set
+        {
+            _ownedOnly = value;
+            if (value) _unownedOnly = false; // the two filters cannot both be on
+            Raise(nameof(OwnedOnly), nameof(UnownedOnly), nameof(Rows), nameof(CountText));
+        }
+    }
+
+    /// <summary>Only blueprints you do not have yet.</summary>
+    public bool UnownedOnly
+    {
+        get => _unownedOnly;
+        set
+        {
+            _unownedOnly = value;
+            if (value) _ownedOnly = false;
+            Raise(nameof(OwnedOnly), nameof(UnownedOnly), nameof(Rows), nameof(CountText));
+        }
     }
 
     public bool FavouritesOnly
@@ -136,12 +156,14 @@ public sealed class BlueprintsViewModel : ObservableObject
         {
             var owned = _owned();
             var favourites = _get().FavouriteBlueprints;
-            var words = _search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var wordKeys = _search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(SearchKey).Where(k => k.Length > 0).ToArray();
             var query = _book.All.AsEnumerable();
             if (_ownedOnly) query = query.Where(b => owned.Has(b.Name));
+            if (_unownedOnly) query = query.Where(b => !owned.Has(b.Name));
             if (_favouritesOnly) query = query.Where(b => favourites.Contains(b.Id));
-            if (words.Length > 0)
-                query = query.Where(b => words.All(w => Matches(b, w)));
+            if (wordKeys.Length > 0)
+                query = query.Where(b => { var hay = Haystack(b); return wordKeys.All(k => hay.Contains(k, StringComparison.Ordinal)); });
 
             return query
                 .Select(b => new { B = b, Owned = owned.Has(b.Name), Fav = favourites.Contains(b.Id) })
@@ -159,11 +181,49 @@ public sealed class BlueprintsViewModel : ObservableObject
     public string CountText =>
         $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} of {_book.All.Count.ToString("N0", CultureInfo.InvariantCulture)}";
 
-    private static bool Matches(Blueprint b, string word) =>
-        b.Name.Contains(word, StringComparison.OrdinalIgnoreCase)
-        || BlueprintKinds.Label(b.Type, b.Subtype).Contains(word, StringComparison.OrdinalIgnoreCase)
-        || (b.Maker?.Contains(word, StringComparison.OrdinalIgnoreCase) ?? false)
-        || b.Slots.Any(s => s.Ingredient.Contains(word, StringComparison.OrdinalIgnoreCase));
+    private readonly Dictionary<string, string> _haystacks = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>What a search looks in: the name, kind, maker and ingredients, each reduced to letters and digits and kept apart by a bar.</summary>
+    private string Haystack(Blueprint b)
+    {
+        if (_haystacks.TryGetValue(b.Id, out var cached)) return cached;
+        var hay = string.Join("|", new[] { SearchKey(b.Name), SearchKey(BlueprintKinds.Label(b.Type, b.Subtype)), SearchKey(b.Maker) }
+            .Concat(b.Slots.Select(s => SearchKey(s.Ingredient))));
+        _haystacks[b.Id] = hay;
+        return hay;
+    }
+
+    /// <summary>
+    /// Text as a search sees it: lower case, letters and digits only, accents dropped. "FR-66", "fr 66" and "FR66" are all "fr66";
+    /// "Frost-Star" and "froststar" are both "froststar".
+    /// </summary>
+    public static string SearchKey(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        var key = new StringBuilder(text.Length);
+        foreach (var c in text.Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
+            if (char.IsLetterOrDigit(c)) key.Append(char.ToLowerInvariant(c));
+        }
+        return key.ToString();
+    }
+
+    /// <summary>The Star Citizen Wiki's search for a blueprint's name: it goes to the page when the title matches, else lists matches.</summary>
+    public static string WikiUrl(string name) =>
+        "https://starcitizen.tools/index.php?search=" + Uri.EscapeDataString(name) + "&go=Go";
+
+    /// <summary>Opens a link in the default browser. Replaced in tests.</summary>
+    public Action<string> OpenUrl { get; set; } = url =>
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
+    };
+
+    public ICommand OpenWikiCommand => new RelayCommand(() =>
+    {
+        if (Chosen is { } b) OpenUrl(WikiUrl(b.Name));
+    });
 
     /// <summary>The blueprint on the right, or null when none is open.</summary>
     public Blueprint? Chosen => _chosenId is null ? null : _book.Find(_chosenId);
@@ -200,7 +260,7 @@ public sealed class BlueprintsViewModel : ObservableObject
                 b.Id, b.Name, BlueprintKinds.Label(b.Type, b.Subtype), meta,
                 owned, fav, b.NoKnownSource && !owned, b.NoKnownSource && !owned ? UnobtainableNote : null,
                 targetText, missing.Count > 0,
-                targets.Count == 0 ? "" : string.Join(", ", targets));
+                targets.Count == 0 ? "" : string.Join(", ", targets), WikiUrl(b.Name));
         }
     }
 
@@ -306,4 +366,4 @@ public sealed class BlueprintsViewModel : ObservableObject
 /// <summary>The open blueprint's header.</summary>
 public sealed record BlueprintCard(
     string Id, string Name, string KindText, string MetaText, bool IsOwned, bool IsFavourite,
-    bool IsUnobtainable, string? UnobtainableText, string TargetText, bool CanTarget, string TargetOresText);
+    bool IsUnobtainable, string? UnobtainableText, string TargetText, bool CanTarget, string TargetOresText, string WikiUrl);

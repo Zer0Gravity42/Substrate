@@ -21,11 +21,13 @@
                 </DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="Click one to see its ingredients and what their quality does to it." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,8" />
                 <TextBox DockPanel.Dock="Top" Text="{Binding DataContext.Blueprints.Search, RelativeSource={RelativeSource AncestorType=UserControl}, UpdateSourceTrigger=PropertyChanged}"
-                         Margin="0,0,0,8" Height="28" ToolTip="Words are all matched: name, kind, maker or an ingredient" />
+                         Margin="0,0,0,8" Height="28" ToolTip="Every word has to match the name, kind, maker or an ingredient. Dashes, spaces and accents are ignored." />
                 <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-                    <CheckBox Content="Owned only" Margin="0,0,16,0"
+                    <CheckBox Content="Owned" ToolTip="Only blueprints you have" Margin="0,0,14,4"
                               IsChecked="{Binding DataContext.Blueprints.OwnedOnly, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-                    <CheckBox Content="Favourites only"
+                    <CheckBox Content="Unowned" ToolTip="Only blueprints you do not have yet" Margin="0,0,14,4"
+                              IsChecked="{Binding DataContext.Blueprints.UnownedOnly, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                    <CheckBox Content="Favourites" ToolTip="Only your starred blueprints"
                               IsChecked="{Binding DataContext.Blueprints.FavouritesOnly, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                 </WrapPanel>
                 <ListBox ItemsSource="{Binding DataContext.Blueprints.Rows, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -117,6 +119,9 @@
                             </StackPanel>
                         </DockPanel>
                         <TextBlock Text="{Binding MetaText}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                        <Button Content="Open wiki page" Style="{StaticResource QuietButton}" HorizontalAlignment="Left" Padding="10,2" Margin="-10,6,0,0"
+                                ToolTip="Search the Star Citizen Wiki for this blueprint"
+                                Command="{Binding DataContext.OpenWikiCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" />
                         <TextBlock Text="{Binding UnobtainableText}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,8,0,0"
                                    Visibility="{Binding IsUnobtainable, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>

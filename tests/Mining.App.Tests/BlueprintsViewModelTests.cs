@@ -68,6 +68,83 @@ public class BlueprintsViewModelTests
         Assert.Equal(h.Vm.Rows.Count, Shipped.All.Count(b => b.Name.Contains("aves", StringComparison.OrdinalIgnoreCase) && b.Name.Contains("arms", StringComparison.OrdinalIgnoreCase)));
     }
 
+    [Theory]
+    [InlineData("fr66")]
+    [InlineData("FR-66")]
+    [InlineData("fr 66")]
+    [InlineData("FR 66")]
+    public void Search_ignores_dashes_spaces_and_case_so_FR66_finds_FR_dash_66(string typed)
+    {
+        var h = Make();
+        h.Vm.Search = typed;
+        Assert.Contains(h.Vm.Rows, r => r.Name == "FR-66");
+    }
+
+    [Theory]
+    [InlineData("froststar")]
+    [InlineData("frost star")]
+    [InlineData("Frost-Star")]
+    public void Search_finds_a_hyphenated_name_typed_as_one_word_or_two(string typed)
+    {
+        var h = Make();
+        h.Vm.Search = typed;
+        Assert.Contains(h.Vm.Rows, r => r.Name == "Frost-Star SL");
+    }
+
+    [Fact]
+    public void Search_finds_a_one_word_name_typed_as_two()
+    {
+        var h = Make();
+        h.Vm.Search = "star burn";
+        Assert.Contains(h.Vm.Rows, r => r.Name == "StarBurn");
+    }
+
+    [Fact]
+    public void Search_with_only_punctuation_filters_nothing()
+    {
+        var h = Make();
+        h.Vm.Search = " - ";
+        Assert.Equal(Shipped.All.Count, h.Vm.Rows.Count);
+    }
+
+    [Theory]
+    [InlineData("Hyūn", "hyun")]
+    [InlineData("FR-66", "fr66")]
+    [InlineData("  Frost - Star ", "froststar")]
+    [InlineData(null, "")]
+    public void The_search_key_is_lower_case_letters_and_digits_without_accents(string? text, string expected)
+    {
+        Assert.Equal(expected, BlueprintsViewModel.SearchKey(text));
+    }
+
+    [Fact]
+    public void Unowned_only_hides_what_the_game_log_gave_you_and_excludes_owned_only()
+    {
+        var h = Make();
+        h.Owned = Owned("Aves Arms");
+        h.Vm.UnownedOnly = true;
+        Assert.DoesNotContain(h.Vm.Rows, r => r.Name == "Aves Arms");
+        Assert.Equal(Shipped.All.Count(b => !h.Owned.Has(b.Name)), h.Vm.Rows.Count);
+
+        h.Vm.OwnedOnly = true; // turning one on turns the other off
+        Assert.False(h.Vm.UnownedOnly);
+        Assert.True(h.Vm.OwnedOnly);
+        h.Vm.UnownedOnly = true;
+        Assert.False(h.Vm.OwnedOnly);
+    }
+
+    [Fact]
+    public void The_wiki_link_searches_the_blueprint_name_and_opens_through_the_opener()
+    {
+        var h = Make();
+        var opened = new List<string>();
+        h.Vm.OpenUrl = opened.Add;
+        h.Vm.ChosenId = AvesArms.Id;
+        Assert.Equal("https://starcitizen.tools/index.php?search=Aves%20Arms&go=Go", h.Vm.Card!.WikiUrl);
+        h.Vm.OpenWikiCommand.Execute(null);
+        Assert.Equal(["https://starcitizen.tools/index.php?search=Aves%20Arms&go=Go"], opened);
+    }
+
     [Fact]
     public void Owned_only_keeps_blueprints_the_game_log_gave_you()
     {
