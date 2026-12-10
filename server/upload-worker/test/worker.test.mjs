@@ -461,9 +461,18 @@ test("schema 2 refuses anything that could carry a name, a path, a time or too m
     summary2({ features: { hotkeys: { "Bob@x.com": 1 }, settingsChanged: {} } }),
     summary2({ app: { ...summary2().app, capture: "vnc" } }),
     summary2({ career: { ranksReached: 0, achievements: ["Bob's"] } }),
+    summary2({ career: { ranksReached: 16, achievements: [] } }),
+    summary2({ career: { ranksReached: 2, achievements: ["a31"] } }),
+    summary2({ career: { ranksReached: 2, achievements: ["Regular"] } }),
   ];
   for (const b of bad) assert.equal((await handle(postStats(b, { schema: "2" }), f.env, DAY)).status, 400, JSON.stringify(b).slice(0, 90));
   assert.equal(f.stats.size, 0);
+});
+
+test("career codes a01 to a30 and ranks up to 15 are accepted", async () => {
+  const f = fakeEnv();
+  const ok = summary2({ career: { ranksReached: 15, achievements: ["a01", "a18", "a30"] } });
+  assert.equal((await handle(postStats(ok, { schema: "2" }), f.env, DAY)).status, 201);
 });
 
 test("the owner's totals sum refined SCU per material, rows per station, places and ship minutes", async () => {

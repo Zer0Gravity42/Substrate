@@ -27,6 +27,8 @@ const MAX_TOTALS_OBJECTS = 3000;
 
 const str = (v) => v === null || (typeof v === "string" && SAFE.test(v));
 const text = (v) => typeof v === "string" && SAFE.test(v);
+// A career achievement's code (a01 to a30); the summary never carries its name.
+const careerCode = (v) => typeof v === "string" && /^a(0[1-9]|[12][0-9]|30)$/.test(v);
 const day = (v) => typeof v === "string" && DAY.test(v);
 const int = (min, max) => (v) => Number.isInteger(v) && v >= min && v <= max;
 const intOrNull = (min, max) => (v) => v === null || int(min, max)(v);
@@ -124,7 +126,7 @@ const schema2 = obj({
   resources: arr(obj({ day, material: text, scu: nonNegative(1e9) }), 400),
   routes: arr(obj({ day, places: arr(place, 60) }), 14),
   routePlacesLeftOut: int(0, 1e7),
-  career: obj({ ranksReached: int(0, 1000), achievements: arr(text, 100) }),
+  career: obj({ ranksReached: int(0, 15), achievements: arr(careerCode, 30) }),
   usageDays: arr(obj({ day, minutes: int(0, 1e6), sessions: int(0, 1e6), gameMinutes: int(0, 1e6) }), 14),
   shipMinutes: arr(obj({ day, ship: shipId, minutes: int(0, 1e6) }), 100),
   economy: obj({ priceLookups: int(0, 1e7), priceFailures: int(0, 1e7) }),
