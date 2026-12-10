@@ -114,24 +114,33 @@
                 <Border Grid.Column="2" Style="{StaticResource CardBorder}" VerticalAlignment="Top"
                         Visibility="{Binding HasChosen, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                     <StackPanel DataContext="{Binding Card}">
-                        <Border Height="400" CornerRadius="4" Background="{DynamicResource Raised}" ClipToBounds="True">
-                            <Grid>
-                                <Image Source="{Binding PicturePath, Converter={StaticResource ImageFromPath}}" Stretch="Uniform" Margin="10" />
-                                <TextBlock Text="No picture on the Star Citizen Wiki yet." TextWrapping="Wrap" TextAlignment="Center" Width="200"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding PicturePath}" Value="{x:Null}">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </Grid>
-                        </Border>
+                        <!-- Click the picture to open it full size. With no picture the command cannot run, so nothing happens. -->
+                        <Button Command="{Binding DataContext.OpenPictureCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                CommandParameter="{Binding PicturePath}" Cursor="Hand" Padding="0" Background="Transparent" BorderThickness="0"
+                                ToolTip="Open the picture full size">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border CornerRadius="4" Background="{DynamicResource Raised}" ClipToBounds="True" Height="400">
+                                        <Grid>
+                                            <Image Source="{Binding PicturePath, Converter={StaticResource ImageFromPath}}" Stretch="Uniform" Margin="10" />
+                                            <TextBlock Text="No picture on the Star Citizen Wiki yet." TextWrapping="Wrap" TextAlignment="Center" Width="200"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding PicturePath}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Grid>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
                         <TextBlock Text="{Binding SourceText}" FontSize="14" TextWrapping="Wrap" Margin="0,14,0,0" />
                         <TextBlock Text="{Binding UnobtainableText}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,8,0,0"
                                    Visibility="{Binding IsUnobtainable, Converter={StaticResource BoolToVisibility}}" />

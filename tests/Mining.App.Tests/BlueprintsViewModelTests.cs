@@ -146,6 +146,21 @@ public class BlueprintsViewModelTests
     }
 
     [Fact]
+    public void Clicking_the_picture_opens_the_cached_file_and_does_nothing_without_one()
+    {
+        var h = Make();
+        var opened = new List<string>();
+        h.Vm.OpenUrl = opened.Add;
+        h.Vm.ChosenId = AvesArms.Id;
+        h.Vm.OpenPictureCommand.Execute(null); // no picture yet: the command cannot run
+        Assert.Empty(opened);
+        Assert.False(h.Vm.OpenPictureCommand.CanExecute(null));
+        Assert.True(h.Vm.OpenPictureCommand.CanExecute("C:/cache/aves.png"));
+        h.Vm.OpenPictureCommand.Execute("C:/cache/aves.png");
+        Assert.Equal(["C:/cache/aves.png"], opened);
+    }
+
+    [Fact]
     public void Every_blueprint_says_where_it_comes_from()
     {
         var h = Make();

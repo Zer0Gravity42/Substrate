@@ -250,6 +250,9 @@ public sealed class BlueprintsViewModel : ObservableObject
         if (Chosen is { } b) OpenUrl(WikiUrl(b.Name));
     });
 
+    /// <summary>Opens the cached picture in the default image viewer. It can run only when there is a picture.</summary>
+    public ICommand OpenPictureCommand => new RelayCommand<string>(path => OpenUrl(path));
+
     /// <summary>The blueprint on the right, or null when none is open.</summary>
     public Blueprint? Chosen => _chosenId is null ? null : _book.Find(_chosenId);
 
