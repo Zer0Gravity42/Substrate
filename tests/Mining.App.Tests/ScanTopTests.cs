@@ -129,6 +129,10 @@ public class ScanTopTests
         Assert.Equal("Stanton", vm.LocationSystem);
         Assert.Equal("From the game log: entered Crusader Industries space at 18:13.", vm.LocationNote);
 
+        vm.LocationFromLog(new LocationEvent("Levski", "Nyx", new DateTime(2026, 12, 9, 18, 36, 0), "Levski"));
+        Assert.Equal("Nyx", vm.LocationSystem);
+        Assert.Equal("From the game log: Nyx, at Levski at 18:36.", vm.LocationNote);
+
         vm.LocationSystem = "Pyro";
         Assert.Equal("", vm.LocationNote);
         Assert.Equal("Pyro", Vm(settings).LocationSystem); // saved in the settings

@@ -57,12 +57,14 @@ public sealed partial class MainViewModel
 
     public string LocationNote => _locationNote ?? "";
 
-    /// <summary>The game logged an "Entered X Jurisdiction" notice that names a system: take it as where you are.</summary>
+    /// <summary>The game logged a place (a station, gateway or outpost) or an "Entered X Jurisdiction" notice that names a system: take it as where you are.</summary>
     public void LocationFromLog(LocationEvent e)
     {
         var at = e.At is { } t ? $" at {t.ToString("HH:mm", Inv)}" : "";
         Change(s => s.Location = e.System);
-        _locationNote = $"From the game log: entered {e.Jurisdiction} space{at}.";
+        _locationNote = e.Place is { Length: > 0 } place
+            ? $"From the game log: {e.System}, at {place}{at}."
+            : $"From the game log: entered {e.Jurisdiction} space{at}.";
         Raise(nameof(LocationSystem), nameof(LocationNote), nameof(HasLocation));
     }
 

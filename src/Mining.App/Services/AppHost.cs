@@ -88,6 +88,11 @@ public sealed class AppHost : IDisposable
     /// <summary>The game build from the head of Game.log, and the star system the log last named (null until it does).</summary>
     private volatile string? _gameBuild;
     private volatile string? _logSystem;
+
+    /// <summary>True when the game's log was written to in the last ten minutes, that is, the game is running and the log is this session's.</summary>
+    private static bool LogIsLive() =>
+        Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder() is { } live
+        && DateTime.UtcNow - File.GetLastWriteTimeUtc(Path.Combine(live, "Game.log")) < TimeSpan.FromMinutes(10);
     private int _frameWidth;
     private int _frameHeight;
 
@@ -184,7 +189,9 @@ public sealed class AppHost : IDisposable
                 _logScanBusy = false;
                 ViewModel.OwnedBlueprints = owned;
                 if (t.IsCompletedSuccessfully && t.Result is { } logged) _logSystem = logged.System;
-                if (t.IsCompletedSuccessfully && t.Result is { } where && !ViewModel.HasLocation) ViewModel.LocationFromLog(where);
+                // The log wins over a saved system when the game is running (its log was written in the last ten minutes);
+                // with the game closed, the log is an old session's and only fills an empty picker.
+                if (t.IsCompletedSuccessfully && t.Result is { } where && (!ViewModel.HasLocation || LogIsLive())) ViewModel.LocationFromLog(where);
                 TakeRefineryCompletions();
             }), TaskScheduler.Default);
         }

@@ -4,13 +4,18 @@ using System.Text.RegularExpressions;
 
 namespace Mining.Core.Logging;
 
-/// <summary>A jurisdiction the game said the player entered, and the star system it belongs to.</summary>
-public sealed record LocationEvent(string Jurisdiction, string System, DateTime? At);
+/// <summary>
+/// Where the game said the player is: a jurisdiction entered (or, when <paramref name="Place"/> is set, a place the player's
+/// inventory moved to, see <see cref="GameLogPlace"/>) and the star system it belongs to.
+/// </summary>
+public sealed record LocationEvent(string Jurisdiction, string System, DateTime? At, string? Place = null);
 
 /// <summary>
-/// Where the player is, as far as the game's own log says. Game.log has no "current system" line; the only place signal is
-/// the on-screen notice "Entered X Jurisdiction". Crusader Industries, ArcCorp, Hurston Dynamics, microTech and Klescher
-/// are Stanton's; "UEE", "Ungoverned" and "Monitored Space" turn up in every system, so they say nothing and are ignored.
+/// Where the player is, as far as the game's own log says. Game.log has no "current system" line, so two signals are used,
+/// whichever is newer: the place codes of "requested inventory for Location[...]" (see <see cref="GameLogPlace"/>), and the
+/// on-screen notice "Entered X Jurisdiction". Crusader Industries, ArcCorp, Hurston Dynamics, microTech and Klescher are
+/// Stanton's, Rough &amp; Ready is Pyro's and People's Alliance is Nyx's; "UEE", "Ungoverned" and "Monitored Space" turn up in
+/// every system, so they say nothing and are ignored.
 /// It reads only Game.log (the live file), from where it last stopped, and only the notice lines; the first look takes
 /// the last <see cref="FirstLook"/> bytes, so a session already under way is found. Thread-safe; never throws.
 /// </summary>
@@ -26,6 +31,8 @@ public sealed partial class GameLogLocation
         ["Hurston Dynamics"] = "Stanton",
         ["microTech"] = "Stanton",
         ["Klescher Rehabilitation"] = "Stanton",
+        ["Rough & Ready"] = "Pyro",
+        ["People's Alliance"] = "Nyx",
     };
 
     private readonly Lock _gate = new();
@@ -114,6 +121,11 @@ public sealed partial class GameLogLocation
                     first = false;
                     if (Refining.RefineryLogNotice.Parse(line) is { } done) { _completions.Add(done); continue; }
                     if (GameLogRoute.Parse(line) is { } step) { _route.Add(step); continue; }
+                    if (GameLogPlace.Parse(line) is { } fix)
+                    {
+                        newest = new LocationEvent(fix.Place, fix.System, fix.At, fix.Place);
+                        continue;
+                    }
                     if (!line.Contains("Entered ", StringComparison.Ordinal)) continue;
                     if (Entered().Match(line) is not { Success: true } m) continue;
                     var jurisdiction = m.Groups["j"].Value;
