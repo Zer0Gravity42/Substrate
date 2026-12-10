@@ -64,6 +64,23 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Favourite_blueprints_round_trip_case_insensitive_and_keep_unknown_ids()
+    {
+        var store = new SettingsStore(_path);
+        var s = new Settings();
+        s.FavouriteBlueprints.Add("AAAA-1111");
+        s.FavouriteBlueprints.Add("zzzz-9999"); // not in any data file: kept anyway
+        store.Save(s);
+
+        var loaded = store.Load();
+
+        Assert.Contains("aaaa-1111", loaded.FavouriteBlueprints);
+        Assert.Contains("AAAA-1111", loaded.FavouriteBlueprints);
+        Assert.Contains("zzzz-9999", loaded.FavouriteBlueprints);
+        Assert.Equal(2, loaded.FavouriteBlueprints.Count);
+    }
+
+    [Fact]
     public void Load_TargetsAndOverrides_AreCaseInsensitive()
     {
         var store = new SettingsStore(_path);

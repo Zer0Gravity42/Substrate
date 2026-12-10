@@ -17,6 +17,9 @@ public sealed class Settings
     /// <summary>Ore names, case-insensitive.</summary>
     public HashSet<string> TargetOres { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Favourite blueprints by id (their game id, case-insensitive). Ids not in the current data are kept.</summary>
+    public HashSet<string> FavouriteBlueprints { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Global quality threshold, 0..1000.</summary>
     public int QualityThreshold { get; set; } = 800;
 

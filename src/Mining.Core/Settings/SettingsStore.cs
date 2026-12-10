@@ -171,6 +171,14 @@ public sealed class SettingsStore
         }
         s.TargetOres = targets;
 
+        var favourites = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in s.FavouriteBlueprints ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(id))
+                favourites.Add(id.Trim().ToLowerInvariant());
+        }
+        s.FavouriteBlueprints = favourites;
+
         var overrides = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, threshold) in s.QualityOverrides ?? [])
         {
