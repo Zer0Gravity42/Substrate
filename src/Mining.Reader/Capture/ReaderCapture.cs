@@ -47,7 +47,8 @@ public sealed class ReaderCapture : IFrameSource
     /// <param name="window">The game-window source (Windows.Graphics.Capture).</param>
     /// <param name="screen">The screen-copy fallback (GDI).</param>
     /// <param name="setOverlayExcluded">Excludes (true) or shows (false) the overlay in screen capture; returns false when it could not be applied.</param>
-    public ReaderCapture(IGameFrames window, IGameFrames screen, Func<bool, bool> setOverlayExcluded)
+    /// <param name="preferScreenCopy">When it returns true the game window is not captured at all (no Windows capture border).</param>
+    public ReaderCapture(IGameFrames window, IGameFrames screen, Func<bool, bool> setOverlayExcluded, Func<bool>? preferScreenCopy = null)
     {
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(screen);
@@ -55,19 +56,25 @@ public sealed class ReaderCapture : IFrameSource
         _window = window;
         _screen = screen;
         _setOverlayExcluded = setOverlayExcluded;
+        _preferScreenCopy = preferScreenCopy;
     }
+
+    private readonly Func<bool>? _preferScreenCopy;
+
+    /// <summary>True while the player chose the screen copy: the game window is then never captured, so Windows draws no capture border.</summary>
+    private bool PreferScreen => _preferScreenCopy?.Invoke() == true;
 
     /// <summary>Where the last frame came from.</summary>
     public CaptureRoute Route { get; private set; }
 
     /// <summary>The game window at the last capture (from the game-window source).</summary>
-    public GameWindowInfo? GameWindow => _window.GameWindow;
+    public GameWindowInfo? GameWindow => PreferScreen ? _screen.GameWindow : _window.GameWindow;
 
     public Frame? Capture()
     {
         lock (_gate)
         {
-            if (_window.Capture() is { } frame)
+            if (!PreferScreen && _window.Capture() is { } frame)
             {
                 Route = CaptureRoute.GameWindow;
                 SetExcluded(false);
@@ -82,7 +89,7 @@ public sealed class ReaderCapture : IFrameSource
     {
         lock (_gate)
         {
-            if (_window.CaptureRegion(clientRegion) is { } frame)
+            if (!PreferScreen && _window.CaptureRegion(clientRegion) is { } frame)
             {
                 Route = CaptureRoute.GameWindow;
                 SetExcluded(false);
@@ -94,6 +101,23 @@ public sealed class ReaderCapture : IFrameSource
 
     private Frame? ScreenFallback(Func<Frame?> copy)
     {
+        if (PreferScreen)
+        {
+            // The screen source finds the game window itself, so it is asked to copy first (after the overlay is excluded).
+            if (!SetExcluded(true))
+            {
+                Route = CaptureRoute.None;
+                return null;
+            }
+            var copied = copy();
+            if (_screen.GameWindow is null || copied is null)
+            {
+                Route = CaptureRoute.None;
+                return null;
+            }
+            Route = CaptureRoute.ScreenCopy;
+            return copied;
+        }
         if (_window.GameWindow is null)
         {
             Route = CaptureRoute.None; // no game: nothing to copy, and the overlay is not drawn

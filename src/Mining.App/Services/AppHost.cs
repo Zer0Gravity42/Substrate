@@ -1017,6 +1017,7 @@ public sealed class AppHost : IDisposable
     private IFrameSource LiveCapture()
     {
         var window = _wgc = new WgcFrameSource();
-        return new ReaderCapture(window, new GdiFrameSource(), excluded => OverlayCaptureExclusion?.Invoke(excluded) ?? true);
+        return new ReaderCapture(window, new GdiFrameSource(), excluded => OverlayCaptureExclusion?.Invoke(excluded) ?? true,
+            () => _settings.Snapshot().CaptureScreenCopy);
     }
 }

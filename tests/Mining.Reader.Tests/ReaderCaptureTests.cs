@@ -120,6 +120,78 @@ public sealed class ReaderCaptureTests
         Assert.DoesNotContain(log, entry => entry.StartsWith("screen"));
     }
 
+    [Fact]
+    public void With_the_screen_copy_preferred_the_game_window_is_never_captured()
+    {
+        var log = new List<string>();
+        var window = new FakeGameFrames("window", log) { Next = Solid(), Window = Game };
+        var screen = new FakeGameFrames("screen", log) { Next = Solid(), Window = Game };
+        var capture = new ReaderCapture(window, screen, excluded => Record(log, excluded), () => true);
+
+        Assert.NotNull(capture.Capture());
+        Assert.NotNull(capture.Capture());
+
+        Assert.DoesNotContain(log, entry => entry.StartsWith("window"));
+        Assert.Equal(["overlay:True", "screen.capture", "screen.capture"], log); // excluded once, before the first copy
+        Assert.Equal(CaptureRoute.ScreenCopy, capture.Route);
+    }
+
+    [Fact]
+    public void With_the_screen_copy_preferred_the_game_window_info_comes_from_the_screen_source()
+    {
+        var log = new List<string>();
+        var window = new FakeGameFrames("window", log) { Next = Solid(), Window = null };
+        var screen = new FakeGameFrames("screen", log) { Next = Solid(), Window = Game };
+        var capture = new ReaderCapture(window, screen, excluded => Record(log, excluded), () => true);
+
+        capture.Capture();
+
+        Assert.Equal(Game, capture.GameWindow);
+    }
+
+    [Fact]
+    public void With_the_screen_copy_preferred_and_no_game_nothing_is_returned()
+    {
+        var log = new List<string>();
+        var window = new FakeGameFrames("window", log) { Next = Solid(), Window = Game };
+        var screen = new FakeGameFrames("screen", log) { Next = null, Window = null };
+        var capture = new ReaderCapture(window, screen, excluded => Record(log, excluded), () => true);
+
+        Assert.Null(capture.Capture());
+
+        Assert.DoesNotContain(log, entry => entry.StartsWith("window"));
+        Assert.Equal(CaptureRoute.None, capture.Route);
+    }
+
+    [Fact]
+    public void Region_copies_use_the_screen_when_it_is_preferred()
+    {
+        var log = new List<string>();
+        var window = new FakeGameFrames("window", log) { Region = Solid(), Window = Game };
+        var screen = new FakeGameFrames("screen", log) { Region = Solid(), Window = Game };
+        var capture = new ReaderCapture(window, screen, excluded => Record(log, excluded), () => true);
+
+        Assert.NotNull(capture.CaptureRegion(new PixelRect(1, 1, 8, 8)));
+
+        Assert.Equal(["overlay:True", "screen.region"], log);
+    }
+
+    [Fact]
+    public void Switching_the_preference_takes_effect_on_the_next_capture()
+    {
+        var log = new List<string>();
+        var prefer = false;
+        var window = new FakeGameFrames("window", log) { Next = Solid(), Window = Game };
+        var screen = new FakeGameFrames("screen", log) { Next = Solid(), Window = Game };
+        var capture = new ReaderCapture(window, screen, excluded => Record(log, excluded), () => prefer);
+
+        capture.Capture();
+        prefer = true;
+        capture.Capture();
+
+        Assert.Equal(["window.capture", "overlay:False", "overlay:True", "screen.capture"], log);
+    }
+
     private static bool Record(List<string> log, bool excluded)
     {
         log.Add($"overlay:{excluded}");

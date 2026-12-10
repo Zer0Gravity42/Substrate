@@ -901,6 +901,13 @@ public sealed partial class MainViewModel : ObservableObject
         return $"{(int)age.TotalDays} days";
     }
 
+    /// <summary>Read the screen instead of the game window, so Windows draws no capture border (used from the next frame).</summary>
+    public bool CaptureScreenCopy
+    {
+        get => _get().CaptureScreenCopy;
+        set { Change(s => s.CaptureScreenCopy = value); Raise(); }
+    }
+
     public bool ShowRawRead
     {
         get => _get().ShowRawRead;

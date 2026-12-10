@@ -194,6 +194,12 @@ public sealed class Settings
     public bool SendFrames { get; set; } = true;
 
     /// <summary>
+    /// Read the screen instead of the game window. Capturing the game window (Windows.Graphics.Capture) can make Windows draw a
+    /// yellow border round the game; the screen copy never does, but the game has to stay visible and in front.
+    /// </summary>
+    public bool CaptureScreenCopy { get; set; }
+
+    /// <summary>
     /// Set once <see cref="AutoTrainingCapture"/> and <see cref="SendFrames"/> have been switched on for this install. Files
     /// saved while both defaulted to off never had a choice recorded, so the first load turns them on (the tester opts out
     /// from then on, and that choice is kept).

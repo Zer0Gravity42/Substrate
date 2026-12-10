@@ -65,6 +65,7 @@ public static class SettingsCopy
             StatsInstallId = s.StatsInstallId,
             StatsNoticeAtRocks = s.StatsNoticeAtRocks,
             DiscordPresence = s.DiscordPresence,
+            CaptureScreenCopy = s.CaptureScreenCopy,
             TrainingFolder = s.TrainingFolder,
         };
     }

@@ -275,6 +275,14 @@
 
                     <Border Style="{StaticResource CardBorder}">
                         <StackPanel>
+                            <TextBlock Text="CAPTURE" Style="{StaticResource Label}" />
+                            <CheckBox Content="Read the screen instead of the game window (no yellow capture border)" IsChecked="{Binding CaptureScreenCopy}" />
+                            <TextBlock Text="Windows can draw a yellow border round the game while it is captured. Copying the screen avoids it. The game has to stay in front and nothing may cover it." Style="{StaticResource Hint}" Margin="26,4,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
                             <TextBlock Text="ADVANCED" Style="{StaticResource Label}" />
                             <CheckBox Content="Show the raw read beside the overlay (for checking the reader)" IsChecked="{Binding ShowRawRead}" />
                             <TextBlock Text="MINIMUM READABLE HEIGHT" Style="{StaticResource Caption}" Margin="0,10,0,4" />

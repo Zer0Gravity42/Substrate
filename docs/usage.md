@@ -269,6 +269,10 @@ The reader captures the game window's client area wherever it is, normalises eac
 reference UI height of 2160 px (templates are harvested at that scale) and maps results back to
 screen pixels. The overlay follows the game window across monitors and keeps a layout per monitor.
 
+Windows may draw a yellow border round the game while it is captured. To avoid it, tick **Read the screen
+instead of the game window** on the Reader tab in Settings. The app then copies the screen, so the game has to
+stay in front and nothing may cover it.
+
 Below a minimum height the app does not read and says "resolution too low to read reliably". The
 setting is `MinReadableHeight` in `settings.json` (default 2000, so a windowed or maximised 4K game
 still reads). This is a conservative default, not a measured limit: only native 4K frames have
