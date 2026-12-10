@@ -3,10 +3,12 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Mining.App.ViewModels;
+using Mining.App.Overlay.Views;
 using Mining.App.Views;
 using Mining.Core.Config;
 using Mining.Core.Ores;
@@ -27,6 +29,7 @@ public class UiRenderTests
         {
             var app = new App();
             app.InitializeComponent();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown; // the tests open and close many windows; none of them ends the app
             app.Resources["AppFont"] = new FontFamily("Bahnschrift, Segoe UI");
             Mining.App.Themes.ThemeManager.Apply(app.Resources, null);
             dispatcher = Dispatcher.CurrentDispatcher;
@@ -102,6 +105,22 @@ public class UiRenderTests
     }
 
     [Fact]
+    public void Closing_the_first_window_does_not_end_the_test_app()
+    {
+        // App.xaml shuts the app down when its main window closes. Whichever test closed the first window ended the
+        // shared test app, and every UI test after it failed with "The Application object is being shut down".
+        Ui.Value.Invoke(() =>
+        {
+            var first = new Window { Left = -20000, Top = 0, Width = 100, Height = 100, ShowActivated = false, ShowInTaskbar = false };
+            Application.Current.MainWindow = first;
+            first.Show();
+            first.Close();
+        });
+        Ui.Value.Invoke(() => { }, DispatcherPriority.ApplicationIdle); // let a posted shutdown run
+        Ui.Value.Invoke(() => Assert.NotNull(new SettingsPage()));
+    }
+
+    [Fact]
     public void The_window_builds_with_the_rail_and_each_page_and_draws()
     {
         Ui.Value.Invoke(() =>
@@ -132,10 +151,265 @@ public class UiRenderTests
     }
 
 
+    private static IEnumerable<T> Below<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T hit) yield return hit;
+            foreach (var deeper in Below<T>(child)) yield return deeper;
+        }
+    }
+
+    private static MainWindow CareerWindow(int height, out MainViewModel vm)
+    {
+        var settings = new Settings();
+        vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+        var ledger = new Mining.Core.Refining.RefineryLedger();
+        for (var i = 1; i <= 6; i++)
+            ledger.Add(new Mining.Core.Refining.LedgerEntry($"o{i}:0", "2026-12-09", "Levski", "Dinyx Solventation", i % 2 == 0 ? "Stileron" : "Iron", 905, 32, null, null, null, 60, false));
+        vm.RefineryLedger = ledger;
+        vm.CareerTracker = new Mining.Core.Career.CareerTracker(new Mining.Core.Career.CareerStore(null));
+        var window = new MainWindow(vm, (_, _) => false)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+            Width = 1280, Height = height,
+        };
+        window.Show();
+        window.UpdateLayout();
+        return window;
+    }
+
+    [Fact]
+    public void The_career_pip_floats_in_the_bottom_right_corner_at_the_mockup_size()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out _);
+            var pip = Below<CareerPip>(window).Single();
+            var page = Below<ContentControl>(window).First(c => ReferenceEquals(c.Content, window.Shell.View));
+            var pipBox = pip.TransformToAncestor(window).TransformBounds(new Rect(pip.RenderSize));
+            var pageBox = page.TransformToAncestor(window).TransformBounds(new Rect(page.RenderSize));
+            Draw(pip, (int)pip.ActualWidth, (int)pip.ActualHeight, "career-pip.png");
+            window.Close();
+
+            Assert.InRange(pipBox.Width, 250, 266);
+            Assert.InRange(pipBox.Height, 60, 66);
+            // It floats: it sits inside the page area (taking none of its height), hugs the bottom edge and stays clear of the page's scroll bar on the right.
+            Assert.True(pipBox.Bottom <= pageBox.Bottom + 1 && pipBox.Top >= pageBox.Bottom - 100, $"pip {pipBox} page {pageBox}");
+            Assert.True(pipBox.Right <= pageBox.Right - 20 && pipBox.Right >= pageBox.Right - 40, $"pip {pipBox} page {pageBox}: it should sit left of the scroll bar");
+        });
+    }
+
+    private sealed class NoServer : Mining.Core.Account.IAccountApi
+    {
+        public Task<Mining.Core.Account.LinkResult> LinkAsync(string c, string v, string r, string? i, CancellationToken t) => Task.FromResult(new Mining.Core.Account.LinkResult(Mining.Core.Account.ApiResult.Retry));
+        public Task<Mining.Core.Account.ApiReply<Mining.Core.Account.AccountInfo>> GetAsync(string k, CancellationToken t) => Task.FromResult(new Mining.Core.Account.ApiReply<Mining.Core.Account.AccountInfo>(Mining.Core.Account.ApiResult.Retry));
+        public Task<Mining.Core.Account.ApiResult> PutSaveAsync(string k, string j, CancellationToken t) => Task.FromResult(Mining.Core.Account.ApiResult.Retry);
+        public Task<Mining.Core.Account.ApiReply<string>> GetSaveAsync(string k, CancellationToken t) => Task.FromResult(new Mining.Core.Account.ApiReply<string>(Mining.Core.Account.ApiResult.Retry));
+        public Task<Mining.Core.Account.ApiResult> SignOutAsync(string k, CancellationToken t) => Task.FromResult(Mining.Core.Account.ApiResult.Ok);
+        public Task<Mining.Core.Account.ApiResult> DeleteAsync(string k, CancellationToken t) => Task.FromResult(Mining.Core.Account.ApiResult.Ok);
+    }
+
+    private sealed class Plain : Mining.Core.Account.IProtector
+    {
+        public byte[] Protect(byte[] d) => d;
+        public byte[] Unprotect(byte[] d) => d;
+    }
+
+    [Fact]
+    public void Signed_in_to_discord_the_pip_shows_the_picture_with_the_rank_on_a_small_badge()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "discord-pip-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var profile = new Mining.Core.Account.DiscordProfile("80351110224678912", "pilot", "Pilot One", "abc");
+            var store = new Mining.Core.Account.AccountStore(Path.Combine(dir, "account.json"), new Plain());
+            store.Save(new Mining.Core.Account.AccountFile { Token = "t", Profile = profile });
+            // A small orange picture where the service keeps the avatar.
+            var pixels = new WriteableBitmap(8, 8, 96, 96, PixelFormats.Bgra32, null);
+            var orange = Enumerable.Repeat(new byte[] { 0x20, 0x80, 0xF0, 0xFF }, 64).SelectMany(b => b).ToArray();
+            pixels.WritePixels(new Int32Rect(0, 0, 8, 8), orange, 32, 0);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(pixels));
+            using (var file = File.Create(Path.Combine(dir, "discord-80351110224678912-abc.png"))) encoder.Save(file);
+            var files = new Mining.Core.Account.CloudRestore.Files(Path.Combine(dir, "p.json"), Path.Combine(dir, "l.json"), Path.Combine(dir, "s.json"), Path.Combine(dir, "c.json"));
+            var account = new Mining.App.Services.AccountService(store, new NoServer(), files, dir, new System.Net.Http.HttpClient(), "123", _ => { }, () => null);
+
+            Ui.Value.Invoke(() =>
+            {
+                var window = CareerWindow(900, out var vm);
+                var pip = Below<CareerPip>(window).Single();
+                var bigNumberBefore = Below<TextBlock>(pip).Count(t => t.IsVisible && t.FontSize >= 15 && t.Text == vm.CareerRankNumber);
+
+                vm.Account = account;
+                window.UpdateLayout();
+                Draw(pip, (int)pip.ActualWidth, (int)pip.ActualHeight, "career-pip-discord.png");
+                var pictures = Below<System.Windows.Shapes.Ellipse>(pip).Count(e => e.IsVisible && e.Fill is ImageBrush { ImageSource: not null });
+                var bigNumberAfter = Below<TextBlock>(pip).Count(t => t.IsVisible && t.FontSize >= 15 && t.Text == vm.CareerRankNumber);
+                var badge = Below<TextBlock>(pip).Count(t => t.IsVisible && t.FontSize < 15 && t.Text == vm.CareerRankNumber);
+
+                vm.ToggleCareerPanel();
+                window.UpdateLayout();
+                var panel = Below<CareerPanel>(window).Single();
+                var signInShown = Below<Button>(panel).Any(b => b.IsVisible && Equals(b.Content, "Sign in with Discord"));
+                window.Close();
+
+                Assert.Equal(1, bigNumberBefore);
+                Assert.Equal(1, pictures);
+                Assert.Equal(0, bigNumberAfter);
+                Assert.Equal(1, badge);
+                Assert.False(signInShown, "the panel's sign-in button hides once signed in");
+            });
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
+    public void The_career_panel_pulls_up_above_the_pip_and_stays_inside_the_window()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            foreach (var height in new[] { 900, 600 })
+            {
+                var window = CareerWindow(height, out var vm);
+                var panel = Below<CareerPanel>(window).Single();
+                Assert.False(panel.IsVisible, "the panel starts closed");
+
+                vm.ToggleCareerPanel();
+                window.UpdateLayout();
+                Draw(panel, 820, (int)panel.ActualHeight, $"career-panel-{height}.png");
+
+                var pip = Below<CareerPip>(window).Single();
+                var pipBox = pip.TransformToAncestor(window).TransformBounds(new Rect(pip.RenderSize));
+                var box = panel.TransformToAncestor(window).TransformBounds(new Rect(panel.RenderSize));
+                var content = ((FrameworkElement)window.Content).ActualHeight;
+                window.Close();
+
+                Assert.True(panel.RenderSize.Width >= 560, $"panel is {panel.RenderSize.Width} wide");
+                Assert.True(box.Bottom <= pipBox.Top + 1, $"panel {box} overlaps the pip {pipBox} at {height}");
+                Assert.True(Math.Abs(box.Right - pipBox.Right) <= 1, $"panel {box} and pip {pipBox} should line up on the right at {height}");
+                Assert.True(box.Top >= 0 && box.Right <= 1280 + 1 && box.Bottom <= content + 1, $"panel {box} leaves the window at {height}");
+            }
+        });
+    }
+
+    [Fact]
+    public void The_rank_ladder_and_the_xp_bar_share_their_left_and_right_edges()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            var panel = Below<CareerPanel>(window).Single();
+            var steps = Below<Border>((FrameworkElement)panel.FindName("Ladder")).Where(b => b.DataContext is CareerLadderStep).ToList();
+            var bar = (FrameworkElement)panel.FindName("XpBar");
+            var barBox = bar.TransformToAncestor(panel).TransformBounds(new Rect(bar.RenderSize));
+            var left = steps.Min(b => b.TransformToAncestor(panel).TransformBounds(new Rect(b.RenderSize)).Left);
+            var right = steps.Max(b => b.TransformToAncestor(panel).TransformBounds(new Rect(b.RenderSize)).Right);
+            window.Close();
+
+            Assert.InRange(barBox.Left - left, -0.5, 0.5);
+            Assert.InRange(barBox.Right - right, -0.5, 0.5);
+        });
+    }
+
+    [Fact]
+    public void The_rank_ladder_and_the_xp_bar_are_different_colours()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            var panel = Below<CareerPanel>(window).Single();
+            var reached = Below<Border>((FrameworkElement)panel.FindName("Ladder")).First(b => b.DataContext is CareerLadderStep { Reached: true, Current: false });
+            var bar = (ProgressBar)panel.FindName("XpBar");
+            bar.ApplyTemplate();
+            var indicator = (Border)bar.Template.FindName("PART_Indicator", bar);
+            var ladderColour = ((SolidColorBrush)reached.Background).Color;
+            var barColour = ((SolidColorBrush)indicator.Background).Color;
+            window.Close();
+
+            Assert.NotEqual(barColour, ladderColour);
+        });
+    }
+
+    [Fact]
+    public void The_xp_info_stays_folded_until_it_is_opened()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            var panel = Below<CareerPanel>(window).Single();
+            var toggle = (ToggleButton)panel.FindName("XpInfoToggle");
+            var text = (UIElement)panel.FindName("XpInfoText");
+            var folded = text.Visibility;
+
+            toggle.IsChecked = true;
+            var opened = text.Visibility;
+            window.Close();
+
+            Assert.Equal(Visibility.Collapsed, folded);
+            Assert.Equal(Visibility.Visible, opened);
+        });
+    }
+
+    [Fact]
+    public void The_career_panel_fits_the_default_window_without_scrolling()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            var panel = Below<CareerPanel>(window).Single();
+            var scroll = Below<ScrollViewer>(panel).First();
+            var overflow = scroll.ExtentHeight - scroll.ViewportHeight;
+            window.Close();
+
+            Assert.True(overflow <= 0.5, $"the panel is {overflow:0} px taller than the window leaves room for");
+        });
+    }
+
+    [Fact]
+    public void Escape_and_a_click_elsewhere_close_the_career_panel_but_a_click_inside_does_not()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            var panel = Below<CareerPanel>(window).Single();
+            var page = (FrameworkElement)window.Shell.View;
+
+            void Click(FrameworkElement target) => target.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            { RoutedEvent = UIElement.PreviewMouseDownEvent, Source = target });
+
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            Click(panel);
+            Assert.True(vm.CareerPanelOpen, "a click inside the panel keeps it open");
+
+            Click(page);
+            Assert.False(vm.CareerPanelOpen, "a click on the page closes it");
+
+            vm.ToggleCareerPanel();
+            window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, Environment.TickCount, Key.Escape)
+            { RoutedEvent = Keyboard.KeyDownEvent });
+            Assert.False(vm.CareerPanelOpen, "Escape closes it");
+            window.Close();
+        });
+    }
+
     [Fact]
     public void The_ships_page_draws_each_ship_from_above_with_its_markers()
     {
-        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the game-data gear table is not in this build
         Ui.Value.Invoke(() =>
         {
             var settings = new Settings();
@@ -208,11 +482,11 @@ public class UiRenderTests
     {
         var want = new Dictionary<string, string[]>
         {
-            ["General"] = ["ThemeSwatches", "EditModeHotkeyText", "ThatWasWrongHotkeyText", "MuteHotkeyText", "TrainingCaptureHotkeyText", "VersionText", "OpenDataFolderCommand", "YourStats"],
-            ["Overlay"] = ["Opacity", "ShowTopLine", "ShowQualityRing", "ShowBreakPill", "BreakSolo", "BreakCrew", "CountActiveModules", "ShowSellValue", "PriceModes", "PriceModeIndex", "PriceAgeText", "MarketAgeText", "ShowRarityColour", "FollowPanelDrift", "ResetOverlayPositionsCommand", "ResetOverlayText"],
-            ["Alerts"] = ["QualityThreshold", "QualityOverrideRows", "AddQualityOverrideCommand", "OverridableOres", "SoundsLabel", "SoundsOn", "SpeakQuality", "SoundVolumePercent", "TestTargetSoundCommand", "TestQualitySoundCommand", "TestCanMineSoundCommand", "TestCannotMineSoundCommand", "MaxMassText"],
-            ["Reader"] = ["GameFolderText", "HealthText", "HealthDetail", "WarningText", "ShowRawRead", "MinReadableHeightText"],
-            ["Training"] = ["AutoTrainingCapture", "AutoCaptureText", "OpenAutoFolderCommand", "MakeAutoZipCommand", "AutoZipText", "SendFrames", "SendFramesByItself", "SendFramesAskFirst", "SaveUploadCodeCommand", "UploadCodeDraft", "UploadCodeLine", "UploadStatusText", "SendUploadNowCommand", "TrainingManufacturers", "TrainingManufacturer", "TrainingFovText", "TrainingManufacturerNote", "TrainingFolder", "TrainingNameText", "ShareStats", "ShowStatsPreviewCommand", "NewStatsIdCommand", "StatsIdLine", "ShareStatusText"],
+            ["General"] = ["ThemeSwatches", "ThatWasWrongHotkeyText", "MuteHotkeyText", "TrainingCaptureHotkeyText", "VersionText", "OpenDataFolderCommand", "YourStats"],
+            ["Overlay"] = ["Opacity", "ShowTopLine", "ShowBreakPill", "BreakSolo", "BreakCrew", "CountActiveModules", "ShowSellValue", "PriceModes", "PriceModeIndex", "PriceAgeText", "MarketAgeText", "ShowRarityColour"],
+            ["Alerts"] = ["QualityThreshold", "QualityOverrideRows", "AddQualityOverrideCommand", "OverridableOres", "SoundsLabel", "SoundsOn", "SpeakQuality", "SoundVolumePercent", "TestTargetSoundCommand", "TestQualitySoundCommand", "TestCanMineSoundCommand", "TestCannotMineSoundCommand"],
+            ["Reader"] = ["GameFolderText", "HealthText", "HealthDetail", "WarningText", "ShowRawRead", "MinReadableHeightText", "ReadRefineryTerminal"],
+            ["Training"] = ["AutoTrainingCapture", "AutoCaptureText", "OpenAutoFolderCommand", "MakeAutoZipCommand", "AutoZipText", "SendFramesByItself", "SendFramesAskFirst", "UploadStatusText", "SendUploadNowCommand", "TrainingManufacturers", "TrainingManufacturer", "TrainingFovText", "TrainingManufacturerNote", "TrainingFolder", "TrainingNameText", "ShareStats", "ShowStatsPreviewCommand", "NewStatsIdCommand", "StatsIdLine", "ShareStatusText"],
         };
         Ui.Value.Invoke(() =>
         {
@@ -221,11 +495,20 @@ public class UiRenderTests
             var tabs = (TabControl)page.FindName("SettingsTabs");
             foreach (var tab in tabs.Items.Cast<TabItem>())
                 Assert.Subset(BindingPaths(tab).ToHashSet(), want[(string)tab.Header].ToHashSet());
+        });
+    }
 
-            // Content on a tab that is not selected still sees the view model (the consent hook needs it).
-            var send = Logical<CheckBox>(tabs.Items.Cast<TabItem>().Last())
+    [Fact]
+    public void The_scan_page_has_the_send_mining_data_checkbox_on_by_default()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var vm = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default);
+            var page = new ScanPage { DataContext = vm };
+            var send = Logical<CheckBox>(page)
                 .Single(c => BindingOperations.GetBinding(c, ToggleButton.IsCheckedProperty)?.Path.Path == "SendFrames");
-            Assert.Same(vm, send.DataContext);
+            Assert.Contains("improve the app", (string)send.Content);
+            Assert.True(vm.SendFrames);
         });
     }
 
@@ -271,10 +554,9 @@ public class UiRenderTests
     [Fact]
     public void The_ships_stage_fits_the_window_grows_with_it_and_keeps_the_ship_centred()
     {
-        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the game-data gear table is not in this build
         Ui.Value.Invoke(() =>
         {
-            var settings = new Settings();
+            var settings = new Settings { StatsNoticeAtRocks = -1 }; // a player who already decided about sharing: no first-run banner to move the layout
             var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
             vm.NewShipType = vm.LoadoutShips.First();
             vm.NewShipName = "Layout";
@@ -312,11 +594,12 @@ public class UiRenderTests
             Assert.InRange(centre.X, stage.ActualWidth / 2 - 2, stage.ActualWidth / 2 + 2);
             Assert.InRange(centre.Y, stage.ActualHeight / 2 - 2, stage.ActualHeight / 2 + 2);
 
-            // Only a very short window makes the page scroll.
+            // The page never needs to scroll: at the smallest height the window allows it still fits (the reader's
+            // status line, which used to take room above it, shows on the Scan page only).
             StageBottom(900);
             Assert.Equal(0, scroll.ScrollableHeight, 1);
             StageBottom(380);
-            Assert.True(scroll.ScrollableHeight > 0, "a very short window should scroll");
+            Assert.Equal(0, scroll.ScrollableHeight, 1);
             window.Close();
         });
     }
@@ -324,7 +607,6 @@ public class UiRenderTests
     [Fact]
     public void On_the_ships_page_only_the_parts_list_scrolls_the_head_card_and_tabs_stay()
     {
-        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the game-data gear table is not in this build
         Ui.Value.Invoke(() =>
         {
             var settings = new Settings();
@@ -379,24 +661,146 @@ public class UiRenderTests
             window.Shell.Select("scan");
             Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "window-move-overlay.png");
 
-            // The button is in the strip, on its right-hand end, and the strip's text stays on the left.
-            var button = Logical<Button>(window).Single(b => Equals(b.Content, "Move overlay"));
-            Assert.True(button.IsVisible);
-            Assert.Same(vm.MoveOverlayCommand, button.Command);
-            var strip = (FrameworkElement)button.Parent is DockPanel dock ? dock : throw new Xunit.Sdk.XunitException("the button is not in the status strip");
-            var right = button.TranslatePoint(new Point(button.ActualWidth, 0), strip).X;
-            Assert.InRange(right, strip.ActualWidth - 2, strip.ActualWidth + 1);
+            // The overlay places itself: there is no Move overlay button.
+            Assert.DoesNotContain(Logical<Button>(window), b => Equals(b.Content, "Move overlay"));
 
             // The plus button's middle is the middle of the chip row's first line.
             var page = (FrameworkElement)window.Shell.View;
             var plus = (Button)page.FindName("AddTarget");
-            var chips = Logical<ItemsControl>(page).First(i => i.Items.Count == 3);
+            // The plus is the last item of the chip row, so the row is the one that holds it.
+            var chips = Logical<ItemsControl>(page).First(i => i.Items.Contains(plus));
             var container = chips.ItemContainerGenerator.ContainerFromIndex(0);
             var firstChip = (FrameworkElement)VisualTreeHelper.GetChild(container, 0); // the chip itself, without the gap round it
             var chipMiddle = firstChip.TranslatePoint(new Point(0, firstChip.ActualHeight / 2), page).Y;
             var plusMiddle = plus.TranslatePoint(new Point(0, plus.ActualHeight / 2), page).Y;
             Assert.True(Math.Abs(plusMiddle - chipMiddle) <= 1, $"plus middle {plusMiddle:0.0}, chip middle {chipMiddle:0.0} (chip {firstChip.GetType().Name} {firstChip.ActualHeight:0.0} high)");
             window.Close();
+        });
+    }
+
+    [Fact]
+    public void The_applied_gadget_is_filled_so_it_stands_out_from_the_others()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var settings = new Settings();
+            var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+            vm.LoadoutShip = vm.LoadoutShips.First(s => s.Contains("MOLE", StringComparison.OrdinalIgnoreCase));
+            // The gadget card shows only while a rock panel is read.
+            vm.Latest = Make.State(Mining.Core.Pipeline.EngineStatus.Active,
+                panel: ScanTopTests.Panel(95129, 86, 38.34, ("Savrilium", 74.29, 322, 28.48)));
+            var applied = vm.GadgetRows[1].Name;
+            vm.ApplyGadgetCommand.Execute(applied);
+            Assert.True(vm.GadgetRows[1].IsApplied);
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("scan");
+            window.UpdateLayout();
+
+            var page = (FrameworkElement)window.Shell.View;
+            var names = vm.GadgetRows.Select(g => g.Name).ToHashSet();
+            var buttons = VisualDescendants<Button>(page).Where(b => b.Content is string s && names.Contains(s)).ToList();
+            Assert.Equal(vm.GadgetRows.Count, buttons.Count);
+            var on = buttons.Single(b => Equals(b.Content, applied));
+            var onLight = Lightness(on);
+            foreach (var off in buttons.Where(b => !ReferenceEquals(b, on)))
+                Assert.True(onLight > Lightness(off) * 2.5, $"applied {onLight:0.0} vs {off.Content} {Lightness(off):0.0}");
+            // The name on the fill is dark (OnAccent), not the light text colour: dark pixels beyond the tick.
+            var dark = DarkPixelsInside(on);
+            Assert.True(dark > 80, $"only {dark} dark pixels inside the applied button: its name is not dark on the fill");
+            DrawAlone(on, "gadget-applied.png");
+            DrawAlone(buttons.First(b => !ReferenceEquals(b, on)), "gadget-off.png");
+            var gadgetList = VisualDescendants<ItemsControl>(page).First(ic => ic.Items.Count > 0 && ic.Items[0] is GadgetRow);
+            DrawAlone(gadgetList, "scan-gadget-list.png");
+            window.Close();
+        });
+    }
+
+    /// <summary>Every <typeparamref name="T"/> in the visual tree (data-template content is not in the logical tree).</summary>
+    private static IEnumerable<T> VisualDescendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match) yield return match;
+            foreach (var deeper in VisualDescendants<T>(child)) yield return deeper;
+        }
+    }
+
+    /// <summary>Pixels darker than 80 (of 255) at least 4 px inside an element's edges: its dark text and marks.</summary>
+    private static int DarkPixelsInside(FrameworkElement element)
+    {
+        var bitmap = Alone(element);
+        var (w, h) = (bitmap.PixelWidth, bitmap.PixelHeight);
+        var pixels = new byte[w * h * 4];
+        bitmap.CopyPixels(pixels, w * 4, 0);
+        var count = 0;
+        for (var y = 4; y < h - 4; y++)
+            for (var x = 4; x < w - 4; x++)
+            {
+                var i = (y * w + x) * 4;
+                if ((pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3 < 80) count++;
+            }
+        return count;
+    }
+
+    /// <summary>The text of a TextBlock's runs (its Text property is empty when the runs are set directly).</summary>
+    private static string RunText(TextBlock block) =>
+        string.Concat(block.Inlines.OfType<System.Windows.Documents.Run>().Select(r => r.Text));
+
+    /// <summary>Mean lightness (0-255) of an element drawn on its own.</summary>
+    private static double Lightness(FrameworkElement element)
+    {
+        var bitmap = Alone(element);
+        var pixels = new byte[bitmap.PixelWidth * bitmap.PixelHeight * 4];
+        bitmap.CopyPixels(pixels, bitmap.PixelWidth * 4, 0);
+        double sum = 0;
+        for (var i = 0; i < pixels.Length; i += 4)
+            sum += (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3.0;
+        return sum / (pixels.Length / 4);
+    }
+
+    private static RenderTargetBitmap Alone(FrameworkElement element)
+    {
+        var w = Math.Max(1, (int)Math.Ceiling(element.ActualWidth));
+        var h = Math.Max(1, (int)Math.Ceiling(element.ActualHeight));
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x12, 0x12, 0x12)), null, new Rect(0, 0, w, h));
+            dc.DrawRectangle(new VisualBrush(element) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(0, 0, w, h));
+        }
+        var bitmap = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        return bitmap;
+    }
+
+    private static void DrawAlone(FrameworkElement element, string file)
+    {
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(Alone(element)));
+        using var stream = File.Create(Path.Combine(OutDir(), file));
+        encoder.Save(stream);
+    }
+
+    [Fact]
+    public void A_hit_row_says_high_quality_after_its_value_and_other_rows_do_not()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var view = new CloseNotesView();
+            view.Show("2.00", "≈ 163K AUEC", false, true);
+            Draw(view, 640, 90, "note-high-quality.png");
+            var text = RunText(VisualDescendants<TextBlock>(view).Single());
+            Assert.Contains("HIGH QUALITY", text);
+            Assert.True(text.IndexOf("AUEC", StringComparison.Ordinal) < text.IndexOf("HIGH QUALITY", StringComparison.Ordinal));
+
+            view.Show("2.00", "≈ 163K AUEC", false, false);
+            Assert.DoesNotContain("HIGH QUALITY", RunText(VisualDescendants<TextBlock>(view).Single()));
         });
     }
 
@@ -484,9 +888,11 @@ public class UiRenderTests
                 Assert.Contains(Logical<Button>(training), b => b.Content as string == "Make a new random ID");
                 Draw(window, 1280, 1400, "window-settings-training-share.png");
 
-                // The one-time notice in the window (sharing off, enough rocks).
+                // The first-run banner in the window (a player who has not seen the current sharing text).
                 settings.ShareStats = false;
-                vm.RefreshYourStats();
+                settings.ShareStatsConsentVersion = 0;
+                settings.StatsNoticeAtRocks = 20;
+                vm.ShowStatsNoticeIfNeeded();
                 Assert.True(vm.StatsNoticeVisible);
                 window.UpdateLayout();
                 Draw(window, 1280, 1400, "window-stats-notice.png");
@@ -559,9 +965,12 @@ public class UiRenderTests
         {
             var now = new DateTimeOffset(2026, 12, 4, 20, 0, 0, TimeSpan.Zero);
             var vm = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default) { Clock = () => now };
+            vm.Prices = Mining.Core.Pricing.PriceBook.FromUexJson(
+                """{"status":"ok","data":[ {"name":"Gold","price_sell":10000}, {"name":"Bexalite","price_sell":2500} ]}""", now);
             var book = new Mining.Core.Refining.RefineryBook();
             book.Add("ARC-L1 Wide Forest Station", "Quantainium, Taranite", 32, now.AddHours(-3), TimeSpan.FromHours(2));
             book.Add("CRU-L1 Ambitious Dream Station", "Bexalite", 12.5, now, TimeSpan.FromMinutes(83));
+            book.Add("Levski", "Gold", 6.6, now.AddHours(-1), TimeSpan.FromMinutes(40));
             vm.RefineryOrders = book;
             var window = new MainWindow(vm, (_, _) => false)
             {
@@ -573,8 +982,69 @@ public class UiRenderTests
             window.Shell.RefreshBadges();
             Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "window-refinery-orders.png");
             window.Close();
-            Assert.Equal(1, vm.RefineryDoneCount);
+            Assert.Equal(2, vm.RefineryDoneCount);
         });
+    }
+
+    [Fact]
+    public void Ready_refinery_orders_are_green_and_refining_ones_are_not()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var now = new DateTimeOffset(2026, 12, 9, 20, 0, 0, TimeSpan.Zero);
+            var vm = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default) { Clock = () => now };
+            var book = new Mining.Core.Refining.RefineryBook();
+            book.Add("ARC-L1 Wide Forest Station", "Quantainium", 32, now.AddHours(-3), TimeSpan.FromHours(2)); // done
+            book.Add("CRU-L1 Ambitious Dream Station", "Bexalite", 12.5, now, TimeSpan.FromMinutes(83)); // still refining
+            vm.RefineryOrders = book;
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("refinery");
+            window.UpdateLayout();
+
+            var good = ((SolidColorBrush)Application.Current.Resources["Good"]).Color;
+            static Color? Fill(Brush? brush) => (brush as SolidColorBrush)?.Color;
+            static Color? Stripe(DependencyObject from)
+            {
+                for (var up = VisualTreeHelper.GetParent(from); up != null; up = VisualTreeHelper.GetParent(up))
+                    if (up is Border { BorderThickness.Left: 3 } row) return Fill(row.BorderBrush);
+                return null;
+            }
+
+            var chips = Below<Border>(window).Where(b => b.Child is TextBlock).ToList();
+            var ready = chips.Single(b => ((TextBlock)b.Child).Text == "READY");
+            var refining = chips.Single(b => ((TextBlock)b.Child).Text == "REFINING");
+            Assert.Equal(good, Fill(ready.Background));
+            Assert.NotEqual(good, Fill(refining.Background));
+            Assert.Equal(good, Stripe(ready));
+            Assert.NotEqual(good, Stripe(refining));
+
+            var label = Below<TextBlock>(window).Single(t => t.Text == "READY TO COLLECT");
+            var count = ((Panel)VisualTreeHelper.GetParent(label)).Children.OfType<TextBlock>().Last();
+            Assert.Equal(good, Fill(count.Foreground));
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public void Dark_text_on_the_green_ready_chip_reads_in_every_theme()
+    {
+        static double Lum(string hex)
+        {
+            var v = int.Parse(hex.TrimStart('#'), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
+            static double Lin(int c) { var s = c / 255.0; return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4); }
+            return 0.2126 * Lin((v >> 16) & 0xFF) + 0.7152 * Lin((v >> 8) & 0xFF) + 0.0722 * Lin(v & 0xFF);
+        }
+        foreach (var theme in Mining.App.Themes.ThemeManager.All)
+        {
+            var (a, b) = (Lum(theme.Tokens["OnGold"]), Lum(theme.Tokens["Good"]));
+            var ratio = (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+            Assert.True(ratio >= 4.5, $"{theme.Name}: ready chip text on green is {ratio:F2}:1");
+        }
     }
 
     [Fact]
@@ -589,7 +1059,7 @@ public class UiRenderTests
                     "places": [ { "system": "Stanton", "place": "Aaron Halo", "kind": "belt", "share": 0.12 },
                                 { "system": "Pyro", "place": "Pyro I", "kind": "planet", "share": 0.05 },
                                 { "system": "Nyx", "place": "Glaciem Ring", "kind": "belt", "share": 0.08 } ],
-                    "blueprints": [ { "name": "FR-76 shield", "slots": 2, "category": "Shield" }, { "name": "Holdstrong", "slots": 2, "category": "Shield" } ] } } }
+                    "blueprints": [ { "name": "FR-76 shield", "slots": 2, "category": "Shield" }, { "name": "Holdstrong", "slots": 2, "category": "Shield" }, { "name": "Sample Radar", "slots": 1, "category": "Radar S1", "noKnownSource": true } ] } } }
                 """;
             vm.Atlas = OreAtlas.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(table)));
             var nowSecs = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -631,6 +1101,150 @@ public class UiRenderTests
             Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "window-ores-real.png");
             window.Close();
             Assert.NotNull(vm.OreCard);
+        });
+    }
+
+    [Fact]
+    public void The_blueprints_page_draws_an_open_blueprint_in_each_theme()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var settings = new Settings();
+            var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+            var aves = Mining.Core.Crafting.BlueprintBook.Default.All.First(b => b.Name == "Aril Arms"); // has a slot whose quality does nothing
+            settings.FavouriteBlueprints.Add(aves.Id);
+            vm.Blueprints.ChosenId = aves.Id;
+            vm.Blueprints.Search = "arms";
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("blueprints");
+            Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "window-blueprints.png");
+            foreach (var theme in Mining.App.Themes.ThemeManager.All)
+            {
+                Mining.App.Themes.ThemeManager.Apply(Application.Current.Resources, theme.Id);
+                Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, $"blueprints-{theme.Id}.png");
+            }
+            Mining.App.Themes.ThemeManager.Apply(Application.Current.Resources, null);
+
+            // The picture opened full size inside the app (a drawn stand-in: no wiki picture is kept in the repo).
+            var pic = Path.Combine(OutDir(), "sample-picture.png");
+            var dv = new System.Windows.Media.DrawingVisual();
+            using (var dc = dv.RenderOpen())
+            {
+                dc.DrawRectangle(System.Windows.Media.Brushes.SteelBlue, null, new Rect(0, 0, 600, 800));
+                dc.DrawEllipse(System.Windows.Media.Brushes.Gold, null, new Point(300, 400), 200, 300);
+            }
+            var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(600, 800, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            rtb.Render(dv);
+            var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+            using (var fs = File.Create(pic)) png.Save(fs);
+            vm.Blueprints.OpenPictureCommand.Execute(pic);
+            Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "window-blueprints-picture.png");
+            vm.Blueprints.ClosePictureCommand.Execute(null);
+            window.Close();
+            Assert.NotNull(vm.Blueprints.Card);
+            Assert.True(new FileInfo(Path.Combine(OutDir(), "window-blueprints.png")).Length > 20000);
+        });
+    }
+
+    [Fact]
+    public void A_click_on_a_blueprint_slider_thumb_reaches_the_thumb()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var settings = new Settings();
+            var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+            vm.Blueprints.ChosenId = Mining.Core.Crafting.BlueprintBook.Default.All.First(b => b.Name == "Aril Arms").Id;
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("blueprints");
+            window.UpdateLayout();
+
+            static IEnumerable<T> FindAll<T>(DependencyObject root) where T : DependencyObject
+            {
+                for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+                {
+                    var c = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+                    if (c is T t) yield return t;
+                    foreach (var deep in FindAll<T>(c)) yield return deep;
+                }
+            }
+            // Aril Arms has two sliders (Plating, Insulative Liner); the third slot has no effect and so no slider.
+            var sliders = FindAll<System.Windows.Controls.Slider>(window).Where(sl => sl.IsVisible).ToList();
+            Assert.Equal(2, sliders.Count);
+            var misses = new List<string>();
+            foreach (var slider in sliders)
+            {
+                var thumb = FindAll<System.Windows.Controls.Primitives.Thumb>(slider).First();
+                var centre = thumb.TranslatePoint(new Point(thumb.ActualWidth / 2, thumb.ActualHeight / 2), window);
+                var chain = new List<string>();
+                System.Windows.Media.VisualTreeHelper.HitTest(window, null,
+                    r => { chain.Add(r.VisualHit.GetType().Name); return System.Windows.Media.HitTestResultBehavior.Stop; },
+                    new System.Windows.Media.PointHitTestParameters(centre));
+                if (chain.FirstOrDefault() is not ("Ellipse" or "Thumb")) misses.Add($"thumb at {centre} hit {chain.FirstOrDefault()}");
+            }
+            var msg = string.Join("; ", misses);
+            window.Close();
+            Assert.True(misses.Count == 0, msg);
+        });
+    }
+
+    [Fact]
+    public void A_click_on_the_slider_line_puts_the_ball_under_the_cursor()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var settings = new Settings();
+            var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+            vm.Blueprints.ChosenId = Mining.Core.Crafting.BlueprintBook.Default.All.First(b => b.Name == "Aril Arms").Id;
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("blueprints");
+            window.UpdateLayout();
+
+            var slider = FindSlider(window);
+            Assert.NotNull(slider);
+            Assert.True(Mining.App.Views.SliderJump.GetEnabled(slider!), "the house slider style turns the jump on");
+            var track = (System.Windows.Controls.Primitives.Track)slider!.Template.FindName("PART_Track", slider);
+            Assert.Equal(500, slider.Value);
+
+            var target = new Point(track.ActualWidth * 0.8, track.ActualHeight / 2);
+            Assert.True(Mining.App.Views.SliderJump.MoveTo(slider, target));
+            track.UpdateLayout();
+            var thumbCentre = track.Thumb.TranslatePoint(new Point(track.Thumb.ActualWidth / 2, 0), track).X;
+            Assert.InRange(slider.Value, 700, 900); // not one page step (a stock click would give 550)
+            Assert.InRange(Math.Abs(thumbCentre - target.X), 0, 2.5);
+            Assert.Equal(0, slider.Value % 10); // still on the tick
+
+            Assert.True(Mining.App.Views.SliderJump.MoveTo(slider, new Point(-500, 0)));
+            Assert.Equal(0, slider.Value);
+            Assert.True(Mining.App.Views.SliderJump.MoveTo(slider, new Point(50000, 0)));
+            Assert.Equal(1000, slider.Value);
+            window.Close();
+
+            static System.Windows.Controls.Slider? FindSlider(DependencyObject root)
+            {
+                for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+                {
+                    var c = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+                    if (c is System.Windows.Controls.Slider sl && sl.IsVisible) return sl;
+                    if (FindSlider(c) is { } deep) return deep;
+                }
+                return null;
+            }
         });
     }
 
@@ -713,10 +1327,10 @@ public class UiRenderTests
 public class ThemeTests
 {
     [Fact]
-    public void Five_themes_with_graphite_gold_first_and_the_default()
+    public void Seven_themes_with_graphite_gold_first_and_the_default()
     {
         var all = Mining.App.Themes.ThemeManager.All;
-        Assert.Equal(["Graphite Gold", "Lilac", "Foundry", "Deep Space", "Steel"], all.Select(t => t.Name));
+        Assert.Equal(["Graphite Gold", "Lilac", "Foundry", "Deep Space", "Steel", "Verdant", "Ember"], all.Select(t => t.Name));
         Assert.Equal("graphite", new Settings().Theme);
         Assert.Equal("graphite", Mining.App.Themes.ThemeManager.Find(null).Id);
         Assert.Equal("graphite", Mining.App.Themes.ThemeManager.Find("no such theme").Id);

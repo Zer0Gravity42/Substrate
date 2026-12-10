@@ -41,7 +41,19 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <ItemsControl ItemsSource="{Binding TargetChips}">
+                        <FrameworkElement x:Name="TargetsProxy" Visibility="Collapsed" />
+                        <!-- The chips, then the plus button as the last item of the same wrapping row. -->
+                        <ItemsControl>
+                            <ItemsControl.ItemsSource>
+                                <CompositeCollection>
+                                    <CollectionContainer Collection="{Binding DataContext.TargetChips, Source={x:Reference TargetsProxy}}" />
+                                    <Button x:Name="AddTarget" Width="44" Height="28" Margin="0,0,6,6" Click="OnAddTarget" ToolTip="Add target ores" AutomationProperties.Name="Add target ores">
+                                        <!-- Drawn, not a "+" character: the font sets that glyph low. -->
+                                        <Path Data="M0,6 H12 M6,0 V12" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="1.6" StrokeStartLineCap="Flat" StrokeEndLineCap="Flat" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Button>
+                                </CompositeCollection>
+                            </ItemsControl.ItemsSource>
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <WrapPanel />
@@ -74,11 +86,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <Button x:Name="AddTarget" Grid.Column="1" Width="44" Height="28" Margin="0,4,0,0" VerticalAlignment="Top" Click="OnAddTarget" ToolTip="Add target ores"
-                                AutomationProperties.Name="Add target ores">
-                            <Path Data="M6,0 V12 M0,6 H12" Width="12" Height="12" StrokeThickness="1.8" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                        </Button>
-                        <Popup x:Name="TargetPicker" Grid.Column="1" PlacementTarget="{Binding ElementName=AddTarget}" Placement="Bottom" HorizontalOffset="-250"
+                        <Popup x:Name="TargetPicker" PlacementTarget="{Binding ElementName=AddTarget}" Placement="Bottom" HorizontalOffset="0"
                                StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Closed="OnPickerClosed">
                             <Border Width="280" Padding="10" Margin="0,4,8,8" CornerRadius="4" BorderThickness="1"
                                     Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}">
@@ -101,6 +109,9 @@
                                 </StackPanel>
                             </Border>
                         </Popup>
+                        <!-- Sends the frames of a read to the developer; on by default while the app is early. In every state. -->
+                        <CheckBox Grid.Column="1" Content="Send mining data to the developer to improve the app" IsChecked="{Binding SendFrames}"
+                                  VerticalAlignment="Top" Margin="16,6,0,0" />
                     </Grid>
                     <TextBlock Text="None set. Press + to add the ores you are after." Margin="0,0,0,0">
                         <TextBlock.Style>
@@ -414,25 +425,61 @@
                         <ItemsControl ItemsSource="{Binding GadgetRows}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <UniformGrid Columns="3" />
+                                    <UniformGrid Columns="2" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Button Content="{Binding Name}" Margin="0,0,8,8"
+                                    <Grid Margin="0,0,8,8">
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <Button Content="{Binding Name}"
                                             Command="{Binding DataContext.ApplyGadgetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding Name}">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Style.Triggers>
+                                                    <!-- The applied gadget is filled with the accent and ticked, so it reads as on at a glance. -->
                                                     <DataTrigger Binding="{Binding IsApplied}" Value="True">
-                                                        <Setter Property="Foreground" Value="{DynamicResource Gold}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
                                                         <Setter Property="FontWeight" Value="SemiBold" />
+                                                        <Setter Property="AutomationProperties.ItemStatus" Value="Applied" />
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border x:Name="Ring" BorderThickness="1" BorderBrush="Transparent" CornerRadius="4" Padding="1">
+                                                                        <Border x:Name="Bd" Background="{DynamicResource Accent}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="3" Padding="12,4">
+                                                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                                <Path x:Name="Tick" Data="M1,5 L4.5,8.5 L11,1.5" Width="12" Height="10" Stretch="None" StrokeThickness="2"
+                                                                                      Stroke="{DynamicResource OnAccent}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                                                                <!-- An explicit colour: the app-wide TextBlock style (light text) would otherwise paint the name, and a
+                                                                                     ContentPresenter resource style does not reach it. -->
+                                                                                <TextBlock Text="{TemplateBinding Content}" VerticalAlignment="Center"
+                                                                                           Foreground="{DynamicResource OnAccent}" FontWeight="SemiBold" />
+                                                                            </StackPanel>
+                                                                        </Border>
+                                                                    </Border>
+                                                                    <ControlTemplate.Triggers>
+                                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                                            <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
+                                                                        </Trigger>
+                                                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                                                            <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Focus}" />
+                                                                        </Trigger>
+                                                                    </ControlTemplate.Triggers>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Button.Style>
                                     </Button>
+                                    <Grid Grid.Row="1" Margin="10,6,6,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <ItemsControl Grid.Column="0" Margin="0,0,10,0" ItemsSource="{Binding Ups}" ItemTemplate="{StaticResource GadgetEffectLine}" />
+                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Downs}" ItemTemplate="{StaticResource GadgetEffectLine}" />
+                                    </Grid>
+                                    </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

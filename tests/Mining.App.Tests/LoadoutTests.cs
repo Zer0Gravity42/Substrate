@@ -129,14 +129,124 @@ public class LoadoutTests
     }
 
     [Fact]
-    public void The_cross_check_line_is_plain_words()
+    public void An_unsure_rock_explains_why_in_the_two_calculations_words()
+    {
+        var vm = Vm();
+        vm.HeadSlots[0].Head = "Helix I";
+        vm.RockResistanceText = "50";
+        var found = false;
+        for (var mass = 1_000; mass <= 40_000 && !found; mass += 250)
+        {
+            vm.RockMassText = mass.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            found = vm.VerdictText == "UNSURE";
+        }
+        Assert.True(found, "no mass between 1,000 and 40,000 kg gave an unsure rock for this head");
+        Assert.Contains(vm.VerdictLines, l => l == BreakWording.UnsureExplanation);
+        Assert.DoesNotContain(vm.VerdictLines, l => l.Contains("toss-up", StringComparison.Ordinal));
+        Assert.Equal("BREAK UNSURE: THE TWO CALCULATIONS DISAGREE", vm.BreakHeadline);
+    }
+
+    [Fact]
+    public void The_card_shows_the_estimated_stable_laser_power_when_the_rock_can_break()
     {
         var vm = Vm();
         vm.RockMassText = "10000";
         vm.RockResistanceText = "30";
         vm.HeadSlots[0].Head = "Helix I";
-        Assert.Contains(vm.VerdictLines, l => l == "A second model agrees.");
+        Assert.Equal("CAN BREAK", vm.VerdictText);
+        Assert.Matches(@"^Estimated stable laser power: \d+ %\.$", vm.StableLaserText);
+    }
+
+    [Fact]
+    public void The_card_shows_no_stable_laser_power_when_the_rock_cannot_break()
+    {
+        var vm = Vm();
+        vm.RockMassText = "10000";
+        vm.RockResistanceText = "30";
+        Assert.Equal("CANNOT BREAK", vm.VerdictText);
+        Assert.Equal("", vm.StableLaserText);
+    }
+
+    [Fact]
+    public void The_verdict_does_not_mention_a_second_model()
+    {
+        var vm = Vm();
+        vm.RockMassText = "10000";
+        vm.RockResistanceText = "30";
+        vm.HeadSlots[0].Head = "Helix I";
+        Assert.DoesNotContain(vm.VerdictLines, l => l.Contains("second model", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(vm.VerdictLines, l => l.Contains("Cross-check", StringComparison.Ordinal));
+    }
+
+    // ---- the break card's reason: the required power in white, then why, so the card is never an empty box ----
+
+    [Fact]
+    public void A_rock_the_heads_cannot_break_says_how_short_they_are()
+    {
+        var vm = Vm();
+        vm.HeadSlots[0].Head = "Helix I";
+        vm.RockMassText = "60000";
+        vm.RockResistanceText = "40";
+        Assert.Equal("CANNOT BREAK", vm.VerdictText);
+        Assert.StartsWith("Required power: 12,000", vm.BreakSummary);
+        Assert.Matches(@"^Resistance 40 %.* takes \d+ % of their power, which leaves them [\d,]+ power short\.$", vm.BreakReason);
+    }
+
+    [Fact]
+    public void A_rock_the_heads_break_says_how_much_power_is_to_spare()
+    {
+        var vm = Vm();
+        vm.HeadSlots[0].Head = "Helix I";
+        vm.RockMassText = "5000";
+        vm.RockResistanceText = "10";
+        Assert.Equal("CAN BREAK", vm.VerdictText);
+        Assert.Matches(@"^Resistance 10 %.* takes \d+ % of their power, which leaves [\d,]+ to spare\.$", vm.BreakReason);
+    }
+
+    [Fact]
+    public void A_rock_whose_resistance_stops_every_head_says_so_without_a_shortfall()
+    {
+        var vm = Vm();
+        vm.LoadoutShip = "MOLE";
+        vm.BreakCrew = true;
+        vm.RockMassText = "95129";
+        vm.RockResistanceText = "86";
+        Assert.EndsWith("stops all their power.", vm.BreakReason);
+        Assert.DoesNotContain("short", vm.BreakReason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_unsure_rock_gives_the_reason_and_then_why_the_calculations_disagree()
+    {
+        var vm = Vm();
+        vm.HeadSlots[0].Head = "Helix I";
+        vm.RockResistanceText = "50";
+        var found = false;
+        for (var mass = 1_000; mass <= 40_000 && !found; mass += 250)
+        {
+            vm.RockMassText = mass.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            found = vm.VerdictText == "UNSURE";
+        }
+        Assert.True(found, "no mass between 1,000 and 40,000 kg gave an unsure rock for this head");
+        Assert.EndsWith(BreakWording.UnsureExplanation, vm.BreakReason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Without_a_verdict_the_reason_is_empty()
+    {
+        Assert.Equal("", Vm().BreakReason);
+    }
+
+    [Fact]
+    public void The_footnote_names_the_drain_and_the_laser_power()
+    {
+        var vm = Vm();
+        vm.RockMassText = "10000";
+        vm.RockResistanceText = "30";
+        vm.HeadSlots[0].Head = "Helix I";
+        Assert.Matches(@"^Drain is [\d,]+  ·  Laser power is [\d,]+  ·  Resistance 30 %", vm.HeadsFootnote);
+        Assert.DoesNotContain("Effective power", vm.HeadsFootnote, StringComparison.Ordinal);
+        Assert.DoesNotContain("Required power", vm.HeadsFootnote, StringComparison.Ordinal);
     }
 
     [Fact]

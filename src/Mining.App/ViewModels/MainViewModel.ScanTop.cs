@@ -12,7 +12,7 @@ public sealed record HeadSummaryRow(string Seat, string Text, string RequiresTex
 public sealed record ReachCell(string ResistanceText, string MassText, bool IsCurrent);
 
 /// <summary>A gadget button: its name and whether it is the one applied to the rock.</summary>
-public sealed record GadgetRow(string Name, bool IsApplied);
+public sealed record GadgetRow(string Name, bool IsApplied, IReadOnlyList<GadgetEffect> Ups, IReadOnlyList<GadgetEffect> Downs);
 
 /// <summary>One ore of the scanned deposit.</summary>
 public sealed record DepositRow(string Ore, string QualityText, string PercentText, string ScuText, string ValueText, bool IsInert, bool IsTarget)
@@ -30,7 +30,7 @@ public sealed partial class MainViewModel
     private const string NotSet = "Not set";
 
     private string? _locationNote;
-    private ICommand? _removeTargetCommand, _editShipCommand, _applyGadgetCommand, _moveOverlayCommand;
+    private ICommand? _removeTargetCommand, _editShipCommand, _applyGadgetCommand;
 
     /// <summary>Set by the window: shows the page with this id (e.g. "loadout").</summary>
     public Action<string>? OpenPage { get; set; }
@@ -57,33 +57,31 @@ public sealed partial class MainViewModel
 
     public string LocationNote => _locationNote ?? "";
 
-    /// <summary>The game logged an "Entered X Jurisdiction" notice that names a system: take it as where you are.</summary>
+    /// <summary>"Game 4.10.201.48085 LIVE": the last game version the log named, kept after the game closes; blank before any.</summary>
+    public string GameVersionText => _get().LastGameVersion is { Length: > 0 } v ? $"Game {v}" : "";
+
+    /// <summary>The game log named its version: remember it.</summary>
+    public void GameSeen(GameLogInfo info)
+    {
+        if (info.Text == _get().LastGameVersion) return;
+        Change(s => s.LastGameVersion = info.Text);
+        Raise(nameof(GameVersionText));
+    }
+
+    /// <summary>The game logged a place (a station, gateway or outpost) or an "Entered X Jurisdiction" notice that names a system: take it as where you are.</summary>
     public void LocationFromLog(LocationEvent e)
     {
         var at = e.At is { } t ? $" at {t.ToString("HH:mm", Inv)}" : "";
         Change(s => s.Location = e.System);
-        _locationNote = $"From the game log: entered {e.Jurisdiction} space{at}.";
+        _locationNote = e.Place is { Length: > 0 } place
+            ? $"From the game log: {e.System}, at {place}{at}."
+            : $"From the game log: entered {e.Jurisdiction} space{at}.";
         Raise(nameof(LocationSystem), nameof(LocationNote), nameof(HasLocation));
     }
 
     // ---------------------------------------------------------------- ship and targets
 
     public ICommand EditShipCommand => _editShipCommand ??= new RelayCommand(() => OpenPage?.Invoke("ships"));
-
-    /// <summary>Set by the host: enters or leaves the overlay's edit mode, as the edit hotkey does.</summary>
-    public Action? MoveOverlay { get; set; }
-
-    /// <summary>
-    /// The "Move overlay" button. Edit mode closes by itself a few seconds after the game window is gone, so with no game
-    /// running it says what to do instead of opening for a moment.
-    /// </summary>
-    public ICommand MoveOverlayCommand => _moveOverlayCommand ??= new RelayCommand(() =>
-    {
-        if (_latest is { Status: EngineStatus.GameNotFocused } s && s.StatusDetail == ReadingPipeline.GameNotRunningText)
-            Notify($"Start Star Citizen first, then use Move overlay or {EditModeHotkeyText} to place the overlay.");
-        else
-            MoveOverlay?.Invoke();
-    });
 
     /// <summary>The chip's cross: drops that ore from the targets.</summary>
     public ICommand RemoveTargetCommand => _removeTargetCommand ??= new RelayCommand<string>(name =>
@@ -160,43 +158,63 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>"Resistance 74 % (52 % with your heads)" and "takes 45 % of their power" (or "stops all their power") for the rock in the boxes.</summary>
+    private (string Resistance, string Effect) ResistanceClause(BreakResult b)
+    {
+        var power = b.Heads.Sum(h => h.Power);
+        var lost = power > 0 ? (1 - b.Through / power) * 100 : 0;
+        // What the heads make of the rock's resistance: the strongest factor (an Arbor's +25 % turns 86 % into 107 %).
+        var factor = b.Heads.Count > 0 ? b.Heads.Max(h => h.ResistanceFactor) : 1;
+        var rock = TryNumber(RockResistanceText) ?? 0;
+        var felt = rock * factor;
+        var resistance = Math.Abs(factor - 1) > 0.005
+            ? $"Resistance {rock.ToString("0.##", Inv)} % ({felt.ToString("0", Inv)} % with your heads)"
+            : $"Resistance {rock.ToString("0.##", Inv)} %";
+        var effect = b.Through <= 0 ? "stops all their power" : $"takes {lost.ToString("0", Inv)} % of their power";
+        return (resistance, effect);
+    }
+
     public string HeadsFootnote
     {
         get
         {
             if (_break is not { } b) return "";
-            var power = b.Heads.Sum(h => h.Power);
-            var lost = power > 0 ? (1 - b.Through / power) * 100 : 0;
-            // What the heads make of the rock's resistance: the strongest factor (an Arbor's +25 % turns 86 % into 107 %).
-            var factor = b.Heads.Count > 0 ? b.Heads.Max(h => h.ResistanceFactor) : 1;
-            var rock = TryNumber(RockResistanceText) ?? 0;
-            var felt = rock * factor;
-            var resistance = Math.Abs(factor - 1) > 0.005
-                ? $"Resistance {rock.ToString("0.##", Inv)} % ({felt.ToString("0", Inv)} % with your heads)"
-                : $"Resistance {rock.ToString("0.##", Inv)} %";
-            var effect = b.Through <= 0 ? "stops all their power" : $"takes {lost.ToString("0", Inv)} % of their power";
-            return $"Effective power {b.Through.ToString("N0", Inv)}  ·  Required power {b.Drain.ToString("N0", Inv)}  ·  {resistance} {effect}";
+            var (resistance, effect) = ResistanceClause(b);
+            return $"Drain is {b.Drain.ToString("N0", Inv)}  ·  Laser power is {b.Through.ToString("N0", Inv)}  ·  {resistance} {effect}";
+        }
+    }
+
+    /// <summary>
+    /// The reason under the break card's figures: what the rock's resistance does to the heads' power, then how far short they are
+    /// or how much is to spare. When the two calculations disagree, why that is.
+    /// </summary>
+    public string BreakReason
+    {
+        get
+        {
+            if (_break is not { } b) return "";
+            var (resistance, effect) = ResistanceClause(b);
+            var gap = b.Through - b.Drain;
+            var reason = b.Through <= 0 ? $"{resistance} {effect}."
+                : b.Verdict == BreakVerdict.Unsure ? $"{resistance} {effect}."
+                : gap >= 0 ? $"{resistance} {effect}, which leaves {gap.ToString("N0", Inv)} to spare."
+                : $"{resistance} {effect}, which leaves them {(-gap).ToString("N0", Inv)} power short.";
+            return b.Verdict == BreakVerdict.Unsure ? $"{reason} {BreakWording.UnsureExplanation}" : reason;
         }
     }
 
     public string GadgetSummary => LoadoutGadget == NoneChoice ? "None" : LoadoutGadget;
 
-    public IReadOnlyList<GadgetRow> GadgetRows => _gear.Gadgets.Select(g => new GadgetRow(g.Name, g.Name == LoadoutGadget)).ToList();
+    public IReadOnlyList<GadgetRow> GadgetRows => _gear.Gadgets
+        .Select(g => new GadgetRow(g.Name, g.Name == LoadoutGadget, GadgetEffects.Ups(g), GadgetEffects.Downs(g)))
+        .ToList();
 
     /// <summary>Click a gadget to put it on the rock, click it again to take it off (one per deposit).</summary>
     public ICommand ApplyGadgetCommand => _applyGadgetCommand ??= new RelayCommand<string>(name => LoadoutGadget = name == LoadoutGadget ? NoneChoice : name);
 
-    /// <summary>Whether a gadget could turn this deposit into a break, tried one by one against the rock and the heads on the ship.</summary>
-    public string GadgetHint
-    {
-        get
-        {
-            if (_break is not { } now) return "";
-            if (now.CanBreak) return "The heads can break it as they are.";
-            var helps = _gear.Gadgets.Where(g => Compute(g)?.Result is { CanBreak: true }).Select(g => g.Name).ToList();
-            return helps.Count == 0
-                ? "No gadget can help break this deposit: more laser power is required."
-                : "A gadget that would let you break it: " + string.Join(", ", helps) + ".";
-        }
-    }
+    /// <summary>
+    /// The one gadget to put on this deposit and why (<see cref="GadgetAdvisor"/>): needed to break it, advised to hold it with room
+    /// to spare, or optional for a calmer rock or more ore. Worked out without the applied gadget, against the heads on the ship.
+    /// </summary>
+    public string GadgetHint => AdviseGadget() is { } a ? GadgetWording.Line(a.Advice, a.Resistance, _lastPanel?.Reading.Instability) : "";
 }

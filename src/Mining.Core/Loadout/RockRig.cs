@@ -63,8 +63,29 @@ public static class RockRig
         var setups = Setups(s, gear);
         if (reading.MassKg is not { } mass || reading.ResistancePct is not { } resistance || setups.Count == 0)
             return null;
+        // A gadget the panel already shows the rock with is not counted again.
+        var gadget = gear.FindGadget(s.LoadoutGadget);
+        if (GadgetOnRock.InFigures(gadget, mass, resistance, s.LoadoutGadgetRockMassKg, s.LoadoutGadgetRockResistancePct))
+            gadget = null;
         if (s.ScanIncludesHead && setups[0].ResistanceFactor > 0)
             resistance /= setups[0].ResistanceFactor;
-        return BreakPlanner.Plan(mass, resistance, setups, gear.FindGadget(s.LoadoutGadget), s.BreakMode, s.CountActiveModules);
+        return BreakPlanner.Plan(mass, resistance, setups, gadget, s.BreakMode, s.CountActiveModules);
+    }
+
+    /// <summary>
+    /// The gadget to put on a scanned rock (<see cref="GadgetAdvisor"/>) under the saved rig and break mode, or null: no rock, rig or
+    /// gadgets, or a gadget is already applied (the verdict counts it then, and the panel's figures may already carry it).
+    /// </summary>
+    public static GadgetAdvice? AdviseGadget(PanelReading reading, Settings s, GearCatalog gear)
+    {
+        ArgumentNullException.ThrowIfNull(reading);
+        if (gear.FindGadget(s.LoadoutGadget) is not null)
+            return null;
+        var setups = Setups(s, gear);
+        if (reading.MassKg is not { } mass || reading.ResistancePct is not { } resistance || setups.Count == 0)
+            return null;
+        if (s.ScanIncludesHead && setups[0].ResistanceFactor > 0)
+            resistance /= setups[0].ResistanceFactor;
+        return GadgetAdvisor.Advise(mass, resistance, reading.Instability, setups, gear.Gadgets, s.BreakMode, s.CountActiveModules);
     }
 }

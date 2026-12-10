@@ -6,8 +6,9 @@ namespace Mining.Core.Loadout;
 /// </summary>
 public static class BreakWording
 {
-    /// <summary>The pill under the game's Impossible badge: the rock cannot be mined at all.</summary>
-    public const string CannotMine = "CANNOT MINE";
+    /// <summary>Why a rock is UNSURE, in plain words: shown under the headline.</summary>
+    public const string UnsureExplanation = "Break power is worked out in two ways because Star Citizen's math isn't fully known. "
+        + "The two checks disagree, and this rock may be breakable.";
 
     /// <summary>A break that needs more than one head (a Mole rock one laser cannot break): the pill's orange answer.</summary>
     public static bool NeedsMultiple(BreakPlan plan) => plan.Result.Verdict == BreakVerdict.Yes && plan.Seats.Count > 1;
@@ -26,7 +27,7 @@ public static class BreakWording
     {
         BreakVerdict.Yes => YesHeadline(plan!, labels),
         BreakVerdict.No => "LASERS CANNOT BREAK DEPOSIT",
-        BreakVerdict.Unsure => "BREAK UNSURE: THE TWO MODELS DISAGREE",
+        BreakVerdict.Unsure => "BREAK UNSURE: THE TWO CALCULATIONS DISAGREE",
         _ => "NO VERDICT YET",
     };
 

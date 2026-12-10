@@ -22,6 +22,9 @@ src/Mining.Core/Data/*.local.json
 *.jpg
 *.jpeg
 *.bmp
+# README screenshots are rendered app pages with example data, not game captures
+!docs/readme/screenshots/
+!docs/readme/screenshots/*.png
 misreads/
 unknown-tags/
 
@@ -40,3 +43,4 @@ ml/venv/
 # release packaging output (scripts/Package-Release.ps1)
 artifacts/
 dist/
+src/Mining.Core/Data/blueprints.local.json

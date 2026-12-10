@@ -34,9 +34,6 @@ public static class OverlayPalette
 
     public static readonly Color Gold = Color.FromRgb(0xF2, 0xB2, 0x3A);
 
-    /// <summary>The quality highlight's wash, rgba(242,178,58,.17).</summary>
-    public static readonly Color GoldWash = Rgba(242, 178, 58, .17);
-
     /// <summary>Muted red of the CANNOT MINE pill, rgba(176,52,72,.84).</summary>
     public static readonly Color Bad = Rgba(176, 52, 72, .84);
 

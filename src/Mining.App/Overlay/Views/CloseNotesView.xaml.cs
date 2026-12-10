@@ -7,11 +7,13 @@ namespace Mining.App.Overlay.Views;
 
 /// <summary>
 /// The note beside one composition row: "5.69 SCU ≈ 163K AUEC", the figure as tall as the game's row
-/// text (<see cref="HudSizes"/>). A row at or over its quality threshold turns gold; the Inert row is
-/// dimmed to half and has no value. The value is faint (40 %) and plain.
+/// text (<see cref="HudSizes"/>). A row at or over its quality threshold turns gold and says HIGH QUALITY after
+/// its value; the Inert row is dimmed to half and has no value. The value is faint (40 %) and plain.
 /// </summary>
 public partial class CloseNotesView : UserControl
 {
+    public const string HighQualityText = "HIGH QUALITY";
+
     private readonly double _figureSize;
     private readonly double _unitSize;
     private readonly double _valueSize;
@@ -38,6 +40,11 @@ public partial class CloseNotesView : UserControl
         {
             Line.Inlines.Add(Gap(HudSizes.ValueGap));
             Line.Inlines.Add(new Run(value) { FontSize = _valueSize, Foreground = OverlayPalette.Brush(WithAlpha(OverlayPalette.PanelText, .4)) });
+        }
+        if (hit && !inert)
+        {
+            Line.Inlines.Add(Gap(HudSizes.ValueGap));
+            Line.Inlines.Add(new Run(HighQualityText) { FontSize = _valueSize, Foreground = OverlayPalette.Brush(colour) });
         }
         Opacity = inert ? 0.5 : 1.0;
     }

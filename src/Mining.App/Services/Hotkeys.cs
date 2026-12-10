@@ -4,9 +4,6 @@ namespace Mining.App.Services;
 
 public enum HotkeyAction
 {
-    /// <summary>Default Alt+Shift+E: overlay edit mode (Task 17).</summary>
-    EditMode = 1,
-
     /// <summary>Default Alt+Shift+W: "that was wrong", save the frame and what was read.</summary>
     ThatWasWrong = 2,
 

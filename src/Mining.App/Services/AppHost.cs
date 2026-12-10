@@ -71,19 +71,37 @@ public sealed class AppHost : IDisposable
     private bool _listenerStopped; // the listener started, then its loop failed (_listenerProblem says why)
     private IReadOnlyList<HotkeyFailure> _hotkeyFailures = [];
     private readonly HotkeyRouter _hotkeyRouter = new();
-    private readonly GdiFrameSource? _gdi;
+    private readonly ReaderCapture? _capture;
+    private WgcFrameSource? _wgc;
     private readonly Mining.Core.Training.AutoCaptureGate _autoCapture = new(); // read thread only
     private readonly UploadService _upload; // its own task; never the read thread
     private readonly RefineryLookGate _refineryGate = new(); // read thread only
     private RefineryTerminalReader? _refineryReader; // read thread only
+    private RefineryTerminalReader? _refineryBarsOnly; // finds the terminal's bars before the text readers are up, for auto capture
+    private readonly Mining.Core.Training.RefineryCaptureGate _refineryCapture = new(); // read thread only
+    private readonly Mining.Core.Training.AutoFolderBudget _autoFolder = new(); // read thread only
     private readonly int? _uiHeight;
     /// <summary>The player's mining counts (live only; null in replay). Counted on the read thread, saved now and then and at exit.</summary>
     private readonly Mining.Core.Stats.MiningStats? _stats;
     private readonly DispatcherTimer? _statsTimer;
     private readonly StatsService? _statsService; // its own task; never the read thread
+    private readonly AccountService? _account; // the optional Discord link; null in a replay
+    private Mining.Core.Account.DiscordPresence? _presence; // the optional Discord profile card; null in a replay
+    private DispatcherTimer? _presenceTimer;
+    private DateTime? _gameSince;
+    private int _presenceBusy;
     /// <summary>The game build from the head of Game.log, and the star system the log last named (null until it does).</summary>
     private volatile string? _gameBuild;
     private volatile string? _logSystem;
+
+    /// <summary>The place Game.log last named (tells clusters with the same ping number apart), and the player's career.</summary>
+    private volatile string? _logPlace;
+    private readonly Mining.Core.Career.CareerTracker _career;
+
+    /// <summary>True when the game's log was written to in the last ten minutes, that is, the game is running and the log is this session's.</summary>
+    private static bool LogIsLive() =>
+        Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder() is { } live
+        && DateTime.UtcNow - File.GetLastWriteTimeUtc(Path.Combine(live, "Game.log")) < TimeSpan.FromMinutes(10);
     private int _frameWidth;
     private int _frameHeight;
 
@@ -103,8 +121,9 @@ public sealed class AppHost : IDisposable
         _upload = new UploadService(_http, _settings.Snapshot);
         _upload.StatusChanged += () => Post(() => ViewModel.UploadStatusText = _upload.Status);
         ViewModel.SendUploadNow = _upload.SendNow;
-        ViewModel.MoveOverlay = () => EditModeRequested?.Invoke();
         _upload.Start();
+        // An online save found at Discord sign-in is merged into the career files now, before anything loads them.
+        var restored = IsReplay ? Mining.Core.Account.CloudRestore.Outcome.None : Mining.Core.Account.CloudRestore.ApplyPending(paths.CareerFiles);
         if (!IsReplay)
         {
             _stats = Mining.Core.Stats.MiningStats.Load(paths.Stats, catalog);
@@ -119,9 +138,20 @@ public sealed class AppHost : IDisposable
             ViewModel.StatsAppVersion = version;
             ViewModel.StatsMonitors = monitors;
             ViewModel.StatsDisplayScale = scale;
+            // One small ping per live start (random ID, version, UTC day), only while sharing is on. It runs in the background with a
+            // short timeout and never retries, so it cannot slow the start-up.
+            _ = Task.Run(() => Mining.Core.Stats.BootPing.SendAsync(new Mining.Core.Stats.BootUploader(_http, UploadService.Worker),
+                () => Mining.Core.Stats.StatsPolicy.Decide(_settings.Snapshot()) == Mining.Core.Stats.SharingState.On,
+                _settings.Snapshot().StatsInstallId, version, DateTime.UtcNow, CancellationToken.None));
             var share = _statsService = new StatsService(_settings.Snapshot, _stats, paths.StatsOutbox,
                 new Mining.Core.Stats.StatsUploader(_http, UploadService.Worker),
-                s => Mining.Core.Stats.StatsEnvironment.From(s, version, windows, monitors, scale));
+                s => Mining.Core.Stats.StatsEnvironment.From(s, version, windows, monitors, scale) with
+                {
+                    CareerRank = ViewModel.Career?.Rank ?? 0,
+                    CareerAchievements = ViewModel.Career?.Earned,
+                    DiscordLinked = _account?.SignedIn == true,
+                    DiscordPresence = s.DiscordPresence,
+                });
             share.StatusChanged += () => Post(() => ViewModel.ShareStatusText = share.Status);
             ViewModel.ShareStatsSwitchedOff += share.SharingOff;
             ViewModel.PropertyChanged += (_, e) =>
@@ -132,10 +162,33 @@ public sealed class AppHost : IDisposable
             _statsTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromMinutes(1) };
             _statsTimer.Tick += (_, _) =>
             {
-                _stats.Checkpoint(DateTime.UtcNow);
+                var now = DateTime.UtcNow;
+                _stats.Checkpoint(now);
+                if (_capture?.GameWindow is not null)
+                {
+                    // The game window is found: a game minute, a minute in the ship the log names, and how frames are being taken.
+                    _stats.GameMinute(now);
+                    if (_logShipClass is { } shipClass) _stats.ShipMinute(shipClass, now);
+                    _stats.CaptureUsed(_capture.Route switch
+                    {
+                        Mining.Reader.Capture.CaptureRoute.GameWindow => "wgc",
+                        Mining.Reader.Capture.CaptureRoute.ScreenCopy => "gdi",
+                        _ => null,
+                    });
+                }
                 _stats.SaveIfChanged();
+                if (_account is { SignedIn: true } linked) _ = Task.Run(() => linked.SaveIfDueAsync(CancellationToken.None));
             };
         }
+        var ledger = new Mining.Core.Refining.RefineryLedger(IsReplay ? null : paths.RefineryLedger);
+        ledger.Load();
+        ViewModel.RefineryLedger = ledger;
+        // The career: permanent counts in career.json (memory only for a replay), worked out with the ledger.
+        var careerStore = new Mining.Core.Career.CareerStore(IsReplay ? null : paths.Career);
+        careerStore.Load();
+        _career = new Mining.Core.Career.CareerTracker(careerStore);
+        if (_stats is { } scanned) _career.BackfillRocks(scanned.Lifetime.RocksScanned);
+        ViewModel.CareerTracker = _career;
         var orders = new Mining.Core.Refining.RefineryBook(IsReplay ? null : paths.RefineryOrders);
         orders.Load();
         ViewModel.RefineryOrders = orders;
@@ -153,14 +206,20 @@ public sealed class AppHost : IDisposable
             {
                 var live = Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder();
                 owned.Scan(live ?? "");
-                if (live is not null) _gameBuild = Mining.Core.Logging.GameLogBuild.Read(live);
+                if (live is not null && Mining.Core.Logging.GameLogBuild.ReadInfo(live) is { } info)
+                {
+                    _gameBuild = info.Build;
+                    Post(() => ViewModel.GameSeen(info));
+                }
                 return live is null ? null : _location.Poll(live);
             }).ContinueWith(t => Post(() =>
             {
                 _logScanBusy = false;
                 ViewModel.OwnedBlueprints = owned;
-                if (t.IsCompletedSuccessfully && t.Result is { } logged) _logSystem = logged.System;
-                if (t.IsCompletedSuccessfully && t.Result is { } where && !ViewModel.HasLocation) ViewModel.LocationFromLog(where);
+                if (t.IsCompletedSuccessfully && t.Result is { } logged) (_logSystem, _logPlace) = (logged.System, Mining.Core.Career.CareerReads.PlaceOf(logged));
+                // The log wins over a saved system when the game is running (its log was written in the last ten minutes);
+                // with the game closed, the log is an old session's and only fills an empty picker.
+                if (t.IsCompletedSuccessfully && t.Result is { } where && (!ViewModel.HasLocation || LogIsLive())) ViewModel.LocationFromLog(where);
                 TakeRefineryCompletions();
             }), TaskScheduler.Default);
         }
@@ -168,8 +227,34 @@ public sealed class AppHost : IDisposable
             ViewModel.Notify(argError);
         if (store.LoadProblem is { } settingsProblem)
             ViewModel.AddReaderWarning(settingsProblem);
+        if (ledger.LoadProblem is { } ledgerProblem)
+            ViewModel.AddReaderWarning(ledgerProblem);
+        if (careerStore.LoadProblem is { } careerProblem)
+            ViewModel.AddReaderWarning(careerProblem);
+        if (!IsReplay)
+        {
+            // Discord sign-in is optional: signed out, this does nothing and nothing leaves the PC because of it.
+            var account = _account = new AccountService(new Mining.Core.Account.AccountStore(paths.Account, new Mining.Core.Account.DpapiProtector()),
+                new Mining.Core.Account.AccountApi(_http, UploadService.Worker), paths.CareerFiles, paths.Root, _http,
+                Mining.Core.Account.DiscordSettings.ClientId, OpenInBrowser, () => _settings.Snapshot().StatsInstallId);
+            account.Changed += () => Post(ViewModel.AccountChanged);
+            account.Event = name => _stats?.AccountEvent(name);
+            ViewModel.Account = account;
+            if (account.LoadProblem is { } accountProblem) ViewModel.AddReaderWarning(accountProblem);
+            if (restored == Mining.Core.Account.CloudRestore.Outcome.Applied)
+                ViewModel.Notify("Your online career was added to this PC. The old files were kept as .before-restore.");
+            else if (restored == Mining.Core.Account.CloudRestore.Outcome.Bad)
+                ViewModel.AddReaderWarning("The online career saved for this PC could not be read, so it was set aside.");
+            else if (restored == Mining.Core.Account.CloudRestore.Outcome.Failed)
+                ViewModel.AddReaderWarning("Your online career couldn't be added: a career file was in use. It will try again next start.");
+            if (account.SignedIn) _ = Task.Run(() => account.LoadAvatarAsync(CancellationToken.None));
+            StartPresence(dispatcher);
+        }
+        if (_career.SaveProblem is { } careerSaveProblem)
+            ViewModel.AddReaderWarning(careerSaveProblem);
 
         _prices = new PriceService(_http, paths.PriceCache, () => DateTimeOffset.Now, paths.MarketCache, catalog);
+        _prices.Fetched += ok => _stats?.PriceLookup(ok);
         _yields = new StationModifierService(_http, paths.YieldCache, () => DateTimeOffset.Now);
         ViewModel.Prices = _prices.Cached;
         ViewModel.Market = _prices.MarketCached;
@@ -207,8 +292,8 @@ public sealed class AppHost : IDisposable
             // Outermost: remembers the ping reader's own output (with reasons) for the training capture's sidecar.
             pingReader = _recordedPings = new RecordingPingReader(pingReader);
 
-            var (source, probe) = IsReplay ? Replay(options.ReplayFolder!) : (new GdiFrameSource(), new Win32ForegroundProbe());
-            _gdi = source as GdiFrameSource; // where the game is, for placing the overlay (live only)
+            var (source, probe) = IsReplay ? Replay(options.ReplayFolder!) : (LiveCapture(), new Win32ForegroundProbe());
+            _capture = source as ReaderCapture; // where the game is, for placing the overlay (live only)
             _frames = new LastFrameSource(source);
             _log = OpenLog(IsReplay ? paths.ReplaySessions : paths.Sessions);
             if (_log is not null)
@@ -247,9 +332,11 @@ public sealed class AppHost : IDisposable
                     if (!replay && recorder.Last is { } caught && ReferenceEquals(caught.State, state))
                         AutoCapture(caught, state);
                     if (!replay && recorder.Last is { } seen && ReferenceEquals(seen.State, state))
-                        LookForRefinery(seen.Frame, state);
+                        LookForRefinery(seen, state);
                     if (!replay)
                         CountStats(state, recorder.Last is { } counted && ReferenceEquals(counted.State, state) ? counted.Frame : null);
+                    if (!replay)
+                        CountCareer(state);
                     return state;
                 }
                 _loop = new ReadLoop(Tick, state => Post(() => OnState(state)),
@@ -276,7 +363,10 @@ public sealed class AppHost : IDisposable
     public bool IsReplay { get; }
 
     /// <summary>Copies a piece of the game's client area (client pixels) from the screen; null in replay (no game window).</summary>
-    public Func<Mining.Core.Reading.PixelRect, Mining.Core.Pipeline.Frame?>? CaptureRegion => _gdi is { } gdi ? gdi.CaptureRegion : null;
+    public Func<Mining.Core.Reading.PixelRect, Mining.Core.Pipeline.Frame?>? CaptureRegion => _capture is { } capture ? capture.CaptureRegion : null;
+
+    /// <summary>Excludes (true) or shows (false) the overlay in screen captures; set once the overlay exists (see <see cref="ReaderCapture"/>).</summary>
+    public Func<bool, bool>? OverlayCaptureExclusion { get; set; }
 
     /// <summary>On the UI thread, once the readers have loaded (or failed to): their status, templates and warnings.</summary>
     private void OnReadersLoaded(Task<ReaderSetup> loaded)
@@ -299,12 +389,6 @@ public sealed class AppHost : IDisposable
     public Settings Settings => _settings.Live;
 
     /// <summary>
-    /// Sanitises, publishes and writes <see cref="Settings"/> through the same store as the app window
-    /// (the overlay's edit mode saves its layout here). Throws when the write fails; the change still applies.
-    /// </summary>
-    public void SaveSettings(Settings s) => _settings.Save(s);
-
-    /// <summary>
     /// Every reading, on the UI thread, with what the overlay needs to place it: the frame size, the UI
     /// scale (UI height / 2160) and, live, where the game window is.
     /// </summary>
@@ -313,22 +397,10 @@ public sealed class AppHost : IDisposable
     /// <summary>A reading's new alerts (never empty), on the UI thread. The alert player subscribes here.</summary>
     public event Action<IReadOnlyList<Alert>>? AlertsRaised;
 
-    /// <summary>The edit hotkey (default Alt+Shift+E). The overlay's edit mode subscribes here.</summary>
-    public event Action? EditModeRequested;
-
-    /// <summary>
-    /// While true no read starts (one already running finishes). Set while an overlay element is dragged: a read's screen capture
-    /// and the UI work it posts made the drag stutter while the game had focus, and edit mode draws a sample, not the read.
-    /// </summary>
-    public bool ReadsPaused { get; set; }
-
     private UiStallWatch? _stalls;
 
     /// <summary>Notes something for the UI-stall log (UI thread).</summary>
     public void MarkStall(string what) => _stalls?.Mark(what);
-
-    /// <summary>Appends one drag's timing to drag-timing.txt in the app's folder (never throws).</summary>
-    public void LogDragTiming(string line) => AppendLine("drag-timing.txt", line);
 
     /// <summary>Appends the panel follower's timing to follow-timing.txt in the app's folder (never throws).</summary>
     public void LogFollowTiming(string line) => AppendLine("follow-timing.txt", line);
@@ -351,8 +423,7 @@ public sealed class AppHost : IDisposable
         _stalls = new UiStallWatch(System.Windows.Threading.Dispatcher.CurrentDispatcher, Path.Combine(_paths.Root, "ui-stalls.txt"));
         _tickTimer.Tick += (_, _) =>
         {
-            if (!ReadsPaused)
-                _loop?.Pump();
+            _loop?.Pump();
         };
         _tickTimer.Start();
         _priceTimer.Tick += async (_, _) => await RefreshPricesAsync();
@@ -437,13 +508,9 @@ public sealed class AppHost : IDisposable
         // One press seen by both paths runs once.
         if (!_hotkeyRouter.Accept(action, source, pressedAt))
             return;
+        _stats?.HotkeyUsed(action.ToString());
         switch (action)
         {
-            case HotkeyAction.EditMode:
-                if (EditModeRequested is null)
-                    ViewModel.Notify("Edit mode: no overlay in this mode (replay needs --overlay-debug)");
-                EditModeRequested?.Invoke();
-                break;
             case HotkeyAction.ThatWasWrong:
                 SaveMisread();
                 break;
@@ -494,7 +561,7 @@ public sealed class AppHost : IDisposable
         }
         var s = _settings.Live;
         var request = new TrainingCaptureRequest(last, latest, _recordedPings?.ReadingsFor(last.Frame), s.TrainingFolder, Mining.Core.Training.TrainingCapture.ManufacturerFor(s.LoadoutShip, s.TrainingManufacturer),
-            s.TrainingFov, OverlayMath.UiScaleFor(last.Frame.Height), _gdi?.GameWindow?.MonitorDeviceName);
+            s.TrainingFov, OverlayMath.UiScaleFor(last.Frame.Height), _capture?.GameWindow?.MonitorDeviceName);
         Task.Run(() => _training.Capture(request)).ContinueWith(t =>
         {
             var result = t.IsFaulted
@@ -515,12 +582,13 @@ public sealed class AppHost : IDisposable
         try
         {
             if (!_settings.AutoTrainingCapture || _autoCapture.Full) return;
-            if (_autoCapture.Decide(DateTimeOffset.Now, state) is not { } decision) return;
             var s = _settings.Snapshot();
+            if (_autoFolder.Exceeded(Mining.Core.Training.AutoCaptureExport.AutoFolder(s.TrainingFolder), DateTimeOffset.Now)) return;
+            if (_autoCapture.Decide(DateTimeOffset.Now, state) is not { } decision) return;
             var ship = Mining.Core.Training.ShipForCapture.Decide(state.Doubt?.Look.Seat ?? '\0', _logShipClass, s.LoadoutShip, s.TrainingManufacturer);
             var request = new TrainingCaptureRequest(caught, state, _recordedPings?.ReadingsFor(caught.Frame),
                 Path.Combine(s.TrainingFolder, "auto"), ship.Manufacturer, s.TrainingFov, OverlayMath.UiScaleFor(caught.Frame.Height),
-                _gdi?.GameWindow?.MonitorDeviceName, ship.Source, decision.Why);
+                _capture?.GameWindow?.MonitorDeviceName, ship.Source, decision.Why);
             var full = _autoCapture.Full;
             Task.Run(() => _training.Capture(request)).ContinueWith(t =>
             {
@@ -558,6 +626,20 @@ public sealed class AppHost : IDisposable
                 _statsWidth, _statsHeight, mode, s.BreakMode == Mining.Core.Loadout.BreakMode.Crew ? "crew" : "solo",
                 Mining.Core.Stats.StatsLoadout.From(s), reading => Mining.Core.Loadout.RockRig.Verdict(reading, s, gear)?.Verdict);
             stats.Observe(state, context, DateTime.UtcNow);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Counting must never stop the reader.
+        }
+    }
+
+    /// <summary>On the read thread, after a tick: new clusters and rocks for the career; the page is redrawn when one counted. Never throws.</summary>
+    private void CountCareer(OverlayState state)
+    {
+        try
+        {
+            if (Mining.Core.Career.CareerReads.Observe(_career, state, _logSystem, _logPlace, DateTime.UtcNow))
+                Post(ViewModel.RefreshCareer);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -608,7 +690,7 @@ public sealed class AppHost : IDisposable
         try
         {
             var hud = OverlayPalette.ToColor(_hud?.Current ?? KnownShipColours.Default);
-            handler(state, new OverlayFrameInfo(_frameWidth, _frameHeight, uiScale, _gdi?.GameWindow, frame, hud));
+            handler(state, new OverlayFrameInfo(_frameWidth, _frameHeight, uiScale, _capture?.GameWindow, frame, hud));
         }
         catch (Exception ex)
         {
@@ -696,20 +778,27 @@ public sealed class AppHost : IDisposable
     {
         if (_owned is not { } owned || _logScanBusy) return;
         // Not installed (or on a drive not looked at yet): try again about once a minute rather than every poll.
-        if (_liveFolder is null && _logPolls++ % 12 == 0) _liveFolder = Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder();
+        // looked for again now and then, not only until found: a channel folder can be renamed or another one played (LIVE, PTU...)
+        if (_logPolls++ % 12 == 0) _liveFolder = Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder();
         if (_liveFolder is not { } live) return;
         if (ViewModel.LiveFolder != live) ViewModel.LiveFolder = live; // the Settings page's game line
         _logScanBusy = true;
-        Task.Run(() => (Count: owned.Scan(live, currentOnly: true), Added: owned.LastAdded, Where: _location.Poll(live), Ship: _shipWatcher.Poll(live), Build: _gameBuild ?? Mining.Core.Logging.GameLogBuild.Read(live))).ContinueWith(t => Post(() =>
+        Task.Run(() => (Count: owned.Scan(live, currentOnly: true), Added: owned.LastAdded, Where: _location.Poll(live), Ship: _shipWatcher.Poll(live), Info: Mining.Core.Logging.GameLogBuild.ReadInfo(live))).ContinueWith(t => Post(() =>
         {
             _logScanBusy = false;
             if (t.IsCompletedSuccessfully && t.Result.Count > 0) ViewModel.BlueprintsReceived(t.Result.Added);
             if (t.IsCompletedSuccessfully && t.Result.Where is { } where)
             {
                 _logSystem = where.System;
+                _logPlace = Mining.Core.Career.CareerReads.PlaceOf(where);
                 ViewModel.LocationFromLog(where);
             }
-            if (_gameBuild is null && t.IsCompletedSuccessfully) _gameBuild = t.Result.Build;
+            if (t.IsCompletedSuccessfully && t.Result.Info is { } info)
+            {
+                // read each look, so a new game session's build replaces the last one's
+                if (info.Build is { } build) _gameBuild = build;
+                ViewModel.GameSeen(info);
+            }
             if (t.IsCompletedSuccessfully && t.Result.Ship is { Leaving: false } ship) _logShipClass = ship.Class;
             TakeRefineryCompletions();
         }), TaskScheduler.Default);
@@ -721,23 +810,30 @@ public sealed class AppHost : IDisposable
     /// the header-bar look is cheap, the fields are read only when bars were found. The reading goes to the order book on
     /// the UI thread. Never throws.
     /// </summary>
-    private void LookForRefinery(Frame frame, OverlayState state)
+    private void LookForRefinery(CapturedReading seen, OverlayState state)
     {
         try
         {
+            var frame = seen.Frame;
             var now = DateTimeOffset.Now;
             if (state.Panel is not null || state.Pings.Count > 0) _refineryGate.MiningHudSeen(now);
-            if (!_refineryGate.Due(now) || !_settings.Snapshot().ReadRefineryTerminal) return;
-            if (_refineryReader is null)
-            {
-                if (_readers?.Setup is not { } setup) return; // readers still loading
+            var settings = _settings.Snapshot();
+            var reading = settings.ReadRefineryTerminal;
+            // Automatic capture saves a frame whenever a terminal is on screen (the terminal reader is checked against these).
+            var capturing = settings.AutoTrainingCapture && !_refineryCapture.Full
+                && !_autoFolder.Exceeded(Mining.Core.Training.AutoCaptureExport.AutoFolder(settings.TrainingFolder), now);
+            if (!_refineryGate.Due(now) || !(reading || capturing)) return;
+            if (_refineryReader is null && _readers?.Setup is { } setup)
                 _refineryReader = new RefineryTerminalReader(setup.TextReader);
-            }
-            var bars = _refineryReader.FindBars(frame);
+            var reader = _refineryReader ?? (reading ? null : _refineryBarsOnly ??= new RefineryTerminalReader(null));
+            if (reader is null) return; // readers still loading
+            var bars = reader.FindBars(frame);
             _refineryGate.Looked(now, bars.Count > 0);
+            if (bars.Count > 0 && capturing && _refineryCapture.Due(now)) CaptureRefinery(seen, state, bars);
+            if (!reading) return;
             var anyDone = ViewModel.AnyRefineryOrderDone;
             if (bars.Count == 0 && !_refineryGate.WantNotice(now, anyDone)) return;
-            var read = _refineryReader.Read(frame, bars, lookForNotice: anyDone);
+            var read = reader.Read(frame, bars, lookForNotice: anyDone);
             if (read.Panels.Count == 0 && !read.Delivered) return;
             Post(() =>
             {
@@ -751,9 +847,39 @@ public sealed class AppHost : IDisposable
         }
     }
 
+    /// <summary>
+    /// On the read thread: saves the frame of a tick that shows the refinery terminal, with the other automatic captures
+    /// (the training folder's auto folder). The PNG is written off the read thread. Never throws.
+    /// </summary>
+    private void CaptureRefinery(CapturedReading caught, OverlayState state, IReadOnlyList<Mining.Core.Refining.RefineryBar> bars)
+    {
+        try
+        {
+            var s = _settings.Snapshot();
+            var ship = Mining.Core.Training.ShipForCapture.Decide('\0', _logShipClass, s.LoadoutShip, s.TrainingManufacturer);
+            var why = Mining.Core.Training.RefineryCaptureGate.Why;
+            var request = new TrainingCaptureRequest(caught, state, _recordedPings?.ReadingsFor(caught.Frame),
+                Path.Combine(s.TrainingFolder, "auto"), ship.Manufacturer, s.TrainingFov, OverlayMath.UiScaleFor(caught.Frame.Height),
+                _capture?.GameWindow?.MonitorDeviceName, ship.Source, why, bars);
+            var full = _refineryCapture.Full;
+            Task.Run(() => _training.Capture(request)).ContinueWith(t =>
+            {
+                var result = t.IsFaulted ? TrainingCaptureResult.NotSaved(t.Exception!.GetBaseException().Message) : t.Result;
+                Post(() => ViewModel.RecordAutoCapture(result, why, full));
+            }, TaskScheduler.Default);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A failed capture must never stop the reader.
+        }
+    }
+
     /// <summary>On the UI thread: the game log's completion notices to the order book.</summary>
     private void TakeRefineryCompletions()
     {
+        // The places flown to go into the shared route (only kept while sharing is on; replay runs have none).
+        if (_location.TakeRoute() is { Count: > 0 } route && !IsReplay)
+            _stats?.RouteSteps(route);
         var completions = _location.TakeRefineryCompletions();
         if (completions.Count == 0) return;
         ViewModel.RefineryCompletedInLog(completions);
@@ -791,6 +917,10 @@ public sealed class AppHost : IDisposable
     public void Dispose()
     {
         _upload.Dispose();
+        // A normal close sends what is new: first count this session's minutes, then one short try (3 seconds at most). What
+        // does not go waits in the outbox for the next start.
+        _stats?.Checkpoint(DateTime.UtcNow);
+        _statsService?.FlushOnClose(TimeSpan.FromSeconds(3));
         _statsService?.Dispose();
         _tickTimer.Stop();
         _priceTimer.Stop();
@@ -814,6 +944,79 @@ public sealed class AppHost : IDisposable
             stats.Checkpoint(DateTime.UtcNow);
             stats.SaveIfChanged();
         }
+        _presenceTimer?.Stop();
+        if (_presence is { } card)
+        {
+            try { Task.Run(() => card.StopAsync(CancellationToken.None)).Wait(TimeSpan.FromSeconds(2)); }
+            catch (Exception) { /* closing */ }
+        }
+        // Signed in to Discord: one short try to save the career online (only when it changed).
+        if (_account is { SignedIn: true } account)
+        {
+            try
+            {
+                using var close = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+                Task.Run(() => account.SaveNowAsync(close.Token)).Wait(TimeSpan.FromSeconds(4));
+            }
+            catch (Exception)
+            {
+                // Closing: what was not saved goes next time.
+            }
+        }
+        _wgc?.Dispose();
         _http.Dispose();
+    }
+
+    // The Discord profile card (Rich Presence): off unless the player switched it on. It talks only to the Discord app on this PC.
+    private void StartPresence(Dispatcher dispatcher)
+    {
+        var presence = _presence = new Mining.Core.Account.DiscordPresence(Mining.Core.Account.DiscordSettings.ClientId,
+            () => new Mining.Core.Account.DiscordPipe(), () => DateTime.UtcNow, Environment.ProcessId);
+        ViewModel.DiscordPresenceAvailable = presence.Available;
+        _presenceTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromSeconds(20) };
+        _presenceTimer.Tick += (_, _) => PresenceTick();
+        _presenceTimer.Start();
+        ViewModel.DiscordPresenceChanged += () =>
+        {
+            if (ViewModel.DiscordPresence) PresenceTick();
+            else _ = Task.Run(async () => { await presence.StopAsync(CancellationToken.None); Post(() => ViewModel.DiscordPresenceStatus = presence.Status); });
+        };
+    }
+
+    private void PresenceTick()
+    {
+        if (_presence is not { } presence || Interlocked.CompareExchange(ref _presenceBusy, 1, 0) != 0) return;
+        var enabled = ViewModel.DiscordPresence && presence.Available;
+        var running = _capture?.GameWindow is not null;
+        _gameSince = running ? _gameSince ?? DateTime.UtcNow : null;
+        var career = ViewModel.Career;
+        var state = new Mining.Core.Account.PresenceState(running, ViewModel.HasLocation ? ViewModel.LocationSystem : null,
+            career?.Rank ?? 1, career?.RankTitle ?? "", _gameSince);
+        _ = Task.Run(async () =>
+        {
+            try { await presence.UpdateAsync(enabled, state, CancellationToken.None); }
+            finally
+            {
+                Interlocked.Exchange(ref _presenceBusy, 0);
+                Post(() => ViewModel.DiscordPresenceStatus = presence.Status);
+            }
+        });
+    }
+
+    /// <summary>Opens a web page in the player's own browser.</summary>
+    private static void OpenInBrowser(string url)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
+    }
+
+    /// <summary>
+    /// The live frame source: the game window through Windows.Graphics.Capture, with the screen copy as the fallback.
+    /// The overlay is shown in captures only while the game window supplies the frames (see <see cref="ReaderCapture"/>).
+    /// </summary>
+    private IFrameSource LiveCapture()
+    {
+        var window = _wgc = new WgcFrameSource();
+        return new ReaderCapture(window, new GdiFrameSource(), excluded => OverlayCaptureExclusion?.Invoke(excluded) ?? true);
     }
 }

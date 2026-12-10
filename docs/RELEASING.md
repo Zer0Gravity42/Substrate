@@ -47,16 +47,20 @@ The app refuses a release without both, and a zip without `Mining.App.exe` at it
 3. **Models.** `models\` is git-ignored, so a build from a fresh clone has none, and the packaging script stops
    without it. Build releases on the PC that has `models\`. The models ship inside every release zip (the app
    needs them), so each release makes them public.
-4. **Third-party data.** The local data tables (`src\Mining.Core\Data\*.local.json`, from SCMDB and UEX) are
-   embedded into a local build when present, and stay out of git. A build without them uses the committed
-   tables. Whether release builds may include them is your licensing call: only build with those files present
-   if you are happy to publish them.
+4. **Data tables.** The committed tables (gear, ore atlas, ore quality) ship with every build, with their credits
+   in NOTICE. A local `src\Mining.Core\Data\*.local.json` replaces its committed table in a build made where
+   it exists, so build releases without local copies unless you mean to publish them. `ShippedDataTests` fails if
+   a committed table is empty.
 
 ## Each release
 
 1. On the branch you release from, run the tests: `dotnet build` and `dotnet test`.
-2. Pick the version (`1.2.0`, or `1.3.0-beta.1` for a test version) and make sure it is above the last release.
-3. Build the package:
+2. Read the README and the usage guide against this release. The README must describe what the app does now: the
+   feature list, the sending and stats sections (details in `docs/usage.md`), the status table, the build steps and
+   the "Not in this repository" list. Check that every image it links exists in the repository, and that each icon
+   still fits the feature beside it. Fix anything out of date before tagging.
+3. Pick the version (`1.2.0`, or `1.3.0-beta.1` for a test version) and make sure it is above the last release.
+4. Build the package:
 
    ```powershell
    powershell -File scripts\Package-Release.ps1 -Version 1.2.0
@@ -65,18 +69,18 @@ The app refuses a release without both, and a zip without `Mining.App.exe` at it
    This builds Release into `artifacts\package\...` and writes `dist\MiningOverlay-1.2.0-win-x64.zip` and
    `dist\checksums.txt`.
 
-4. Tag the commit, push the tag, and create the release with both files attached:
+5. Tag the commit, push the tag, and create the release with both files attached:
 
    ```powershell
    git tag v1.2.0
    git push origin v1.2.0
-   gh release create v1.2.0 dist\MiningOverlay-1.2.0-win-x64.zip dist\checksums.txt --title v1.2.0 --notes-file notes.md
+   gh release create v1.2.0 dist\MiningOverlay-1.2.0-win-x64.zip dist\checksums.txt --title "Substrate 1.2.0" --notes-file notes.md
    ```
 
    Add `--prerelease` for a `-suffix` version. Keep the notes in a file outside the repository, and write them
    plainly: the first lines show in the app's notice.
 
-5. Check it: an older copy of the app (for example the previous release unpacked into a spare folder) shows the
+6. Check it: an older copy of the app (for example the previous release unpacked into a spare folder) shows the
    notice within a few seconds of starting, or after **Check for updates** in Settings.
 
 Never replace the zip of a published release without also replacing `checksums.txt`: the app would refuse it.

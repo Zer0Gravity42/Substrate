@@ -58,13 +58,19 @@ public sealed class ScaleAwarePingReader(IPingReader inner, Func<Frame, int>? ui
     }
 }
 
+/// <summary>A panel reader that also wants to know how much the frame was enlarged to reach the reference (Factor: 2 for 1080p).</summary>
+public interface ISourceScaleAwarePanelReader : IPanelReader
+{
+    PanelReading? Read(Frame f, double sourceFactor);
+}
+
 /// <inheritdoc cref="ScaleAwarePingReader"/>
 public sealed class ScaleAwarePanelReader(IPanelReader inner, Func<Frame, int>? uiHeight = null) : IPanelReader
 {
     public PanelReading? Read(Frame f)
     {
         if (ScaleAware.Normalize(f, uiHeight) is not { } n) return null;
-        if (inner.Read(n.Frame) is not { } p) return null;
+        if ((inner is ISourceScaleAwarePanelReader scaled ? scaled.Read(n.Frame, n.Factor) : inner.Read(n.Frame)) is not { } p) return null;
         return p with
         {
             Bounds = n.ToSource(p.Bounds),

@@ -1,5 +1,6 @@
 using Mining.App.ViewModels;
 using Mining.Core.Config;
+using Mining.Core.Loadout;
 using Mining.Core.Logging;
 using Mining.Core.Ores;
 using Mining.Core.Pipeline;
@@ -17,7 +18,7 @@ public class ScanTopTests
         return new MainViewModel(() => settings, _ => { }, OreCatalog.Default) { Clock = () => Now };
     }
 
-    private static PanelView Panel(double mass, double resistance, double scu, params (string Ore, double Pct, int Q, double Scu)[] rows)
+    internal static PanelView Panel(double mass, double resistance, double scu, params (string Ore, double Pct, int Q, double Scu)[] rows)
     {
         var rect = new PixelRect(0, 0, 10, 10);
         var reading = new PanelReading(rect, mass, resistance, 970.14, Badge.Easy, rect, scu,
@@ -48,6 +49,36 @@ public class ScanTopTests
         Assert.False(rows[1].IsTarget);
         Assert.Equal("", vm.DepositNote);
         Assert.False(vm.ShowFarScan); // up close: the far scan steps aside
+    }
+
+    [GearFact]
+    public void Every_gadget_row_lists_what_it_raises_and_what_it_lowers_on_their_own_side()
+    {
+        var vm = Vm(new Settings());
+        vm.Latest = Make.State(EngineStatus.Active, panel: Panel(95129, 86, 38.34, ("Savrilium", 74.29, 322, 28.48)));
+
+        Assert.NotEmpty(vm.GadgetRows);
+        foreach (var row in vm.GadgetRows)
+        {
+            Assert.All(row.Ups, e => Assert.True(e.Up));
+            Assert.All(row.Downs, e => Assert.False(e.Up));
+            Assert.NotEmpty(row.Ups.Concat(row.Downs));
+        }
+    }
+
+    [GearFact]
+    public void Applying_a_gadget_remembers_the_rock_as_the_panel_showed_it_and_taking_it_off_forgets()
+    {
+        var settings = new Settings();
+        var vm = Vm(settings);
+        vm.Latest = Make.State(EngineStatus.Active, panel: Panel(95129, 86, 38.34, ("Savrilium", 74.29, 322, 28.48)));
+        var gadget = vm.GadgetRows[0].Name;
+
+        vm.ApplyGadgetCommand.Execute(gadget);
+        Assert.Equal((95129.0, 86.0), (settings.LoadoutGadgetRockMassKg, settings.LoadoutGadgetRockResistancePct));
+
+        vm.ApplyGadgetCommand.Execute(gadget);
+        Assert.Null(settings.LoadoutGadgetRockMassKg);
     }
 
     [GearFact]
@@ -97,6 +128,10 @@ public class ScanTopTests
         vm.LocationFromLog(new LocationEvent("Crusader Industries", "Stanton", new DateTime(2026, 12, 4, 18, 13, 0)));
         Assert.Equal("Stanton", vm.LocationSystem);
         Assert.Equal("From the game log: entered Crusader Industries space at 18:13.", vm.LocationNote);
+
+        vm.LocationFromLog(new LocationEvent("Levski", "Nyx", new DateTime(2026, 12, 9, 18, 36, 0), "Levski"));
+        Assert.Equal("Nyx", vm.LocationSystem);
+        Assert.Equal("From the game log: Nyx, at Levski at 18:36.", vm.LocationNote);
 
         vm.LocationSystem = "Pyro";
         Assert.Equal("", vm.LocationNote);
@@ -150,5 +185,23 @@ public class ScanTopTests
 
         now = now.AddSeconds(30);
         Assert.False(vm.HasRockInfo);
+    }
+}
+
+public class GameVersionTests
+{
+    [Fact]
+    public void The_last_game_version_seen_is_shown_and_kept_after_the_game_closes()
+    {
+        var settings = new Settings();
+        var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+        Assert.Equal("", vm.GameVersionText);
+
+        vm.GameSeen(new Mining.Core.Logging.GameLogInfo("4.10.201.48085", "13220821", "LIVE"));
+        Assert.Equal("Game 4.10.201.48085 LIVE", vm.GameVersionText);
+        Assert.Equal("4.10.201.48085 LIVE", settings.LastGameVersion);
+
+        var reopened = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+        Assert.Equal("Game 4.10.201.48085 LIVE", reopened.GameVersionText);
     }
 }

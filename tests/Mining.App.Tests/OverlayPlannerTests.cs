@@ -164,14 +164,14 @@ public class OverlayPlannerTests
     }
 
     [Fact]
-    public void Only_one_far_tag_is_drawn_the_first_read_one_at_its_pin()
+    public void Only_one_far_tag_is_drawn_the_first_read_one_where_it_was_placed()
     {
         var pin = new PixelRect(1800, 1000, 36, 14);
         var plan = OverlayPlanner.Plan(State(pings:
         [
             Ping(TagKind.Target, "Gold", new PixelRect(1000, 400, 40, 12)),
             Ping(TagKind.Resource, "Iron", new PixelRect(2000, 400, 40, 12)),
-        ]), new Settings(), W, H, tagPin: pin);
+        ]), new Settings(), W, H, tagAt: pin);
 
         var tag = Assert.IsType<FarTagItem>(Assert.Single(plan));
         Assert.Equal(("Gold", pin), (tag.Style.Text, tag.Anchor));
@@ -310,7 +310,6 @@ public class OverlayPlannerTests
         Assert.Equal(("3.00", "≈ 1K AUEC", false, false), (notes[1].Scu, notes[1].Value, notes[1].Inert, notes[1].Hit));
         Assert.Equal(("5.00", null, true, false), (notes[2].Scu, notes[2].Value, notes[2].Inert, notes[2].Hit));
 
-        Assert.Single(plan.OfType<QualityHighlightItem>());
         var top = Assert.Single(plan.OfType<TopLineItem>());
         Assert.Equal(("IRON", "3.00 SCU", "QUALITY 300"), (top.Ore, top.Scu, top.Quality));
         Assert.Equal(new PixelRect(2400, 1100, 182, 50), top.Anchor);
@@ -350,19 +349,6 @@ public class OverlayPlannerTests
     }
 
     [Fact]
-    public void Quality_highlight_surrounds_the_figure_at_the_right_end_of_the_row()
-    {
-        // Rows end at x 2582 (the number column: the right-most row edge), 1100..1110 (10 px caps, as measured on the
-        // game's rows), quality 850 (3 digits).
-        var highlight = Assert.Single(OverlayPlanner.Plan(State(panel: Panel(true)), new Settings { QualityThreshold = 800 }, W, H)
-            .OfType<QualityHighlightItem>()).Rect;
-
-        Assert.Equal(new PixelRect(2554, 1096, 34, 19), highlight);
-        Assert.True(highlight.X + highlight.Width > 2580, "the wash reaches past the figure's right edge");
-        Assert.True(highlight.Y < 1100 && highlight.Y + highlight.Height > 1110, "the wash covers the row's caps");
-    }
-
-    [Fact]
     public void Per_ore_threshold_overrides_win_and_inert_is_never_a_hit()
     {
         var settings = new Settings { QualityThreshold = 0 };
@@ -382,13 +368,91 @@ public class OverlayPlannerTests
     }
 
     [Fact]
-    public void Cannot_mine_pill_only_for_an_impossible_badge()
+    public void The_games_badge_alone_draws_no_break_pill_whatever_it_says()
     {
         var impossible = OverlayPlanner.Plan(State(panel: Panel(true, Badge.Impossible)), new Settings(), W, H);
         var easy = OverlayPlanner.Plan(State(panel: Panel(true, Badge.Easy)), new Settings(), W, H);
 
-        Assert.Equal(new PixelRect(2400, 1000, 80, 14), Assert.Single(impossible.OfType<BreakPillItem>()).Anchor);
+        Assert.Empty(impossible.OfType<BreakPillItem>());
         Assert.Empty(easy.OfType<BreakPillItem>());
+    }
+
+    [Fact]
+    public void PanelItemsCarryTheRowTextHeight()
+    {
+        var plan = OverlayPlanner.Plan(State(panel: Panel(true, Badge.Easy)), new Settings(), W, H);
+
+        Assert.All(plan.OfType<NoteItem>(), n => Assert.Equal(10, n.TextHeight));
+        Assert.Equal(10, Assert.Single(plan.OfType<TopLineItem>()).TextHeight);
+    }
+
+    [Fact]
+    public void FarTagCarriesTheTagHeight()
+    {
+        var tag = Assert.Single(OverlayPlanner.Plan(State(pings: [Ping(TagKind.Resource, "Iron", new PixelRect(1000, 400, 72, 36))]), new Settings(), W, H)
+            .OfType<FarTagItem>());
+
+        Assert.Equal(36, tag.TextHeight);
+    }
+
+    [Fact]
+    public void OneFarTagThroughReadingAndMove()
+    {
+        var now = new DateTime(2026, 12, 8, 2, 0, 0, DateTimeKind.Utc);
+        var stabilizer = new AnchorStabilizer(() => now);
+        var placer = new FarTagPlacer();
+        var a = new PixelRect(1800, 1000, 72, 36);
+        PingView Read(PixelRect at, int? number) => number is { } n
+            ? new(new PingResult(PingState.Match, at, n, [], n.ToString(System.Globalization.CultureInfo.InvariantCulture)), new TagView(TagKind.Resource, "Iron"))
+            : new(new PingResult(PingState.Unclear, at, null, [], null), new TagView(TagKind.Unsure, "Reading…"));
+        List<FarTagItem> Tick(PingView ping)
+        {
+            now = now.AddMilliseconds(700);
+            var state = State(pings: [ping]);
+            return OverlayPlanner.Plan(state, new Settings(), W, H, stabilizer: stabilizer, tagAt: placer.Place(FarTagPlacer.Pick(state), W, H))
+                .OfType<FarTagItem>().ToList();
+        }
+
+        Assert.Single(Tick(Read(a, 4500)));
+        Assert.Single(Tick(Read(a with { X = a.X + 1 }, null)));
+        var moved = Assert.Single(Tick(Read(a with { X = a.X + 300 }, 6200)));
+        Assert.Equal(a.X + 300, moved.Anchor.X);
+    }
+
+    [Fact]
+    public void A_held_value_follows_its_ping_while_it_reads_as_Reading()
+    {
+        // Final review, 2026-12-08: the held value stayed at its old place for up to 3 s while the ping, still "Reading…",
+        // had moved 20 px; with live placement it must sit on the ping.
+        var now = new DateTime(2026, 12, 8, 2, 0, 0, DateTimeKind.Utc);
+        var stabilizer = new AnchorStabilizer(() => now);
+        var placer = new FarTagPlacer();
+        var a = new PixelRect(1800, 1000, 72, 36);
+        List<FarTagItem> Tick(PingView ping)
+        {
+            now = now.AddMilliseconds(200);
+            var state = State(pings: [ping]);
+            return OverlayPlanner.Plan(state, new Settings(), W, H, stabilizer: stabilizer, tagAt: placer.Place(FarTagPlacer.Pick(state), W, H))
+                .OfType<FarTagItem>().ToList();
+        }
+
+        var value = Assert.Single(Tick(new(new PingResult(PingState.Match, a, 4500, [], "4500"), new TagView(TagKind.Resource, "Iron"))));
+        var held = Assert.Single(Tick(new(new PingResult(PingState.Unclear, a with { X = a.X + 20 }, null, [], null), new TagView(TagKind.Unsure, "Reading…"))));
+        Assert.Equal(value.Style, held.Style);
+        Assert.Equal(a.X + 20, held.Anchor.X);
+        var missed = Assert.Single(Tick(new(null, null)));
+        Assert.Equal(a.X + 20, missed.Anchor.X);
+    }
+
+    [Fact]
+    public void ShipAndUnclearDrawNoTag()
+    {
+        var at = new PixelRect(1800, 1000, 72, 36);
+        var ship = new PingView(new PingResult(PingState.Ship, new PixelRect(476, 938, 291, 31), null, [], null), new TagView(TagKind.Ship, "Ship"));
+        var unclear = new PingView(new PingResult(PingState.Unclear, at, null, [], null), new TagView(TagKind.None, ""));
+
+        Assert.Empty(OverlayPlanner.Plan(State(pings: [ship]), new Settings(), W, H, tagAt: at).OfType<FarTagItem>());
+        Assert.Empty(OverlayPlanner.Plan(State(pings: [unclear]), new Settings(), W, H, tagAt: at).OfType<FarTagItem>());
     }
 }
 
@@ -417,7 +481,6 @@ public class BreakPillTests
     [Fact]
     public void A_read_rock_shows_the_rigs_verdict_under_the_badge()
     {
-        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the gear tables are local data, not in git
         var pill = Assert.Single(OverlayPlanner.Plan(OverlayPlannerTests.State(panel: Rock(95129, 86)), Rig(), W, H).OfType<BreakPillItem>());
         Assert.Equal("CANNOT BREAK", pill.Text);
         Assert.Equal("Bad", pill.Level);
@@ -433,7 +496,6 @@ public class BreakPillTests
     [Fact]
     public void A_rock_the_rig_can_break_also_says_where_to_hold_the_laser()
     {
-        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the gear tables are local data, not in git
         var pill = Assert.Single(OverlayPlanner.Plan(OverlayPlannerTests.State(panel: Rock(11053, 6)), Rig(), W, H).OfType<BreakPillItem>());
         Assert.Equal("CAN BREAK · MIDDLE", pill.Text); // solo: the middle head breaks it alone
         Assert.Matches(@"^(NEEDS ACTIVE MODULE · )?STABLE AT \d{1,3} % \(EST\.\)$", pill.Hold);
@@ -448,12 +510,39 @@ public class BreakPillMergeTests
     private static readonly int W = 3840, H = 2160;
 
     [Fact]
-    public void An_impossible_badge_is_the_cannot_mine_red_pill()
+    public void An_impossible_badge_with_a_rig_that_cannot_break_the_rock_is_the_cannot_break_pill_from_the_maths()
     {
-        var pill = Assert.Single(OverlayPlanner.Plan(OverlayPlannerTests.State(panel: BreakPillTests.Impossible()), new Settings(), W, H).OfType<BreakPillItem>());
-        Assert.Equal("CANNOT MINE", pill.Text);
+        // 95,129 kg at 86 % is far beyond the rig: the pill says so because the maths does, and the badge is not consulted.
+        var pill = Assert.Single(OverlayPlanner.Plan(OverlayPlannerTests.State(panel: BreakPillTests.Impossible()), BreakPillTests.Rig(), W, H).OfType<BreakPillItem>());
+        Assert.Equal("CANNOT BREAK", pill.Text);
         Assert.Equal("Bad", pill.Level);
         Assert.Null(pill.Hold);
+    }
+
+    [Fact]
+    public void An_impossible_badge_with_no_rig_draws_no_pill_because_there_is_no_maths_to_do()
+    {
+        Assert.Empty(OverlayPlanner.Plan(OverlayPlannerTests.State(panel: BreakPillTests.Impossible()), new Settings(), W, H).OfType<BreakPillItem>());
+    }
+
+    [Fact]
+    public void An_impossible_badge_gives_way_to_the_rigs_verdict_when_the_rig_breaks_the_rock()
+    {
+        // The 2026-12-09 capture: the game's badge reads Impossible on 12,458 kg at 36 %, and the player is breaking it with one
+        // Helix I and two Rieger-C3 modules. The pill follows the app's verdict, not the badge.
+        var panel = BreakPillTests.Rock(12_458, 36);
+        panel = panel with { Reading = panel.Reading with { Badge = Badge.Impossible } };
+        var rig = new Settings
+        {
+            LoadoutShip = "Argo MOLE",
+            LoadoutHeads = ["Helix I Mining Laser|Rieger-C3 Module|Rieger-C3 Module", "", ""],
+            BreakMode = Mining.Core.Loadout.BreakMode.Solo,
+            ShowBreakPill = true,
+        };
+
+        var pill = Assert.Single(OverlayPlanner.Plan(OverlayPlannerTests.State(panel: panel), rig, W, H).OfType<BreakPillItem>());
+        Assert.StartsWith("CAN BREAK", pill.Text);
+        Assert.Equal("Good", pill.Level);
     }
 
     [Fact]
@@ -465,7 +554,6 @@ public class BreakPillMergeTests
     [Fact]
     public void A_break_that_needs_several_heads_is_the_orange_multiple_laser_pill()
     {
-        if (Mining.Core.Loadout.GearCatalog.Default.IsEmpty) return; // the gear tables are local data, not in git
         var found = false;
         var seen = new SortedSet<string>();
         for (var mass = 5_000; mass <= 60_000 && !found; mass += 250)

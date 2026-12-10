@@ -68,13 +68,32 @@ public class PanelSteadierTests
         new(Box, mass, 50, 10.0, Badge.Easy, Box, 5.0, [new CompositionRow(100, ore, 500, Box)], 1.0) { Anchored = true, Seat = 'A' };
 
     [Fact]
-    public void A_line_look_stands_only_when_two_identical_looks_agree()
+    public void A_line_look_stands_at_once_and_a_misread_is_outvoted_by_the_rocks_other_looks()
     {
         var s = new PanelSteadier();
-        Assert.Null(s.Add(Line(2614)));
-        Assert.Null(s.Add(Line(1614)));
         Assert.Equal(2614, s.Add(Line(2614))!.MassKg);
+        Assert.Equal(2614, s.Add(Line(2614))!.MassKg);
+        Assert.Equal(2614, s.Add(Line(1614))!.MassKg);
     }
+
+    [Fact]
+    public void Another_rock_by_mass_and_another_figure_starts_the_line_looks_again()
+    {
+        var s = new PanelSteadier();
+        for (var n = 0; n < 4; n++) s.Add(Line(2614));
+        var other = Line(5100) with { Instability = 22.5 };
+        Assert.Equal(5100, s.Add(other)!.MassKg);
+        Assert.Equal(22.5, s.Add(other)!.Instability);
+    }
+
+    [Theory]
+    [InlineData(2614, 1614, 0, true)]
+    [InlineData(2614, 2615, 0, true)]
+    [InlineData(2614, 614, 0, false)]
+    [InlineData(12.53, 12.58, 2, true)]
+    [InlineData(12.53, 13.58, 2, false)]
+    public void One_numeral_apart_is_the_same_length_with_one_character_changed(double a, double b, int places, bool apart) =>
+        Assert.Equal(apart, PanelSteadier.OneNumeralApart(a, b, places));
 
     [Fact]
     public void A_new_hyun_rock_never_shows_the_last_rocks_figures_with_its_rows()

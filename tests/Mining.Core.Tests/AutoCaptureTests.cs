@@ -80,12 +80,44 @@ public class AutoCaptureTests
             null, Health, []);
 
     [Fact]
-    public void Frames_the_reader_read_without_trouble_are_never_saved()
+    public void Frames_the_reader_read_cleanly_are_saved_as_routine_ones()
     {
         var gate = new AutoCaptureGate();
-        Assert.Null(gate.Decide(T0, Panel(2614)));
-        Assert.Null(gate.Decide(T0, Pings(PingState.NoMatch, "5,200")));
+        var panel = gate.Decide(T0, Panel(2614));
+        Assert.Equal(AutoCaptureKind.Closeup, panel!.Kind);
+        Assert.Equal(AutoCaptureGate.CloseUp, panel.Why);
+        Assert.True(panel.Routine);
+        var pings = gate.Decide(T0.AddSeconds(30), Pings(PingState.NoMatch, "5,200"));
+        Assert.Equal(AutoCaptureKind.Pings, pings!.Kind);
+        Assert.Equal(AutoCaptureGate.PingsSeen, pings.Why);
+        Assert.True(pings.Routine);
+        Assert.Equal(2, gate.Saved);
+    }
+
+    [Fact]
+    public void A_screen_with_nothing_read_is_not_saved()
+    {
+        var gate = new AutoCaptureGate();
+        Assert.Null(gate.Decide(T0, new OverlayState(EngineStatus.Active, null, [], null, Health, [])));
         Assert.Equal(0, gate.Saved);
+    }
+
+    [Fact]
+    public void A_routine_save_does_not_hold_back_a_hard_one()
+    {
+        var gate = new AutoCaptureGate();
+        Assert.True(gate.Decide(T0, Panel(2614))!.Routine);
+        var hard = gate.Decide(T0.AddSeconds(2), Panel(3500, ReadDoubt.Corrected, looked: 1500));
+        Assert.False(hard!.Routine);
+    }
+
+    [Fact]
+    public void The_same_rock_is_saved_again_routinely_only_after_a_while()
+    {
+        var gate = new AutoCaptureGate();
+        Assert.NotNull(gate.Decide(T0, Panel(2614)));
+        Assert.Null(gate.Decide(T0.AddSeconds(30), Panel(2614)));
+        Assert.NotNull(gate.Decide(T0.AddMinutes(3), Panel(2614)));
     }
 
     [Fact]
@@ -122,13 +154,52 @@ public class AutoCaptureTests
     }
 
     [Fact]
-    public void The_session_stops_at_its_limit()
+    public void Each_kind_stops_at_its_own_limit_and_the_session_is_full_when_both_have()
     {
         var gate = new AutoCaptureGate();
         for (var i = 0; i < AutoCaptureGate.MaxPerSession; i++)
             Assert.NotNull(gate.Decide(T0.AddMinutes(i), Panel(1000 + i, ReadDoubt.Corrected, looked: 9)));
-        Assert.True(gate.Full);
+        Assert.False(gate.Full);
         Assert.Null(gate.Decide(T0.AddHours(2), Panel(9999, ReadDoubt.Corrected, looked: 9)));
+        for (var i = 0; i < AutoCaptureGate.MaxRoutinePerSession; i++)
+            Assert.NotNull(gate.Decide(T0.AddDays(1).AddMinutes(i * 3), Panel(5000 + i)));
+        Assert.True(gate.Full);
+        Assert.Null(gate.Decide(T0.AddDays(2), Panel(9998)));
+    }
+}
+
+public class AutoFolderBudgetTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 12, 7, 9, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void A_missing_folder_is_not_full_and_a_small_one_is_not_either()
+    {
+        var budget = new AutoFolderBudget();
+        Assert.False(budget.Exceeded(Path.Combine(Path.GetTempPath(), "no-such-auto-" + Guid.NewGuid().ToString("N")), T0));
+        var dir = Directory.CreateTempSubdirectory("auto-budget-");
+        try
+        {
+            File.WriteAllBytes(Path.Combine(dir.FullName, "a.png"), new byte[1000]);
+            Assert.False(new AutoFolderBudget().Exceeded(dir.FullName, T0));
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Fact]
+    public void The_size_is_counted_again_only_after_the_recheck_interval()
+    {
+        var dir = Directory.CreateTempSubdirectory("auto-budget-");
+        try
+        {
+            var budget = new AutoFolderBudget();
+            Assert.False(budget.Exceeded(dir.FullName, T0));
+            using (var big = File.Create(Path.Combine(dir.FullName, "big.png")))
+                big.SetLength(AutoFolderBudget.MaxBytes);
+            Assert.False(budget.Exceeded(dir.FullName, T0.AddSeconds(30))); // not counted again yet
+            Assert.True(budget.Exceeded(dir.FullName, T0.Add(AutoFolderBudget.Recheck).AddSeconds(1)));
+        }
+        finally { dir.Delete(true); }
     }
 }
 

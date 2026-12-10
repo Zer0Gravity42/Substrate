@@ -228,33 +228,28 @@ public class SettingsHubTests
             IncludePrereleases = true,
             SoundsOn = false,
             SpeakQuality = true,
-            MaxMassKg = 9000,
             ShowSellValue = false,
             ShowRawRead = true,
             RefineryStation = "ARC-L1",
             OverlayOpacity = 0.6,
             MinReadableHeight = 1500,
             PriceMode = Mining.Core.Pricing.PriceMode.MarketOnly,
-            FollowPanelDrift = false,
             ShowTopLine = false,
-            ShowQualityRing = false,
             ShowBreakPill = false,
             AutoTrainingCapture = true,
             ReadRefineryTerminal = true,
-            EditModeHotkey = "Ctrl+Shift+F5",
+            ThatWasWrongHotkey = "Ctrl+Shift+F5",
             MuteHotkey = "Alt+F9",
             ShareStats = true,
             ShareStatsConsentVersion = 1,
             StatsInstallId = "0123456789abcdef0123456789abcdef",
             StatsNoticeAtRocks = 55,
+            DiscordPresence = true,
         };
         s.TargetOres.Add("Gold");
         s.QualityOverrides["Gold"] = 500;
         s.MethodBaseYields["Dinyx Solventation"] = 91;
         s.StationModifierOverrides["ARC-L1"] = new(StringComparer.OrdinalIgnoreCase) { ["Gold"] = 3 };
-        s.Layouts[Settings.LayoutKey("m", "farTag")] = new ElementLayout(1.5, 10, -20);
-        s.PanelPins["m"] = new PanelPin(new Mining.Core.Reading.PixelRect(1, 2, 300, 400), new Mining.Core.Reading.PixelRect(5, 6, 100, 10), 18,
-            new Mining.Core.Reading.PixelRect(7, 8, 60, 12), 3840, 2160);
         return s;
     }
 
@@ -313,20 +308,6 @@ public class SettingsHubTests
         store.Save(persisted); // would throw on NaN/Infinity
         Directory.Delete(Path.GetDirectoryName(store.FilePath)!, true);
     }
-
-    [Fact]
-    public void Save_drops_unusable_panel_pins()
-    {
-        var hub = new SettingsHub(new Settings(), _ => { });
-        var good = Populated().PanelPins["m"];
-        hub.Live.PanelPins["good"] = good;
-        hub.Live.PanelPins["flat"] = good with { Bounds = new Mining.Core.Reading.PixelRect(0, 0, 0, 0) };
-        hub.Live.PanelPins["null"] = null!;
-
-        hub.Save(hub.Live);
-
-        Assert.Equal(["good"], hub.Snapshot().PanelPins.Keys);
-    }
 }
 
 public class ReadLoopTests
@@ -382,7 +363,9 @@ public class ReaderSetupTests
 
         Assert.NotNull(setup.PingReader);
         Assert.NotNull(setup.PanelReader);
-        Assert.Contains(setup.Warnings, w => w.Contains("digit set incomplete"));
+        // Whether "digit set incomplete" is a warning depends on the glyph network beside the tests (with it, pings
+        // still read); the status says so either way.
+        Assert.Contains(setup.StatusLines, l => l.StartsWith("Digits from your screenshots: none", StringComparison.Ordinal));
         Assert.Contains(setup.Warnings, w => w.Contains("no panel templates"));
         Assert.Null(setup.PanelReader.Read(Make.Frame()));
         Assert.Contains("missing", setup.Description);
@@ -531,9 +514,9 @@ public class HotkeysTests
     }
 
     [Fact]
-    public void Defaults_are_alt_shift_e_w_m_t()
+    public void Defaults_are_alt_shift_w_m_t()
     {
-        Assert.Equal(["Alt+Shift+E", "Alt+Shift+W", "Alt+Shift+M", "Alt+Shift+T"], Hotkeys.Defaults.Select(d => d.Text));
+        Assert.Equal(["Alt+Shift+W", "Alt+Shift+M", "Alt+Shift+T"], Hotkeys.Defaults.Select(d => d.Text));
     }
 
     [Fact]
@@ -541,7 +524,7 @@ public class HotkeysTests
     {
         using var hotkeys = new Hotkeys(new IntPtr(0x7FFF_FFF0)); // not a window
         var failures = hotkeys.RegisterDefaults();
-        Assert.Equal(4, failures.Count);
+        Assert.Equal(3, failures.Count);
         Assert.All(failures, f => Assert.Contains("Alt+Shift+", f.ToString()));
     }
 

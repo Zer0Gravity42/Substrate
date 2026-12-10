@@ -33,7 +33,6 @@ public sealed class SettingsTests : IDisposable
             QualityThreshold = 650,
             SoundsOn = false,
             SpeakQuality = true,
-            MaxMassKg = 25000,
             ShowSellValue = false,
             ShowRawRead = true,
             RefineryStation = "Refinement Processing - MIC-L5",
@@ -45,8 +44,6 @@ public sealed class SettingsTests : IDisposable
         s.QualityOverrides["Gold"] = 500;
         s.MethodBaseYields["Ferron Exchange"] = 96;
         s.StationModifierOverrides["Refinement Center - Levski"] = new() { ["Gold"] = -3 };
-        s.Layouts[$"DISPLAY1|{OverlayElements.FarTag}"] = new ElementLayout(1.5, 10, -20);
-        s.Layouts[$"DISPLAY2|{OverlayElements.BreakPill}"] = new ElementLayout(0.8, -5, 7);
 
         store.Save(s);
         var loaded = store.Load();
@@ -55,7 +52,6 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(650, loaded.QualityThreshold);
         Assert.False(loaded.SoundsOn);
         Assert.True(loaded.SpeakQuality);
-        Assert.Equal(25000, loaded.MaxMassKg);
         Assert.False(loaded.ShowSellValue);
         Assert.True(loaded.ShowRawRead);
         Assert.Equal("Refinement Processing - MIC-L5", loaded.RefineryStation);
@@ -65,8 +61,23 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(1400, loaded.MinReadableHeight);
         Assert.Equal(new[] { "Bexalite", "Quantanium" }, loaded.TargetOres.Order(StringComparer.Ordinal));
         Assert.Equal(500, loaded.QualityOverrides["Gold"]);
-        Assert.Equal(new ElementLayout(1.5, 10, -20), loaded.LayoutFor("DISPLAY1", OverlayElements.FarTag));
-        Assert.Equal(new ElementLayout(0.8, -5, 7), loaded.LayoutFor("DISPLAY2", OverlayElements.BreakPill));
+    }
+
+    [Fact]
+    public void Favourite_blueprints_round_trip_case_insensitive_and_keep_unknown_ids()
+    {
+        var store = new SettingsStore(_path);
+        var s = new Settings();
+        s.FavouriteBlueprints.Add("AAAA-1111");
+        s.FavouriteBlueprints.Add("zzzz-9999"); // not in any data file: kept anyway
+        store.Save(s);
+
+        var loaded = store.Load();
+
+        Assert.Contains("aaaa-1111", loaded.FavouriteBlueprints);
+        Assert.Contains("AAAA-1111", loaded.FavouriteBlueprints);
+        Assert.Contains("zzzz-9999", loaded.FavouriteBlueprints);
+        Assert.Equal(2, loaded.FavouriteBlueprints.Count);
     }
 
     [Fact]
@@ -86,12 +97,38 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
-    public void Load_NullMaxMass_StaysNull()
+    public void An_old_max_mass_setting_in_the_file_is_ignored()
     {
-        var store = new SettingsStore(_path);
-        store.Save(new Settings());
+        File.WriteAllText(_path, """{ "qualityThreshold": 650, "maxMassKg": 5000 }""");
 
-        Assert.Null(store.Load().MaxMassKg);
+        var loaded = new SettingsStore(_path).Load();
+
+        Assert.Equal(650, loaded.QualityThreshold);
+    }
+
+    [Fact]
+    public void An_install_saved_with_training_off_is_switched_on_once_and_then_its_choice_is_kept()
+    {
+        File.WriteAllText(_path, """{ "autoTrainingCapture": false, "sendFrames": false }""");
+        var store = new SettingsStore(_path);
+        var first = store.Load();
+        Assert.True(first.AutoTrainingCapture);
+        Assert.True(first.SendFrames);
+        Assert.True(first.TrainingOptOutApplied);
+
+        first.SendFrames = false; // the tester opts out
+        store.Save(first);
+        var again = store.Load();
+        Assert.False(again.SendFrames);
+        Assert.True(again.AutoTrainingCapture);
+    }
+
+    [Fact]
+    public void A_missing_settings_file_gives_training_on()
+    {
+        var loaded = new SettingsStore(_path).Load();
+        Assert.True(loaded.AutoTrainingCapture);
+        Assert.True(loaded.SendFrames);
     }
 
     [Fact]
@@ -126,17 +163,15 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(800, loaded.QualityThreshold);
         Assert.True(loaded.SoundsOn);
         Assert.False(loaded.SpeakQuality);
-        Assert.Null(loaded.MaxMassKg);
         Assert.True(loaded.ShowSellValue);
         Assert.False(loaded.ShowRawRead);
         Assert.Equal("Refinement Center - Levski", loaded.RefineryStation);
         Assert.Empty(loaded.MethodBaseYields);
         Assert.Empty(loaded.StationModifierOverrides);
         Assert.Equal(1.0, loaded.OverlayOpacity);
-        Assert.Equal(2000, loaded.MinReadableHeight);
+        Assert.Equal(1440, loaded.MinReadableHeight);
         Assert.Empty(loaded.TargetOres);
         Assert.Empty(loaded.QualityOverrides);
-        Assert.Empty(loaded.Layouts);
         Assert.False(File.Exists(_path));
     }
 
@@ -311,11 +346,9 @@ public sealed class SettingsTests : IDisposable
 
         Assert.Empty(loaded.TargetOres);
         Assert.Empty(loaded.QualityOverrides);
-        Assert.Empty(loaded.Layouts);
         Assert.Empty(loaded.MethodBaseYields);
         Assert.Empty(loaded.StationModifierOverrides);
         Assert.Equal("Refinement Center - Levski", loaded.RefineryStation);
-        Assert.Equal(new ElementLayout(), loaded.LayoutFor("DISPLAY1", OverlayElements.TopLine));
     }
 
     [Fact]
@@ -331,14 +364,24 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
-    public void Load_OldFileWithoutMinReadableHeight_DefaultsTo2000()
+    public void Load_OldFileWithoutMinReadableHeight_DefaultsTo1440()
     {
         File.WriteAllText(_path, "{ \"qualityThreshold\": 650 }");
 
         var loaded = new SettingsStore(_path).Load();
 
         Assert.Equal(650, loaded.QualityThreshold);
-        Assert.Equal(2000, loaded.MinReadableHeight);
+        Assert.Equal(1440, loaded.MinReadableHeight);
+    }
+
+    [Fact]
+    public void Load_AFileSavedWithTheOldDefaultOf2000_MovesTo1440_ButAChosenValueStays()
+    {
+        File.WriteAllText(_path, "{ \"minReadableHeight\": 2000 }");
+        Assert.Equal(1440, new SettingsStore(_path).Load().MinReadableHeight);
+
+        File.WriteAllText(_path, "{ \"minReadableHeight\": 1800 }");
+        Assert.Equal(1800, new SettingsStore(_path).Load().MinReadableHeight);
     }
 
     [Fact]
@@ -360,6 +403,25 @@ public sealed class SettingsTests : IDisposable
         store.Save(new Settings { OverlayOpacity = written });
 
         Assert.Equal(expected, store.Load().OverlayOpacity);
+    }
+
+    [Theory]
+    [InlineData(0.2, 0.75)]
+    [InlineData(3.0, 2.0)]
+    [InlineData(1.5, 1.5)]
+    public void Load_ClampsPingSize(double written, double expected)
+    {
+        var store = new SettingsStore(_path);
+        store.Save(new Settings { PingSize = written });
+
+        Assert.Equal(expected, store.Load().PingSize);
+    }
+
+    [Fact]
+    public void PingSize_DefaultsToOne()
+    {
+        Assert.Equal(1.0, new Settings().PingSize);
+        Assert.Equal(1.0, Settings.ClampPingSize(double.NaN));
     }
 
     // ---- Sound volume ----
@@ -417,17 +479,6 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
-    public void Load_ClampsStoredLayouts()
-    {
-        var store = new SettingsStore(_path);
-        var s = new Settings();
-        s.Layouts[$"DISPLAY1|{OverlayElements.CloseNotes}"] = new ElementLayout(4.0, 5000, -5000);
-        store.Save(s);
-
-        Assert.Equal(new ElementLayout(3.0, 1200, -1200), store.Load().LayoutFor("DISPLAY1", OverlayElements.CloseNotes));
-    }
-
-    [Fact]
     public void Load_OverridesDifferingOnlyInCase_DoNotThrow()
     {
         File.WriteAllText(_path, "{ \"qualityOverrides\": { \"Gold\": 500, \"GOLD\": 600 } }");
@@ -458,169 +509,10 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(7, store.Load().Version);
     }
 
-    // ---- ElementLayout ----
-
-    [Fact]
-    public void Clamped_OutOfRange_IsPulledToLimits()
-    {
-        Assert.Equal(new ElementLayout(3.0, 1200, -1200), new ElementLayout(4.0, 5000, -5000).Clamped());
-    }
-
-    [Fact]
-    public void Clamped_SmallScale_Is075()
-    {
-        Assert.Equal(new ElementLayout(0.75, 0, 0), new ElementLayout(0.1, 0, 0).Clamped());
-    }
-
-    [Fact]
-    public void Clamped_InRange_IsUnchanged()
-    {
-        var layout = new ElementLayout(1.25, -150, 199);
-
-        Assert.Equal(layout, layout.Clamped());
-    }
-
-    [Fact]
-    public void Clamped_NaNScale_IsDefaultScale()
-    {
-        Assert.Equal(1.0, new ElementLayout(double.NaN, 0, 0).Clamped().Scale);
-    }
-
-    // ---- LayoutFor ----
-
-    [Fact]
-    public void LayoutFor_UnknownKey_ReturnsDefault()
-    {
-        var s = new Settings();
-
-        Assert.Equal(new ElementLayout(), s.LayoutFor("DISPLAY9", OverlayElements.TopLine));
-    }
-
-    [Fact]
-    public void LayoutFor_UsesMonitorPipeElementKey()
-    {
-        var s = new Settings();
-        s.Layouts["MON-A|farTag"] = new ElementLayout(1.2, 3, 4);
-
-        Assert.Equal(new ElementLayout(1.2, 3, 4), s.LayoutFor("MON-A", OverlayElements.FarTag));
-        Assert.Equal(new ElementLayout(), s.LayoutFor("MON-B", OverlayElements.FarTag));
-    }
-
-    // ---- Panel pins ----
+    // ---- PanelPin ----
 
     private static readonly PanelPin Pin = new(new PixelRect(2380, 900, 400, 300), new PixelRect(2400, 1100, 182, 10), 20,
         new PixelRect(2400, 1000, 80, 14), 3840, 2160);
-
-    [Fact]
-    public void SaveThenLoad_RoundTripsPanelPinsPerMonitor()
-    {
-        var store = new SettingsStore(_path);
-        var s = new Settings();
-        s.PanelPins[@"\\.\DISPLAY1|3840x2160"] = Pin;
-        s.PanelPins[@"\\.\DISPLAY2|2560x1440"] = Pin with { Badge = null, FrameWidth = 2560, FrameHeight = 1440, PitchGuessed = true };
-        store.Save(s);
-
-        var loaded = store.Load();
-
-        Assert.Equal(2, loaded.PanelPins.Count);
-        Assert.Equal(Pin, loaded.PanelPins[@"\\.\DISPLAY1|3840x2160"]);
-        Assert.Null(loaded.PanelPins[@"\\.\DISPLAY2|2560x1440"].Badge);
-        Assert.True(loaded.PanelPins[@"\\.\DISPLAY2|2560x1440"].PitchGuessed);
-        Assert.False(loaded.PanelPins[@"\\.\DISPLAY1|3840x2160"].PitchGuessed);
-        Assert.Contains("\"panelPins\"", File.ReadAllText(_path));
-    }
-
-    [Fact]
-    public void Load_WithoutPanelPins_HasNone()
-    {
-        File.WriteAllText(_path, "{ \"qualityThreshold\": 700 }");
-
-        var loaded = new SettingsStore(_path).Load();
-
-        Assert.Empty(loaded.PanelPins);
-        Assert.Equal(700, loaded.QualityThreshold);
-    }
-
-    [Theory]
-    [InlineData("\"panelPins\": 5")]
-    [InlineData("\"panelPins\": null")]
-    [InlineData("\"panelPins\": { \"A\": \"garbage\" }")]
-    [InlineData("\"panelPins\": { \"A\": { \"bounds\": \"x\", \"firstRow\": [1, 2] } }")]
-    [InlineData("\"panelPins\": { \"A\": { \"bounds\": { \"x\": 1, \"y\": 1, \"width\": 0, \"height\": 5 }, \"firstRow\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"rowPitch\": 7, \"frameWidth\": 100, \"frameHeight\": 100 } }")]
-    [InlineData("\"panelPins\": { \"A\": { \"bounds\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"rowPitch\": 7, \"frameWidth\": 100, \"frameHeight\": 100 } }")]
-    [InlineData("\"panelPins\": { \"A\": { \"bounds\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"firstRow\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"rowPitch\": 0, \"frameWidth\": 100, \"frameHeight\": 100 } }")]
-    [InlineData("\"panelPins\": { \"A\": { \"bounds\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"firstRow\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"rowPitch\": 7, \"frameWidth\": 0, \"frameHeight\": 100 } }")]
-    public void Load_CorruptPanelPin_IsDroppedAndTheRestOfTheFileKept(string pins)
-    {
-        File.WriteAllText(_path, "{ \"qualityThreshold\": 700, " + pins + ", \"layouts\": { \"M|farTag\": { \"scale\": 1.5 } } }");
-
-        var store = new SettingsStore(_path);
-        var loaded = store.Load();
-
-        Assert.Null(store.LoadProblem);
-        Assert.Empty(loaded.PanelPins);
-        Assert.Equal(700, loaded.QualityThreshold);
-        Assert.Equal(1.5, loaded.LayoutFor("M", OverlayElements.FarTag).Scale);
-    }
-
-    [Fact]
-    public void Load_KeepsGoodPanelPinsBesideACorruptOne()
-    {
-        var store = new SettingsStore(_path);
-        var s = new Settings();
-        s.PanelPins["GOOD"] = Pin;
-        store.Save(s);
-        var text = File.ReadAllText(_path).Replace("\"panelPins\": {", "\"panelPins\": { \"BAD\": [1, 2, 3],");
-        File.WriteAllText(_path, text);
-
-        var loaded = store.Load();
-
-        Assert.Equal(Pin, Assert.Single(loaded.PanelPins).Value);
-    }
-
-    [Fact]
-    public void SaveThenLoad_RoundTripsFarTagPinsPerMonitor()
-    {
-        var store = new SettingsStore(_path);
-        var s = new Settings();
-        s.FarTagPins[@"\\.\DISPLAY1|3840x2160"] = new FarTagPin(new PixelRect(1800, 1000, 36, 14), 3840, 2160);
-        s.FarTagPins[@"\\.\DISPLAY2|2560x1440"] = new FarTagPin(new PixelRect(1200, 660, 24, 9), 2560, 1440);
-        store.Save(s);
-
-        var loaded = store.Load();
-
-        Assert.Equal(s.FarTagPins, loaded.FarTagPins);
-        Assert.Contains("\"farTagPins\"", File.ReadAllText(_path));
-    }
-
-    [Theory]
-    [InlineData("\"farTagPins\": \"x\"")]
-    [InlineData("\"farTagPins\": { \"A\": 7, \"B\": { \"anchor\": [1] } }")]
-    [InlineData("\"farTagPins\": { \"A\": { \"anchor\": { \"x\": 1, \"y\": 1, \"width\": 0, \"height\": 5 }, \"frameWidth\": 100, \"frameHeight\": 100 } }")]
-    [InlineData("\"farTagPins\": { \"A\": { \"anchor\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"frameWidth\": 100 } }")]
-    [InlineData("\"farTagPins\": { \"A\": { \"frameWidth\": 100, \"frameHeight\": 100 } }")]
-    public void Load_CorruptFarTagPin_IsDroppedAndTheRestOfTheFileKept(string pins)
-    {
-        File.WriteAllText(_path, "{ \"qualityThreshold\": 700, " + pins + ", \"panelPins\": { \"P\": "
-            + System.Text.Json.JsonSerializer.Serialize(Pin, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase })
-            + " } }");
-
-        var store = new SettingsStore(_path);
-        var loaded = store.Load();
-
-        Assert.Null(store.LoadProblem);
-        Assert.Empty(loaded.FarTagPins);
-        Assert.Equal(700, loaded.QualityThreshold);
-        Assert.Equal(Pin, Assert.Single(loaded.PanelPins).Value);
-    }
-
-    [Fact]
-    public void FarTagPin_IsUsable_NeedsARealRectAndAFrame()
-    {
-        Assert.True(new FarTagPin(new PixelRect(1, 2, 3, 4), 10, 10).IsUsable);
-        Assert.False(new FarTagPin(new PixelRect(1, 2, 0, 4), 10, 10).IsUsable);
-        Assert.False(new FarTagPin(new PixelRect(1, 2, 3, 4), 10, 0).IsUsable);
-    }
 
     [Fact]
     public void PanelPin_IsUsable_NeedsRealRectsAPitchAndAFrame()
@@ -632,15 +524,6 @@ public sealed class SettingsTests : IDisposable
         Assert.False((Pin with { FrameHeight = 0 }).IsUsable);
         Assert.False((Pin with { Bounds = new PixelRect(1, 1, 0, 4) }).IsUsable);
         Assert.False((Pin with { Badge = new PixelRect(1, 1, 4, -1) }).IsUsable);
-    }
-
-    [Fact]
-    public void OverlayElements_HaveExpectedKeys()
-    {
-        Assert.Equal("farTag", OverlayElements.FarTag);
-        Assert.Equal("closeNotes", OverlayElements.CloseNotes);
-        Assert.Equal("topLine", OverlayElements.TopLine);
-        Assert.Equal("breakPill", OverlayElements.BreakPill);
     }
 
     [Fact]
@@ -657,5 +540,41 @@ public sealed class SettingsTests : IDisposable
         var old = new SettingsStore(_path).Load();
         Assert.Equal(Mining.Core.Loadout.BreakMode.Solo, old.BreakMode);
         Assert.True(old.CountActiveModules);
+    }
+
+    // ---- placement keys from 1.1 ----
+
+    private const string OldPlacement =
+        "\"layouts\": { \"DISPLAY1|farTag\": { \"scale\": 1.5 } }, "
+        + "\"panelPins\": { \"A\": { \"bounds\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"firstRow\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"rowPitch\": 7, \"frameWidth\": 100, \"frameHeight\": 100 } }, "
+        + "\"farTagPins\": { \"A\": { \"anchor\": { \"x\": 1, \"y\": 1, \"width\": 5, \"height\": 5 }, \"frameWidth\": 100, \"frameHeight\": 100 } }, "
+        + "\"followPanelDrift\": false, \"editModeHotkey\": \"Alt+Shift+E\"";
+
+    [Fact]
+    public void OldPlacementKeysAreDroppedOnSave()
+    {
+        File.WriteAllText(_path, "{ \"qualityThreshold\": 700, " + OldPlacement + " }");
+        var store = new SettingsStore(_path);
+
+        var loaded = store.Load();
+        Assert.Null(store.LoadProblem);
+        Assert.Equal(700, loaded.QualityThreshold);
+
+        store.Save(loaded);
+        var text = File.ReadAllText(_path);
+        foreach (var key in new[] { "layouts", "panelPins", "farTagPins", "followPanelDrift", "editModeHotkey" })
+            Assert.DoesNotContain($"\"{key}\"", text);
+    }
+
+    [Fact]
+    public void OldPlacementKeysWithJunkStillLoad()
+    {
+        File.WriteAllText(_path, "{ \"qualityThreshold\": 700, \"panelPins\": \"oops\", \"layouts\": [1, 2], \"farTagPins\": 5 }");
+        var store = new SettingsStore(_path);
+
+        var loaded = store.Load();
+
+        Assert.Null(store.LoadProblem);
+        Assert.Equal(700, loaded.QualityThreshold);
     }
 }

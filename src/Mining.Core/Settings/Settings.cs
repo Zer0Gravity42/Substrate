@@ -17,6 +17,12 @@ public sealed class Settings
     /// <summary>Ore names, case-insensitive.</summary>
     public HashSet<string> TargetOres { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Favourite blueprints by id (their game id, case-insensitive). Ids not in the current data are kept.</summary>
+    public HashSet<string> FavouriteBlueprints { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Blueprint quantities in cSCU (hundredths of an SCU) rather than SCU. Off by default.</summary>
+    public bool UseCubicScu { get; set; } = false;
+
     /// <summary>Global quality threshold, 0..1000.</summary>
     public int QualityThreshold { get; set; } = 800;
 
@@ -46,9 +52,6 @@ public sealed class Settings
     public static double ClampSoundVolume(double volume) =>
         double.IsNaN(volume) ? DefaultSoundVolume : Math.Clamp(volume, 0.0, MaxSoundVolume);
 
-    /// <summary>Optional second "can I mine this" check; null means off.</summary>
-    public int? MaxMassKg { get; set; }
-
     public bool ShowSellValue { get; set; } = true;
     public bool ShowRawRead { get; set; } = false;
 
@@ -65,12 +68,6 @@ public sealed class Settings
     public Dictionary<string, Dictionary<string, double>> StationModifierOverrides { get; set; } =
         new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// The overlay's scan-panel group follows the game's panel as the HUD sways with the ship (the owner's photos, 2026-12-04).
-    /// Off pins it where it was first drawn.
-    /// </summary>
-    public bool FollowPanelDrift { get; set; } = true;
-
     /// <summary>The ship picked on the Loadout page (blank = none yet).</summary>
     public string LoadoutShip { get; set; } = "";
 
@@ -86,8 +83,19 @@ public sealed class Settings
     /// <summary>The star system picked on the Scan page, or filled in from the game log (blank = not set).</summary>
     public string Location { get; set; } = "";
 
+    /// <summary>The last game version the game log named, with its channel ("4.10.201.48085 LIVE"; blank = never seen).</summary>
+    public string LastGameVersion { get; set; } = "";
+
     /// <summary>The gadget on the rock for the Loadout page (blank = none).</summary>
     public string LoadoutGadget { get; set; } = "";
+
+    /// <summary>
+    /// The scanned rock's mass and resistance (as the panel showed them) when the gadget was applied in the app, or null. The same rock
+    /// read later with its resistance lowered by the gadget is shown with it already (<see cref="Loadout.GadgetOnRock"/>).
+    /// </summary>
+    public double? LoadoutGadgetRockMassKg { get; set; }
+
+    public double? LoadoutGadgetRockResistancePct { get; set; }
 
     /// <summary>The app window's theme (an id from the app's theme list); blank or unknown loads as the default, Graphite Gold.</summary>
     public string Theme { get; set; } = "graphite";
@@ -97,9 +105,6 @@ public sealed class Settings
 
     /// <summary>Colours the ore icon on the far-scan tag by the ore's rarity (Legendary, Epic, Rare, Uncommon, Common).</summary>
     public bool ShowRarityColour { get; set; } = true;
-
-    /// <summary>Rings the quality figure of a row that meets its threshold.</summary>
-    public bool ShowQualityRing { get; set; } = true;
 
     /// <summary>The CAN / CANNOT BREAK pill beside a read rock panel, from the saved rig (Loadout).</summary>
     public bool ShowBreakPill { get; set; } = true;
@@ -129,27 +134,35 @@ public sealed class Settings
     /// <summary>0.3..1.0; out-of-range values are clamped on load.</summary>
     public double OverlayOpacity { get; set; } = 1.0;
 
+    /// <summary>The ping tag's size on the overlay, 0.75..2.0 times its size from the game's text. Out-of-range values are clamped on load.</summary>
+    public double PingSize { get; set; } = 1.0;
+
+    public const double MinPingSize = 0.75, MaxPingSize = 2.0;
+
+    /// <summary>A finite ping size pulled into 0.75..2.0; NaN or infinity becomes the default.</summary>
+    public static double ClampPingSize(double size) =>
+        double.IsFinite(size) ? Math.Clamp(size, MinPingSize, MaxPingSize) : 1.0;
+
     /// <summary>
     /// Captured frames (the game window's client area) lower than this many pixels are not read
-    /// (status ResolutionTooLow). Default 2000: below the 2160 px reference with room for a windowed or
-    /// maximised game on a 4K screen (client about 2080-2120 px), well above 1440p. 0 reads every frame.
-    /// Negative values become 0 on load.
+    /// (status ResolutionTooLow). Default 1440, so 1440p screens (including 3440x1440 ultrawides) are read. 0 reads
+    /// every frame. Negative values become 0 on load, and the old default of 2000 becomes 1440.
     /// </summary>
     public int MinReadableHeight { get; set; } = DefaultMinReadableHeight;
 
-    public const int DefaultMinReadableHeight = 2000;
+    public const int DefaultMinReadableHeight = 1440;
+
+    /// <summary>The default before 1.2.2; a saved file that still holds it never chose it, so it moves to the new default.</summary>
+    public const int OldDefaultMinReadableHeight = 2000;
 
     /// <summary>
-    /// Global hotkeys as text such as "Alt+Shift+E" (Ctrl is avoided: held in the game it makes the ship go down): at least one of Ctrl/Alt/Shift/Win plus one key, no
+    /// Global hotkeys as text such as "Alt+Shift+W" (Ctrl is avoided: held in the game it makes the ship go down): at least one of Ctrl/Alt/Shift/Win plus one key, no
     /// two the same. The app checks them (an invalid or duplicate value falls back to the defaults).
     /// </summary>
-    public string EditModeHotkey { get; set; } = DefaultEditModeHotkey;
-
     public string ThatWasWrongHotkey { get; set; } = DefaultThatWasWrongHotkey;
 
     public string MuteHotkey { get; set; } = DefaultMuteHotkey;
 
-    public const string DefaultEditModeHotkey = "Alt+Shift+E";
     public const string DefaultThatWasWrongHotkey = "Alt+Shift+W";
     public const string DefaultMuteHotkey = "Alt+Shift+M";
 
@@ -169,22 +182,26 @@ public sealed class Settings
 
     /// <summary>
     /// Saves training frames without a key press, only when the reader had trouble with one (see
-    /// <see cref="Training.AutoCaptureGate"/>), into an "auto" folder inside <see cref="TrainingFolder"/>. Off by default:
-    /// 4K frames are about 10 MB each.
+    /// <see cref="Training.AutoCaptureGate"/>), into an "auto" folder inside <see cref="TrainingFolder"/>. On by default
+    /// while the app is early (the tester opts out); 4K frames are about 10 MB each, and nothing leaves the PC this way.
     /// </summary>
-    public bool AutoTrainingCapture { get; set; }
+    public bool AutoTrainingCapture { get; set; } = true;
 
-    /// <summary>The tester's switch for sending hard frames to the developer. Off until they agree to the text (see <see cref="Training.UploadPolicy"/>).</summary>
-    public bool SendFrames { get; set; }
+    /// <summary>
+    /// "Send mining data to the developer to improve the app": the checkbox on the Scan page. On by default while the app
+    /// is early; the tester opts out there (see <see cref="Training.UploadPolicy"/>).
+    /// </summary>
+    public bool SendFrames { get; set; } = true;
 
-    /// <summary>The consent text version the tester agreed to; 0 for none. Sending needs the current version.</summary>
-    public int SendFramesConsentVersion { get; set; }
+    /// <summary>
+    /// Set once <see cref="AutoTrainingCapture"/> and <see cref="SendFrames"/> have been switched on for this install. Files
+    /// saved while both defaulted to off never had a choice recorded, so the first load turns them on (the tester opts out
+    /// from then on, and that choice is kept).
+    /// </summary>
+    public bool TrainingOptOutApplied { get; set; }
 
     /// <summary>Whether sent frames wait for the tester's approval, or go by themselves.</summary>
     public Training.UploadMode SendFramesMode { get; set; } = Training.UploadMode.SendByItself;
-
-    /// <summary>The invite code, protected for this Windows user (DPAPI) and base64-encoded; null when none is saved.</summary>
-    public string? SendFramesCodeProtected { get; set; }
 
     /// <summary>The player's switch for sharing anonymous mining stats. Off until they agree to the text (see <see cref="Stats.StatsPolicy"/>); separate from <see cref="SendFrames"/>.</summary>
     public bool ShareStats { get; set; }
@@ -194,6 +211,9 @@ public sealed class Settings
 
     /// <summary>The random ID (32 hex digits) that links a player's summaries; made when sharing is first switched on, replaced on request.</summary>
     public string? StatsInstallId { get; set; }
+
+    /// <summary>Show on the player's Discord profile that they are mining (Rich Presence). On by default; it goes to the Discord app on this PC only, and only while the game runs.</summary>
+    public bool DiscordPresence { get; set; } = true;
 
     /// <summary>The rock count at which the app window offers sharing once; -1 never again.</summary>
     public int StatsNoticeAtRocks { get; set; } = 20;
@@ -216,29 +236,4 @@ public sealed class Settings
         }
         return QualityThreshold;
     }
-
-    /// <summary>Key: <c>$"{monitorKey}|{element}"</c>, element from <see cref="OverlayElements"/>.</summary>
-    public Dictionary<string, ElementLayout> Layouts { get; set; } = new();
-
-    public static string LayoutKey(string monitorKey, string element) => $"{monitorKey}|{element}";
-
-    /// <summary>
-    /// Where the overlay's scan-panel group is pinned, keyed by monitor key (the same key as <see cref="Layouts"/>
-    /// before the "|element" part). Set once by the first validated panel read on that monitor; cleared by
-    /// edit mode's reset of a panel element. Entries that are not usable are dropped on load.
-    /// </summary>
-    public Dictionary<string, PanelPin> PanelPins { get; set; } = new();
-
-    /// <summary>
-    /// Where the overlay's far-tag pop-up is pinned, keyed by monitor key like <see cref="PanelPins"/>. Set once by
-    /// the first read tag drawn on that monitor; cleared by edit mode's reset of the far tag. Unusable entries are
-    /// dropped on load.
-    /// </summary>
-    public Dictionary<string, FarTagPin> FarTagPins { get; set; } = new();
-
-    /// <summary>The stored layout (clamped), or the default <see cref="ElementLayout"/> if none.</summary>
-    public ElementLayout LayoutFor(string monitorKey, string element) =>
-        Layouts.TryGetValue(LayoutKey(monitorKey, element), out var layout) && layout is not null
-            ? layout.Clamped()
-            : new ElementLayout();
 }

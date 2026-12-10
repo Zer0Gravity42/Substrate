@@ -3,12 +3,9 @@ namespace Mining.Core.Training;
 /// <summary>When a tester's frames are sent: by itself, or only once the tester has approved them.</summary>
 public enum UploadMode { AskFirst, SendByItself }
 
-/// <summary>The caps and the consent rule for sending frames. Pure; the service asks it before every file.</summary>
+/// <summary>The caps and the on/ask rule for sending frames. Pure; the service asks it before every file.</summary>
 public static class UploadPolicy
 {
-    /// <summary>Version of the consent text the app shows. Bump it when the text changes, so everyone is asked again.</summary>
-    public const int ConsentVersion = 1;
-
     /// <summary>Largest file the server takes (its own limit is the same).</summary>
     public const long MaxFileBytes = 20_000_000;
 
@@ -22,13 +19,12 @@ public static class UploadPolicy
     public sealed record Gate(bool Send, string Why);
 
     /// <summary>
-    /// Sending needs consent and an invite code. "Ask me first" also needs the tester's approval for the batch. Sending
-    /// during play is allowed, so the game being on screen does not stop it.
+    /// Sending needs the switch on (the checkbox on the Scan page). "Ask me first" also needs the tester's approval for
+    /// the batch. Sending during play is allowed, so the game being on screen does not stop it.
     /// </summary>
-    public static Gate Decide(UploadMode mode, bool consented, bool hasCode, bool approvedByTester)
+    public static Gate Decide(UploadMode mode, bool enabled, bool approvedByTester)
     {
-        if (!consented) return new Gate(false, "sending is off");
-        if (!hasCode) return new Gate(false, "no invite code");
+        if (!enabled) return new Gate(false, "sending is off");
         if (mode == UploadMode.AskFirst && !approvedByTester) return new Gate(false, "waiting for your approval");
         return new Gate(true, "");
     }

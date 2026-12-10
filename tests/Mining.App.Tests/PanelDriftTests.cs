@@ -16,7 +16,6 @@ namespace Mining.App.Tests;
 public class PanelDriftTests
 {
     private const int W = 3840, H = 2160;
-    private const string Mon = @"\\.\DISPLAY1|3840x2160";
 
     private static PanelView Panel(int dx = 0, int dy = 0, bool anchored = true, bool valid = true)
     {
@@ -29,33 +28,33 @@ public class PanelDriftTests
             scu.Add(new("Bexalite", false, 20, 850, 2.0, b));
         }
         var reading = new PanelReading(new PixelRect(2380 + dx, 900 + dy, 400, 300), 20000, 10, 1, Badge.Impossible,
-            new PixelRect(2400 + dx, 1000 + dy, 80, 14), 10, composition, 0.9) { Anchored = anchored };
+            new PixelRect(2400 + dx, 1000 + dy, 80, 14), 10, composition, 0.9) { Anchored = anchored, Seat = 'W', LabelScale = 1.9 };
         var values = Enumerable.Repeat<string?>("163k", 3).ToList();
         return valid
             ? new PanelView(reading, new PanelValidation(true, null), new PanelSummary(scu, scu[0]), values)
             : new PanelView(reading, new PanelValidation(false, "unclear"), null, []);
     }
 
+    /// <summary>One read through the geometry and the planner, as the overlay window does it.</summary>
     private sealed class Harness
     {
-        public Settings Settings { get; } = new();
-        public PanelPinner Pinner { get; } = new(null);
+        public Settings Settings { get; } = new()
+        {
+        // The pill is the maths against a saved rig: one Helix I with two Rieger-C3 modules breaks these 20,000 kg at 10 %.
+        LoadoutShip = "Argo MOLE",
+        LoadoutHeads = ["Helix I Mining Laser|Rieger-C3 Module|Rieger-C3 Module", "", ""],
+        BreakMode = Mining.Core.Loadout.BreakMode.Solo,
+        };
+        public PanelGeometry Geometry { get; } = new();
 
         public IReadOnlyList<OverlayItem> Read(PanelView? panel, int w = W, int h = H)
         {
             var state = Make.State(EngineStatus.Active, pings: [], panel: panel);
-            var pin = Pinner.Update(state, Settings, Mon, w, h);
-            return OverlayPlanner.Plan(state, Settings, w, h, pin: pin);
+            return OverlayPlanner.Plan(state, Settings, w, h, geometry: Geometry.Update(state, w, h));
         }
     }
 
     private static PixelRect FirstNote(IReadOnlyList<OverlayItem> plan) => plan.OfType<NoteItem>().First().Anchor;
-
-    [Fact]
-    public void Following_is_on_by_default()
-    {
-        Assert.True(new Settings().FollowPanelDrift);
-    }
 
     [Theory]
     [InlineData(7, -5)]
@@ -80,26 +79,6 @@ public class PanelDriftTests
     }
 
     [Fact]
-    public void A_new_session_measures_the_drift_from_the_pin_not_from_its_own_first_read()
-    {
-        // The pin was set with the panel at (2380, 900). The app starts again with the HUD swayed 12 px: the group must be
-        // drawn 12 px off the pin, where the panel is, not on the pin (the first read of a launch is any pose of the sway).
-        var settings = new Settings();
-        var first = new PanelPinner(_ => { });
-        var state = Make.State(EngineStatus.Active, pings: [], panel: Panel());
-        first.Update(state, settings, Mon, W, H);
-        var home = FirstNote(OverlayPlanner.Plan(state, settings, W, H, pin: first.Current(settings, Mon, W, H)));
-
-        var relaunched = new PanelPinner(_ => { });
-        var swayed = Make.State(EngineStatus.Active, pings: [], panel: Panel(12, -8));
-        var pin = relaunched.Update(swayed, settings, Mon, W, H);
-        var now = FirstNote(OverlayPlanner.Plan(swayed, settings, W, H, pin: pin));
-
-        Assert.Equal(home.X + 12, now.X);
-        Assert.Equal(home.Y - 8, now.Y);
-    }
-
-    [Fact]
     public void A_panel_that_comes_back_in_place_puts_the_group_back()
     {
         var h = new Harness();
@@ -109,20 +88,12 @@ public class PanelDriftTests
     }
 
     [Fact]
-    public void Switched_off_the_group_stays_where_it_was_pinned()
-    {
-        var h = new Harness();
-        h.Settings.FollowPanelDrift = false;
-        var home = FirstNote(h.Read(Panel()));
-        Assert.Equal(home, FirstNote(h.Read(Panel(30, 30))));
-    }
-
-    [Fact]
-    public void A_reading_not_found_by_its_label_column_never_moves_the_group()
+    public void A_reading_not_found_by_its_label_column_is_drawn_where_it_was_read()
     {
         var h = new Harness();
         var home = FirstNote(h.Read(Panel(anchored: false)));
-        Assert.Equal(home, FirstNote(h.Read(Panel(30, 30, anchored: false))));
+        var moved = FirstNote(h.Read(Panel(30, 30, anchored: false)));
+        Assert.Equal((home.X + 30, home.Y + 30), (moved.X, moved.Y));
     }
 
     [Theory]
@@ -145,39 +116,74 @@ public class PanelDriftTests
         Assert.Equal(new PixelRect(2388, 894, 400, 300), pill.Anchor);
     }
 
-    [Fact]
-    public void A_missed_read_keeps_the_last_offset_for_what_is_still_held()
+    /// <summary>A valid read whose rows stand at <paramref name="rowYs"/> (panel where Panel() puts it unless moved).</summary>
+    private static PanelView Rows(int[] rowYs, int dx = 0, int dy = 0, bool anchored = true)
     {
+        var composition = new List<CompositionRow>();
+        var scu = new List<ScuRow>();
+        foreach (var y in rowYs)
+        {
+            var b = new PixelRect(2400 + dx, y + dy, 180, 10);
+            composition.Add(new(20, "BEXALITE (RAW)", 850, b));
+            scu.Add(new("Bexalite", false, 20, 850, 2.0, b));
+        }
+        var reading = new PanelReading(new PixelRect(2380 + dx, 900 + dy, 400, 300), 20000, 10, 1, Badge.Impossible,
+            new PixelRect(2400 + dx, 1000 + dy, 80, 14), 10, composition, 0.9) { Anchored = anchored, Seat = 'W', LabelScale = 1.9 };
+        return new PanelView(reading, new PanelValidation(true, null), new PanelSummary(scu, scu[0]), Enumerable.Repeat<string?>("163k", rowYs.Length).ToList());
+    }
+
+    private static double[] NoteMiddles(IReadOnlyList<OverlayItem> plan) =>
+        plan.OfType<NoteItem>().Select(n => n.Anchor.Y + n.Anchor.Height / 2.0).ToArray();
+
+    [Fact]
+    public void A_row_off_the_even_spacing_gets_its_note_where_the_read_found_it()
+    {
+        // The group's grid: rows 20 apart from 1100. This read finds the third row 6 px lower than the grid puts it.
         var h = new Harness();
         h.Read(Panel());
-        h.Read(Panel(6, 6));
-        var state = Make.State(EngineStatus.Active, pings: [], panel: null);
-        var pin = h.Pinner.Update(state, h.Settings, Mon, W, H);
-        Assert.Equal(new PixelRect(2386, 906, 400, 300), pin!.Bounds);
+        var plan = h.Read(Rows([1100, 1120, 1146]));
+        Assert.Equal([1105, 1125, 1151], NoteMiddles(plan));
     }
 
     [Fact]
-    public void Another_frame_size_starts_again_from_nothing()
+    public void Rows_within_a_pixel_of_the_grid_keep_the_grid_so_notes_do_not_twitch_from_read_to_read()
     {
         var h = new Harness();
         h.Read(Panel());
-        h.Read(Panel(20, 20));
-        // the game window was resized: the next anchored read is the new reference
-        var plan = h.Read(Panel(100, 100), 2560, 1440);
-        var pin = h.Pinner.Current(h.Settings, Mon, 2560, 1440, drift: true)!;
-        Assert.Equal(pin.Bounds, h.Pinner.Current(h.Settings, Mon, 2560, 1440)!.Bounds);
-        Assert.NotEmpty(plan);
+        Assert.Equal([1105, 1125, 1145], NoteMiddles(h.Read(Rows([1101, 1119, 1141]))));
     }
 
     [Fact]
-    public void Edit_mode_asks_for_the_pin_without_the_drift()
+    public void A_rock_gets_its_pill_even_when_no_badge_bounds_were_read()
+    {
+        // Live, 2026-12-08: the can / cannot mine capsule and its stable-at line were missing: the badge band was not found, so
+        // there was no place to put them. The game's own place for the badge is used then.
+        var read = Panel();
+        var unplaced = read with { Reading = read.Reading with { BadgeBounds = default } };
+
+        var pill = Assert.Single(new Harness().Read(unplaced).OfType<BreakPillItem>());
+        Assert.StartsWith("CAN BREAK", pill.Text); // 20,000 kg at 10 %: the maths, not the badge, picks the words
+    }
+
+    [Fact]
+    public void A_detected_row_follows_the_panel_where_the_group_is_drawn()
+    {
+        // The panel has drifted 9 px down; its third row is still 6 px off the grid. The note is on that row, drift included.
+        var h = new Harness();
+        h.Read(Panel());
+        var plan = h.Read(Rows([1100, 1120, 1146], dy: 9));
+        Assert.Equal([1114, 1134, 1160], NoteMiddles(plan));
+    }
+
+    [Fact]
+    public void A_read_far_off_its_slot_or_not_found_by_the_label_column_keeps_the_grid()
     {
         var h = new Harness();
-        var state = Make.State(EngineStatus.Active, pings: [], panel: Panel());
-        h.Pinner.Update(state, h.Settings, Mon, W, H);
-        h.Read(Panel(9, 9));
-        Assert.Equal(new PixelRect(2380, 900, 400, 300), h.Pinner.Current(h.Settings, Mon, W, H)!.Bounds);
-        Assert.Equal(new PixelRect(2389, 909, 400, 300), h.Pinner.Current(h.Settings, Mon, W, H, drift: true)!.Bounds);
+        h.Read(Panel());
+        Assert.Equal([1105, 1125, 1145], NoteMiddles(h.Read(Rows([1100, 1120, 1175])))); // 35 px off: another row, not this one
+        var other = new Harness();
+        other.Read(Panel());
+        Assert.Equal([1105, 1125, 1145], NoteMiddles(other.Read(Rows([1100, 1120, 1146], anchored: false))));
     }
 }
 
@@ -199,14 +205,22 @@ public class PanelGroupSwitchTests
         return Make.State(EngineStatus.Active, pings: [], panel: panel);
     }
 
-    private static IReadOnlyList<OverlayItem> Plan(Settings s) => OverlayPlanner.Plan(Active(), s, 3840, 2160);
+    // A saved rig, because the pill is the maths and not the game's badge: one Helix I with two Rieger-C3 modules.
+    private static Settings Rigged(Settings s)
+    {
+        s.LoadoutShip = "Argo MOLE";
+        s.LoadoutHeads = ["Helix I Mining Laser|Rieger-C3 Module|Rieger-C3 Module", "", ""];
+        s.BreakMode = Mining.Core.Loadout.BreakMode.Solo;
+        return s;
+    }
+
+    private static IReadOnlyList<OverlayItem> Plan(Settings s) => OverlayPlanner.Plan(Active(), Rigged(s), 3840, 2160);
 
     [Fact]
     public void Everything_is_drawn_by_default()
     {
         var plan = Plan(new Settings());
         Assert.NotEmpty(plan.OfType<TopLineItem>());
-        Assert.NotEmpty(plan.OfType<QualityHighlightItem>());
         Assert.NotEmpty(plan.OfType<BreakPillItem>());
     }
 
@@ -216,14 +230,6 @@ public class PanelGroupSwitchTests
         var plan = Plan(new Settings { ShowTopLine = false });
         Assert.Empty(plan.OfType<TopLineItem>());
         Assert.NotEmpty(plan.OfType<NoteItem>());
-    }
-
-    [Fact]
-    public void The_quality_ring_can_be_switched_off()
-    {
-        var plan = Plan(new Settings { ShowQualityRing = false });
-        Assert.Empty(plan.OfType<QualityHighlightItem>());
-        Assert.True(plan.OfType<NoteItem>().Any(n => n.Hit)); // the row is still marked as a hit
     }
 
     [Fact]

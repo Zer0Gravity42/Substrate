@@ -104,42 +104,6 @@ public class ShareStatsTests : IDisposable
         Assert.Equal(1, doc.RootElement.GetProperty("refinery").GetProperty("added").GetInt32());
     }
 
-    [Fact]
-    public void The_notice_offers_sharing_once_after_twenty_rocks_and_can_be_put_off_or_refused()
-    {
-        var stats = NewStats();
-        var vm = Vm(stats);
-        Assert.False(vm.StatsNoticeVisible);
-        SetRocks(stats, 20);
-        vm.RefreshYourStats();
-        Assert.True(vm.StatsNoticeVisible);
-
-        vm.StatsNoticeLaterCommand.Execute(null);
-        Assert.False(vm.StatsNoticeVisible);
-        Assert.Equal(120, _settings.StatsNoticeAtRocks);
-
-        SetRocks(stats, 120);
-        vm.RefreshYourStats();
-        Assert.True(vm.StatsNoticeVisible);
-        vm.StatsNoticeNeverCommand.Execute(null);
-        Assert.False(vm.StatsNoticeVisible);
-        Assert.Equal(-1, _settings.StatsNoticeAtRocks);
-    }
-
-    [Fact]
-    public void Yes_on_the_notice_still_goes_through_the_consent()
-    {
-        var stats = NewStats();
-        var vm = Vm(stats);
-        SetRocks(stats, 25);
-        var asked = 0;
-        vm.ShareConsentRequested += () => asked++;
-        vm.StatsNoticeYesCommand.Execute(null);
-        Assert.Equal(1, asked);
-        Assert.False(_settings.ShareStats);
-        Assert.False(vm.StatsNoticeVisible);
-    }
-
     private static void SetRocks(MiningStats stats, int rocks)
     {
         var now = new DateTime(2026, 12, 7, 0, 0, 0, DateTimeKind.Utc);

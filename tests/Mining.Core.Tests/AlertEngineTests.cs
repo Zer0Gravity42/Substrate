@@ -1,6 +1,7 @@
 using Mining.Core.Alerts;
 using Mining.Core.Analysis;
 using Mining.Core.Config;
+using Mining.Core.Loadout;
 using Mining.Core.Overlay;
 using Mining.Core.Reading;
 
@@ -27,6 +28,18 @@ public class AlertEngineTests
     private static PanelReading IronRock(Badge badge = Badge.Other) => Panel(badge, 21832,
         Row(40, "IRON (ORE)", 874, 0),
         Row(60, "INERT MATERIALS", 0, 1));
+
+    // The cannot-mine alert follows the maths, never the game's badge: a saved rig (one Helix I, two Rieger-C3) against the rock.
+    private static Settings Rig(int qualityThreshold = 1000) => new()
+    {
+        QualityThreshold = qualityThreshold,
+        LoadoutShip = "Argo MOLE",
+        LoadoutHeads = ["Helix I Mining Laser|Rieger-C3 Module|Rieger-C3 Module", "", ""],
+        BreakMode = BreakMode.Solo,
+    };
+
+    // 400,000 kg at 90 %: the rig cannot break it, so the verdict is a clear No.
+    private static PanelReading TooHeavy(PanelReading r) => r with { MassKg = 400_000, ResistancePct = 90 };
 
     private DateTime _now = new(2026, 12, 3, 14, 0, 0, DateTimeKind.Utc);
 
@@ -257,13 +270,13 @@ public class AlertEngineTests
     [Fact]
     public void Panel_ThatDropsOutForOneRead_DoesNotReplayQualityOrCannotMine()
     {
-        var engine = Engine(new Settings { QualityThreshold = 800 });
+        var engine = Engine(Rig(800));
 
-        var first = engine.OnPanel(IronRock(Badge.Impossible), Valid, null);
+        var first = engine.OnPanel(TooHeavy(IronRock()), Valid, null);
         Wait(0.2);
         Assert.Empty(engine.OnPanel(null, null, null)); // a header glyph dips: no panel this read
         Wait(0.2);
-        var again = engine.OnPanel(IronRock(Badge.Impossible), Valid, null);
+        var again = engine.OnPanel(TooHeavy(IronRock()), Valid, null);
 
         Assert.Equal(2, first.Count); // cannot mine + quality hit
         Assert.Empty(again);
@@ -390,15 +403,33 @@ public class AlertEngineTests
     // ---- Panel: can / cannot mine ----
 
     [Fact]
-    public void ImpossibleBadge_FiresOneCannotMine()
+    public void ARockTheMathsSaysCannotBeBroken_FiresOneCannotMine()
     {
-        var engine = Engine(new Settings { QualityThreshold = 1000 });
+        var engine = Engine(Rig());
 
-        var first = engine.OnPanel(IronRock(Badge.Impossible), Valid, null);
-        var second = engine.OnPanel(IronRock(Badge.Impossible), Valid, null);
+        var first = engine.OnPanel(TooHeavy(IronRock()), Valid, null);
+        var second = engine.OnPanel(TooHeavy(IronRock()), Valid, null);
 
         Assert.Equal([new Alert(AlertKind.CannotMine, "Cannot mine this", null)], first);
         Assert.Empty(second);
+    }
+
+    [Fact]
+    public void ImpossibleBadge_FiresNoCannotMine_WhenTheSavedRigBreaksTheRock()
+    {
+        // 12,458 kg at 36 %: the game's badge reads Impossible, one Helix I with two Rieger-C3 modules breaks it at about half throttle.
+        var engine = Engine(Rig());
+        var rock = IronRock(Badge.Impossible) with { MassKg = 12_458, ResistancePct = 36 };
+
+        Assert.DoesNotContain(engine.OnPanel(rock, Valid, null), a => a.Kind == AlertKind.CannotMine);
+    }
+
+    [Fact]
+    public void ImpossibleBadge_AloneFiresNoCannotMine_WithoutARigToDoTheMaths()
+    {
+        var engine = Engine(new Settings { QualityThreshold = 1000 });
+
+        Assert.Empty(engine.OnPanel(IronRock(Badge.Impossible), Valid, null));
     }
 
     [Fact]
@@ -406,9 +437,9 @@ public class AlertEngineTests
     {
         // Quantainium's red name is clipped in game ("UANTAINIUM (RAW"): one read snaps it to QUANTAINIUM, the next to
         // QUANTAINIUM (RAW). Both are the same ore, so CANNOT MINE sounded again at every flip (owner, 2026-12-07).
-        var engine = Engine(new Settings { QualityThreshold = 1000 });
-        PanelReading Quant(string name) => Panel(Badge.Impossible, 53592,
-            Row(5.92, name, 669, 0), Row(68.59, name, 344, 1), Row(6.7, "BERYL (RAW)", 547, 2), Row(18.76, "INERT MATERIALS", 0, 3));
+        var engine = Engine(Rig());
+        PanelReading Quant(string name) => TooHeavy(Panel(Badge.Impossible, 53592,
+            Row(5.92, name, 669, 0), Row(68.59, name, 344, 1), Row(6.7, "BERYL (RAW)", 547, 2), Row(18.76, "INERT MATERIALS", 0, 3)));
 
         Assert.Single(engine.OnPanel(Quant("QUANTAINIUM"), Valid, null));
         Assert.Empty(engine.OnPanel(Quant("QUANTAINIUM (RAW)"), Valid, null));
@@ -425,30 +456,11 @@ public class AlertEngineTests
     }
 
     [Fact]
-    public void MassAboveMaxMass_FiresCannotMine_EvenWithEasyBadge()
-    {
-        var engine = Engine(new Settings { QualityThreshold = 1000, MaxMassKg = 20000 });
-
-        var alerts = engine.OnPanel(IronRock(Badge.Easy), Valid, null);
-
-        Assert.Equal([new Alert(AlertKind.CannotMine, "Cannot mine this", null)], alerts);
-    }
-
-    [Fact]
-    public void MassAtMaxMass_DoesNotFireCannotMine()
-    {
-        var engine = Engine(new Settings { QualityThreshold = 1000, MaxMassKg = 21832 });
-
-        Assert.Empty(engine.OnPanel(IronRock(Badge.Easy), Valid, null));
-    }
-
-    [Fact]
     public void InvalidPanel_FiresNothing()
     {
         var engine = Engine(new Settings
         {
             QualityThreshold = 0,
-            MaxMassKg = 1,
             TargetOres = new HashSet<string> { "Iron" },
         });
 
@@ -457,39 +469,48 @@ public class AlertEngineTests
     }
 
     [Fact]
-    public void EasyBadgeWithTargetOre_FiresCanMine_Once()
+    public void ARockTheMathsSaysBreaks_WithATargetOre_FiresCanMine_Once()
     {
-        var engine = Engine(new Settings
-        {
-            QualityThreshold = 1000,
-            TargetOres = new HashSet<string> { "iron" }, // case-sensitive set, different case
-        });
+        // The badge is read Other here: only the saved rig's verdict counts. 21,832 kg at 0 % is well within one Helix I.
+        var settings = Rig();
+        settings.TargetOres = new HashSet<string> { "iron" }; // case-sensitive set, different case
+        var engine = Engine(settings);
 
-        var first = engine.OnPanel(IronRock(Badge.Easy), Valid, null);
-        var second = engine.OnPanel(IronRock(Badge.Easy), Valid, null);
+        var first = engine.OnPanel(IronRock(Badge.Other), Valid, null);
+        var second = engine.OnPanel(IronRock(Badge.Other), Valid, null);
 
         Assert.Equal([new Alert(AlertKind.CanMine, "Can mine this", null)], first);
         Assert.Empty(second);
     }
 
     [Fact]
-    public void EasyBadgeWithoutTargetOre_FiresNothing()
+    public void AnEasyBadge_FiresNoCanMine_WithoutARigToDoTheMaths()
     {
-        var engine = Engine(new Settings { QualityThreshold = 1000, TargetOres = new HashSet<string> { "Gold" } });
+        var engine = Engine(new Settings { QualityThreshold = 1000, TargetOres = new HashSet<string> { "Iron" } });
 
         Assert.Empty(engine.OnPanel(IronRock(Badge.Easy), Valid, null));
     }
 
     [Fact]
+    public void ARockTheMathsSaysBreaks_WithoutATargetOre_FiresNothing()
+    {
+        var settings = Rig();
+        settings.TargetOres = new HashSet<string> { "Gold" };
+
+        Assert.Empty(Engine(settings).OnPanel(IronRock(Badge.Other), Valid, null));
+    }
+
+    [Fact]
     public void SettingsAreReadOnEveryCall()
     {
-        var settings = new Settings { QualityThreshold = 1000 };
+        var settings = Rig();
         var engine = new AlertEngine(() => settings, clock: () => _now);
-        Assert.Empty(engine.OnPanel(IronRock(Badge.Easy), Valid, null));
+        Assert.Empty(engine.OnPanel(IronRock(Badge.Other), Valid, null));
 
-        settings = new Settings { QualityThreshold = 1000, TargetOres = new HashSet<string> { "Iron" } };
+        settings = Rig();
+        settings.TargetOres = new HashSet<string> { "Iron" };
 
-        Assert.Single(engine.OnPanel(IronRock(Badge.Easy), Valid, null));
+        Assert.Single(engine.OnPanel(IronRock(Badge.Other), Valid, null));
     }
 
     [Fact]

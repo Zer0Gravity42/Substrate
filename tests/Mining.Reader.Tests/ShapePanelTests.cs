@@ -26,6 +26,22 @@ public sealed class LivePanelFactAttribute : FactAttribute
 public class ShapePanelTests
 {
     [Fact]
+    public void The_rows_share_one_right_edge_so_glare_behind_one_row_does_not_move_it()
+    {
+        // argo-fov85-0092 (2026-12-08): a bright rock-lit background on the panel's right half counted as text, the rows' ink
+        // ran to 3488 instead of 3418, the right-aligned quality was cut in the wrong place, never placed, and the whole panel was refused.
+        Assert.Equal(3418 + 4, ShapePanelReader.SharedRightEdge([3418, 3488, 3419, 3488], slack: 4));
+        Assert.Equal(3418 + 4, ShapePanelReader.SharedRightEdge([3418, 3419], slack: 4));
+    }
+
+    [Fact]
+    public void One_row_alone_cannot_tell_glare_from_text_so_nothing_is_cut()
+    {
+        Assert.Equal(int.MaxValue, ShapePanelReader.SharedRightEdge([3488], slack: 4));
+        Assert.Equal(int.MaxValue, ShapePanelReader.SharedRightEdge([], slack: 4));
+    }
+
+    [Fact]
     public void Ncc_finds_a_pattern_where_it_was_put()
     {
         var rng = new Random(7);
@@ -251,6 +267,29 @@ public class LivePanelTrackerTests
         for (var y = 0; y < r.Height; y++)
             Array.Copy(f.Bgra, ((r.Y + y) * f.Width + r.X) * 4, p.Bgra, y * r.Width * 4, r.Width * 4);
         return p;
+    }
+
+    [LivePanelFact]
+    public void With_no_panel_the_search_rests_and_a_glance_at_the_last_place_brings_the_full_look_back()
+    {
+        var models = LivePanelFactAttribute.Models!;
+        var now = TimeSpan.Zero;
+        var reader = new ShapePanelReader(TemplateSet.Load(Path.Combine(models, "panel")), LabelColumnShape.LoadFolder(Path.Combine(models, "panel-columns")),
+            NumeralShapes.LoadFolder(Path.Combine(models, "panel-numerals")), words: LabelColumnShape.LoadWords(Path.Combine(models, "panel-columns")))
+        { SearchRest = TimeSpan.FromSeconds(1.5), Clock = () => now };
+        var panel = FrameLoader.FromPng(LivePanelFactAttribute.Pilot);
+        var blank = new Mining.Core.Pipeline.Frame(panel.Width, panel.Height, new byte[panel.Bgra.Length]);
+
+        Assert.NotNull(reader.Read(panel));
+        now += TimeSpan.FromSeconds(0.2);
+        Assert.Null(reader.Read(blank)); // the panel went: one full look finds nothing
+        Assert.False(reader.LastStages.Reject?.StartsWith("resting", StringComparison.Ordinal) ?? false);
+        now += TimeSpan.FromSeconds(0.2);
+        Assert.Null(reader.Read(blank));
+        Assert.StartsWith("resting", reader.LastStages.Reject);
+        now += TimeSpan.FromSeconds(0.2);
+        Assert.NotNull(reader.Read(panel)); // back where it stood: the glance calls the full look within the rest
+        Assert.Equal('Q', reader.Read(panel)!.Seat);
     }
 
     [LivePanelFact]

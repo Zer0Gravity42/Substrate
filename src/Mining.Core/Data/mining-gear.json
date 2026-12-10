@@ -1,1 +1,63 @@
-{ "source": null, "heads": [], "modules": [], "gadgets": [], "ships": [] }
+{
+  "source": "Laser heads, modules, gadgets and ships extracted from Star Citizen's game files, build 4.10.201.48085. Game data belongs to Cloud Imperium Games.",
+  "heads": [
+    {"name": "Arbor MH1 Mining Laser", "size": 1, "moduleSlots": 1, "maxPower": 2340.0, "minPower": 117.0, "resistancePct": 25.0, "optimalRange": 60.0, "maxRange": 180.0, "windowPct": 40.0, "instabilityPct": -35.0, "ratePct": 0.0},
+    {"name": "Helix I Mining Laser", "size": 1, "moduleSlots": 2, "maxPower": 3900.0, "minPower": 780.0, "resistancePct": -30.0, "optimalRange": 15.0, "maxRange": 45.0, "windowPct": -40.0, "instabilityPct": 0.0, "ratePct": 0.0},
+    {"name": "Hofstede-S1 Mining Laser", "size": 1, "moduleSlots": 1, "maxPower": 2600.0, "minPower": 130.0, "resistancePct": -30.0, "optimalRange": 45.0, "maxRange": 135.0, "windowPct": 60.0, "instabilityPct": 10.0, "ratePct": 20.0},
+    {"name": "Impact I Mining Laser", "size": 1, "moduleSlots": 2, "maxPower": 2600.0, "minPower": 520.0, "resistancePct": 10.0, "optimalRange": 45.0, "maxRange": 135.0, "windowPct": 20.0, "instabilityPct": -10.0, "ratePct": -40.0},
+    {"name": "Klein-S1 Mining Laser", "size": 1, "moduleSlots": 0, "maxPower": 3120.0, "minPower": 468.0, "resistancePct": -45.0, "optimalRange": 45.0, "maxRange": 135.0, "windowPct": 20.0, "instabilityPct": 35.0, "ratePct": 0.0},
+    {"name": "Lancet MH1 Mining Laser", "size": 1, "moduleSlots": 1, "maxPower": 3120.0, "minPower": 624.0, "resistancePct": 0.0, "optimalRange": 30.0, "maxRange": 90.0, "windowPct": -60.0, "instabilityPct": -10.0, "ratePct": 40.0},
+    {"name": "Pitman Mining Laser", "size": 1, "moduleSlots": 2, "maxPower": 3900.0, "minPower": 780.0, "resistancePct": 25.0, "optimalRange": 40.0, "maxRange": 45.0, "windowPct": 40.0, "instabilityPct": 35.0, "ratePct": -40.0},
+    {"name": "Arbor MH2 Mining Laser", "size": 2, "moduleSlots": 2, "maxPower": 2900.0, "minPower": 145.0, "resistancePct": 25.0, "optimalRange": 90.0, "maxRange": 270.0, "windowPct": 40.0, "instabilityPct": -35.0, "ratePct": 0.0},
+    {"name": "Helix II Mining Laser", "size": 2, "moduleSlots": 3, "maxPower": 4930.0, "minPower": 1479.0, "resistancePct": -30.0, "optimalRange": 30.0, "maxRange": 90.0, "windowPct": -40.0, "instabilityPct": 0.0, "ratePct": 0.0},
+    {"name": "Hofstede-S2 Mining Laser", "size": 2, "moduleSlots": 2, "maxPower": 4060.0, "minPower": 406.0, "resistancePct": -30.0, "optimalRange": 60.0, "maxRange": 180.0, "windowPct": 60.0, "instabilityPct": 10.0, "ratePct": 20.0},
+    {"name": "Impact II Mining Laser", "size": 2, "moduleSlots": 3, "maxPower": 4060.0, "minPower": 1218.0, "resistancePct": 10.0, "optimalRange": 60.0, "maxRange": 180.0, "windowPct": 20.0, "instabilityPct": -10.0, "ratePct": -40.0},
+    {"name": "Klein-S2 Mining Laser", "size": 2, "moduleSlots": 1, "maxPower": 4350.0, "minPower": 870.0, "resistancePct": -45.0, "optimalRange": 60.0, "maxRange": 180.0, "windowPct": 20.0, "instabilityPct": 35.0, "ratePct": 0.0},
+    {"name": "Lancet MH2 Mining Laser", "size": 2, "moduleSlots": 2, "maxPower": 4350.0, "minPower": 1305.0, "resistancePct": 0.0, "optimalRange": 45.0, "maxRange": 135.0, "windowPct": -60.0, "instabilityPct": -10.0, "ratePct": 40.0}
+  ],
+  "modules": [
+    {"name": "Brandt Module", "kind": "active", "powerMultiplier": 1.35, "resistancePct": 15.5, "uses": 5, "windowPct": 0.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": 60.0},
+    {"name": "Clearcut Module", "kind": "active", "powerMultiplier": 1.15, "resistancePct": 0.0, "uses": 6, "windowPct": 30.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": 30.0},
+    {"name": "Forel Module", "kind": "active", "powerMultiplier": 1.0, "resistancePct": 15.5, "uses": 6, "windowPct": 0.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": 60.0},
+    {"name": "Lifeline Module", "kind": "active", "powerMultiplier": 1.0, "resistancePct": -15.5, "uses": 3, "windowPct": 0.0, "instabilityPct": -20.0, "ratePct": 0.0, "durationSeconds": 15.0},
+    {"name": "Optimum Module", "kind": "active", "powerMultiplier": 0.85, "resistancePct": 0.0, "uses": 5, "windowPct": 0.0, "instabilityPct": -10.0, "ratePct": 0.0, "durationSeconds": 60.0},
+    {"name": "Rime Module", "kind": "active", "powerMultiplier": 0.85, "resistancePct": -24.8, "uses": 10, "windowPct": 0.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": 20.0},
+    {"name": "Stampede Module", "kind": "active", "powerMultiplier": 1.35, "resistancePct": 0.0, "uses": 6, "windowPct": 0.0, "instabilityPct": -10.0, "ratePct": 0.0, "durationSeconds": 30.0},
+    {"name": "Surge Module", "kind": "active", "powerMultiplier": 1.5, "resistancePct": -15.5, "uses": 7, "windowPct": 0.0, "instabilityPct": 10.0, "ratePct": 0.0, "durationSeconds": 15.0},
+    {"name": "Torpid Module", "kind": "active", "powerMultiplier": 1.0, "resistancePct": 0.0, "uses": 5, "windowPct": 0.0, "instabilityPct": 0.0, "ratePct": 60.0, "durationSeconds": 60.0},
+    {"name": "Deluge Module", "kind": "passive", "powerMultiplier": 1.15, "resistancePct": -15.5, "uses": null, "windowPct": 0.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null},
+    {"name": "FLTR Module", "kind": "passive", "powerMultiplier": 1.0, "resistancePct": 0.0, "uses": null, "windowPct": 0.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null},
+    {"name": "FLTR-L Module", "kind": "passive", "powerMultiplier": 1.0, "resistancePct": 0.0, "uses": null, "windowPct": 0.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null},
+    {"name": "FLTR-XL Module", "kind": "passive", "powerMultiplier": 1.0, "resistancePct": 0.0, "uses": null, "windowPct": 0.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null},
+    {"name": "Focus II Module", "kind": "passive", "powerMultiplier": 0.9, "resistancePct": 0.0, "uses": null, "windowPct": 37.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null},
+    {"name": "Focus III Module", "kind": "passive", "powerMultiplier": 0.95, "resistancePct": 0.0, "uses": null, "windowPct": 40.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null},
+    {"name": "Focus Module", "kind": "passive", "powerMultiplier": 0.85, "resistancePct": 0.0, "uses": null, "windowPct": 30.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null},
+    {"name": "Overrun Module", "kind": "passive", "powerMultiplier": 1.02, "resistancePct": -24.8, "uses": null, "windowPct": 0.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null},
+    {"name": "Rieger Module", "kind": "passive", "powerMultiplier": 1.15, "resistancePct": 0.0, "uses": null, "windowPct": -10.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null},
+    {"name": "Rieger-C2 Module", "kind": "passive", "powerMultiplier": 1.2, "resistancePct": 0.0, "uses": null, "windowPct": -3.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null},
+    {"name": "Rieger-C3 Module", "kind": "passive", "powerMultiplier": 1.25, "resistancePct": 0.0, "uses": null, "windowPct": -1.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null},
+    {"name": "Torrent II Module", "kind": "passive", "powerMultiplier": 1.0, "resistancePct": 0.0, "uses": null, "windowPct": -3.0, "instabilityPct": 0.0, "ratePct": 35.0, "durationSeconds": null},
+    {"name": "Torrent III Module", "kind": "passive", "powerMultiplier": 1.0, "resistancePct": 0.0, "uses": null, "windowPct": -1.0, "instabilityPct": 0.0, "ratePct": 45.0, "durationSeconds": null},
+    {"name": "Torrent Module", "kind": "passive", "powerMultiplier": 1.0, "resistancePct": 0.0, "uses": null, "windowPct": -10.0, "instabilityPct": 0.0, "ratePct": 30.0, "durationSeconds": null},
+    {"name": "Vaux Module", "kind": "passive", "powerMultiplier": 1.0, "resistancePct": 0.0, "uses": null, "windowPct": 0.0, "instabilityPct": 0.0, "ratePct": -20.0, "durationSeconds": null},
+    {"name": "Vaux-C2 Module", "kind": "passive", "powerMultiplier": 1.0, "resistancePct": 0.0, "uses": null, "windowPct": 0.0, "instabilityPct": 0.0, "ratePct": -15.0, "durationSeconds": null},
+    {"name": "Vaux-C3 Module", "kind": "passive", "powerMultiplier": 1.0, "resistancePct": 0.0, "uses": null, "windowPct": 0.0, "instabilityPct": 0.0, "ratePct": -5.0, "durationSeconds": null},
+    {"name": "XTR Module", "kind": "passive", "powerMultiplier": 1.0, "resistancePct": 0.0, "uses": null, "windowPct": 15.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null},
+    {"name": "XTR-L Module", "kind": "passive", "powerMultiplier": 1.0, "resistancePct": 0.0, "uses": null, "windowPct": 22.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null},
+    {"name": "XTR-XL Module", "kind": "passive", "powerMultiplier": 1.0, "resistancePct": 0.0, "uses": null, "windowPct": 25.0, "instabilityPct": 0.0, "ratePct": 0.0, "durationSeconds": null}
+  ],
+  "gadgets": [
+    {"name": "OptiMax", "resistancePct": -25.0, "instabilityPct": 0.0, "windowPct": -30.0, "ratePct": 0.0, "clusterPct": 60.0},
+    {"name": "Waveshift", "resistancePct": 0.0, "instabilityPct": -35.0, "windowPct": 100.0, "ratePct": -30.0, "clusterPct": 0.0},
+    {"name": "Okunis", "resistancePct": 0.0, "instabilityPct": 0.0, "windowPct": 50.0, "ratePct": 100.0, "clusterPct": -20.0},
+    {"name": "Sabir", "resistancePct": -50.0, "instabilityPct": 15.0, "windowPct": 50.0, "ratePct": 0.0, "clusterPct": 0.0},
+    {"name": "BoreMax", "resistancePct": 10.0, "instabilityPct": -70.0, "windowPct": 0.0, "ratePct": 0.0, "clusterPct": 30.0},
+    {"name": "Stalwart", "resistancePct": 0.0, "instabilityPct": -35.0, "windowPct": -30.0, "ratePct": 50.0, "clusterPct": 30.0}
+  ],
+  "ships": [
+    {"name": "Argo MOLE", "seats": [{"name": "Head 1", "size": 2, "swappable": true, "defaultHead": "Arbor MH2 Mining Laser"}, {"name": "Head 2", "size": 2, "swappable": true, "defaultHead": "Arbor MH2 Mining Laser"}, {"name": "Head 3", "size": 2, "swappable": true, "defaultHead": "Arbor MH2 Mining Laser"}]},
+    {"name": "Drake Golem", "seats": [{"name": "Head", "size": 1, "swappable": true, "defaultHead": "Pitman Mining Laser"}]},
+    {"name": "Gatac Hyūn", "seats": [{"name": "Head", "size": 1, "swappable": true, "defaultHead": "Arbor MH1 Mining Laser"}]},
+    {"name": "MISC Prospector", "seats": [{"name": "Head", "size": 1, "swappable": true, "defaultHead": "Arbor MH1 Mining Laser"}]}
+  ]
+}

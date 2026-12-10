@@ -31,8 +31,40 @@ public sealed partial class MainViewModel
     [
         nameof(HasOutline), nameof(OutlineShapes), nameof(OutlineDetail), nameof(OutlineAccent), nameof(SeatMarkers), nameof(EditSeatTitle),
         nameof(EditHeadName), nameof(EditHeadLine), nameof(EditStats), nameof(EditSegments), nameof(EditParts), nameof(HasSeats),
-        nameof(EditHeadBonus), nameof(EditHeadBonusInvalid),
+        nameof(EditHeadBonus), nameof(EditHeadBonusInvalid), nameof(PartSearch), nameof(PartSearchHint), nameof(PartSearchNoMatch),
     ];
+
+    private string _partSearch = "";
+
+    /// <summary>What was typed in the parts list's search box. Every word has to be in the part's name; it starts empty for each seat and slot.</summary>
+    public string PartSearch
+    {
+        get => _partSearch;
+        set
+        {
+            var text = value ?? "";
+            if (_partSearch == text) return;
+            _partSearch = text;
+            Raise(nameof(PartSearch), nameof(EditParts), nameof(PartSearchNoMatch));
+        }
+    }
+
+    /// <summary>What the search box is for: the lasers of the seat, or the modules of the slot.</summary>
+    public string PartSearchHint
+    {
+        get
+        {
+            _ = EditSlot; // keeps the selected slot inside the seat's slots
+            return _editSegment == -1 ? "Search lasers" : "Search modules";
+        }
+    }
+
+    /// <summary>Something was typed and no part matches it.</summary>
+    public bool PartSearchNoMatch => _partSearch.Trim().Length > 0 && EditParts.Count == 0;
+
+    private bool MatchesSearch(string fullName, string shortName) =>
+        _partSearch.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .All(word => fullName.Contains(word, StringComparison.OrdinalIgnoreCase) || shortName.Contains(word, StringComparison.OrdinalIgnoreCase));
 
     private ShipOutline? Outline => ShipArt.For(ActiveShipType);
 
@@ -181,7 +213,7 @@ public sealed partial class MainViewModel
             if (EditSlot is not { } slot) return [];
             if (_editSegment == -1)
             {
-                return slot.HeadOptions.Select(name =>
+                return slot.HeadOptions.Where(name => MatchesSearch(name, ShortHead(name))).Select(name =>
                 {
                     var head = _gear.FindHead(name);
                     var line = head is null ? "" : $"{head.MaxPower.ToString("N0", Inv)} power · {Signed(head.ResistancePct)} % resistance · {head.ModuleSlots.ToString(Inv)} module " + (head.ModuleSlots == 1 ? "slot" : "slots");
@@ -189,7 +221,10 @@ public sealed partial class MainViewModel
                 }).ToList();
             }
             var current = slot.ModuleSlots[_editSegment].Selected;
-            return slot.ModuleSlots[_editSegment].Options.Select(name =>
+            // Empty first, then the modules A to Z; the search narrows them.
+            return slot.ModuleSlots[_editSegment].Options
+                .OrderBy(name => name == NoneChoice ? 0 : 1).ThenBy(name => ShortModule(name), StringComparer.OrdinalIgnoreCase)
+                .Where(name => MatchesSearch(name, name == NoneChoice ? "Empty" : ShortModule(name))).Select(name =>
             {
                 var module = _gear.FindModule(name);
                 var line = module is null ? "Leave the slot empty" : ModuleLine(module);
@@ -213,6 +248,7 @@ public sealed partial class MainViewModel
     {
         _editSeat = index;
         _editSegment = -1;
+        _partSearch = "";
         EditHeadBonusInvalid = false;
         Raise(EditorProperties);
     }
@@ -221,12 +257,14 @@ public sealed partial class MainViewModel
     public void SelectSegment(int segment)
     {
         _editSegment = segment;
-        Raise(nameof(EditSegments), nameof(EditParts));
+        _partSearch = "";
+        Raise(nameof(EditSegments), nameof(EditParts), nameof(PartSearch), nameof(PartSearchHint), nameof(PartSearchNoMatch));
     }
 
     private void ChoosePart(string name)
     {
         if (EditSlot is not { } slot) return;
+        _partSearch = "";
         if (_editSegment == -1) slot.Head = name;
         else slot.ModuleSlots[_editSegment].Selected = name;
         Raise(EditorProperties);

@@ -15,7 +15,13 @@ public sealed record OrePlaceRow(string System, string Place, string KindText, s
 public sealed record OreSellRow(string Terminal, string PriceText, string AgeText, bool IsOld);
 
 /// <summary>A blueprint on the chosen ore's card.</summary>
-public sealed record OreBlueprintRow(string Name, string SlotsText, string Category, bool IsOwned = false);
+public sealed record OreBlueprintRow(string Name, string SlotsText, string Category, bool IsOwned = false, bool NoKnownSource = false)
+{
+    /// <summary>Greyed out: in the game but no mission gives it. A blueprint the player has is never greyed.</summary>
+    public bool IsUnobtainable => NoKnownSource && !IsOwned;
+
+    public string? UnobtainableText => IsUnobtainable ? "Exists in game but recipe not obtainable: no mission rewards it." : null;
+}
 
 /// <summary>The chosen ore's card.</summary>
 public sealed record OreCard(
@@ -93,8 +99,8 @@ public sealed partial class MainViewModel
                 p.Share is { } s ? s.ToString("0.#%", Inv) : "",
                 p.Share is { } v && top > 0 ? v / top : 0)).ToList();
             var blueprints = facts.Blueprints.Select(b => new OreBlueprintRow(
-                b.Name, b.Slots is { } n ? $"{n.ToString(Inv)} slot{(n == 1 ? "" : "s")}" : "", b.Category ?? "", _owned.Has(b.Name)))
-                .OrderByDescending(b => b.IsOwned).ToList();
+                b.Name, b.Slots is { } n ? $"{n.ToString(Inv)} slot{(n == 1 ? "" : "s")}" : "", b.Category ?? "", _owned.Has(b.Name), b.NoKnownSource))
+                .OrderByDescending(b => b.IsOwned).ThenBy(b => b.IsUnobtainable).ToList();
             var isTarget = (_get().TargetOres ?? []).Contains(ore.Name);
             var sells = (_sell?.For(ore.Name) ?? []).Take(8).Select(p => new OreSellRow(
                 p.Terminal, p.PricePerScu.ToString("N0", Inv) + " aUEC", p.Reported is { } at ? Age(at) + " ago" : "", p.Reported is { } r && Clock() - r > TimeSpan.FromDays(30))).ToList();
@@ -162,7 +168,11 @@ public sealed partial class MainViewModel
         RaiseOwned();
     }
 
-    private void RaiseOwned() => Raise(nameof(OwnedBlueprints), nameof(OwnedText), nameof(OreCard));
+    private void RaiseOwned()
+    {
+        Raise(nameof(OwnedBlueprints), nameof(OwnedText), nameof(OreCard));
+        _blueprints?.Refresh();
+    }
 
     private void RaiseOreFinder() =>
         Raise(nameof(Atlas), nameof(OreRows), nameof(ChosenOreRow), nameof(OreCard), nameof(AtlasSourceText));

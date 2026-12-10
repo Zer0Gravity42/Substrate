@@ -147,17 +147,29 @@ public sealed partial class OwnedBlueprintBook
         line.SetLength(0);
     }
 
-    /// <summary>The game's LIVE folder, looked for in the usual places on every fixed drive; null when not found.</summary>
+    private static readonly string[] Channels = ["LIVE", "PTU", "EPTU", "TECH-PREVIEW", "HOTFIX"];
+
+    /// <summary>
+    /// The game's channel folder (LIVE, PTU, EPTU, TECH-PREVIEW or HOTFIX), looked for in the usual places on every fixed
+    /// drive. When there are several, the one whose Game.log was written last is the one being played; with no logs, LIVE
+    /// comes first. Null when none is found.
+    /// </summary>
     public static string? FindLiveFolder(IEnumerable<string>? roots = null)
     {
         var drives = roots ?? DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.RootDirectory.FullName);
+        string? best = null;
+        var bestTime = DateTime.MinValue;
         foreach (var drive in drives)
-            foreach (var tail in new[] { @"Program Files\Roberts Space Industries\StarCitizen\LIVE", @"Roberts Space Industries\StarCitizen\LIVE", @"Games\StarCitizen\LIVE" })
-            {
-                var folder = Path.Combine(drive, tail);
-                if (Directory.Exists(folder)) return folder;
-            }
-        return null;
+            foreach (var parent in new[] { @"Program Files\Roberts Space Industries\StarCitizen", @"Roberts Space Industries\StarCitizen", @"Games\StarCitizen" })
+                foreach (var channel in Channels)
+                {
+                    var folder = Path.Combine(drive, parent, channel);
+                    if (!Directory.Exists(folder)) continue;
+                    var log = Path.Combine(folder, "Game.log");
+                    var time = File.Exists(log) ? File.GetLastWriteTimeUtc(log) : DateTime.MinValue;
+                    if (best is null || time > bestTime) (best, bestTime) = (folder, time);
+                }
+        return best;
     }
 
     public void Load()

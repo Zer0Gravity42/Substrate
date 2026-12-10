@@ -144,6 +144,15 @@ internal static class PanelLabelBoot
         return 0;
     }
 
+    /// <summary>The frame at the reference height and how much it was enlarged to get there.</summary>
+    internal static (Frame Frame, double Factor) LoadScaled(string path)
+    {
+        var raw = FrameLoader.FromPng(path);
+        if (raw.Height == FrameNormalizer.ReferenceHeight) return (raw, 1);
+        var n = FrameNormalizer.ToReference(raw, raw.Height);
+        return (n.Frame, n.Factor);
+    }
+
     internal static Frame Load(string path)
     {
         var raw = FrameLoader.FromPng(path);

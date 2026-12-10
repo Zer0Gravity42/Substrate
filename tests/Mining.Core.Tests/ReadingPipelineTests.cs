@@ -61,8 +61,19 @@ public sealed class ReadingPipelineTests : IDisposable
     private ReadingPipeline Pipeline() => new(_frames, _pings, _panel, _focus, Catalog,
         () => _settings, () => _book, () => _yieldsThrow is { } e ? throw e : _yields, new AlertEngine(() => _settings, Catalog, () => _now), _log, _health, () => _now);
 
-    private static PingReading Number(int number, PixelRect? bounds = null) =>
-        new(PingReadKind.Number, bounds ?? NearCentre, number, number.ToString());
+    // Under the one-frame bar (ReadConfirmer.SingleFrameConfidence): such a read waits for a second, agreeing one.
+    private static PingReading Number(int number, PixelRect? bounds = null, double confidence = 0.85) =>
+        new(PingReadKind.Number, bounds ?? NearCentre, number, number.ToString(), confidence);
+
+    [Fact]
+    public void A_clean_single_ore_value_shows_and_alerts_off_one_frame()
+    {
+        _settings.TargetOres.Add("Savrilium");
+        _pings.Readings = [Number(3200, confidence: 0.95)];
+        var first = Pipeline().Tick();
+        Assert.Equal(new TagView(TagKind.Target, "Savrilium"), Assert.Single(first.Pings).Tag);
+        Assert.Equal([new Alert(AlertKind.TargetFound, "Savrilium", null)], first.NewAlerts);
+    }
 
     private static CompositionRow Row(double percent, string ore, int quality, int index) =>
         new(percent, ore, quality, new PixelRect(110, 300 + index * 30, 380, 24));
@@ -343,14 +354,15 @@ public sealed class ReadingPipelineTests : IDisposable
     }
 
     [Fact]
-    public void PanelReadsWithADifferentBadge_StayPending()
+    public void AReadThatOnlyDiffersInTheGamesBadge_IsTheSamePanel_NotPending()
     {
+        // The badge is not used for anything, so a read that differs only in it confirms the first one instead of starting over.
         var pipeline = Pipeline();
         _panel.Reading = RockB();
         pipeline.Tick();
         _panel.Reading = RockB() with { Badge = Badge.Impossible };
 
-        Assert.True(pipeline.Tick().Panel!.Pending);
+        Assert.False(pipeline.Tick().Panel!.Pending);
     }
 
     [Fact]
@@ -541,14 +553,14 @@ public sealed class ReadingPipelineTests : IDisposable
     [Fact]
     public void LowResolutionFrame_IsResolutionTooLow_AndReadersAreNotCalled()
     {
-        _frames.Next = OfHeight(1440);
+        _frames.Next = OfHeight(1080);
         _pings.Readings = [Number(3200)];
         _panel.Reading = RockB();
 
         var state = Pipeline().Tick();
 
         Assert.Equal(EngineStatus.ResolutionTooLow, state.Status);
-        Assert.Equal("Resolution too low to read reliably (1440 px; minimum 2000 px)", state.StatusDetail);
+        Assert.Equal("Resolution too low to read reliably (1080 px; minimum 1440 px)", state.StatusDetail);
         Assert.Equal(1, _frames.Calls);
         Assert.Equal(0, _pings.Calls);
         Assert.Equal(0, _panel.Calls);
@@ -562,7 +574,7 @@ public sealed class ReadingPipelineTests : IDisposable
     public void NotFocused_WinsOverALowResolutionFrame_AndCaptureIsNotCalled()
     {
         _focus.GameIsForeground = false;
-        _frames.Next = OfHeight(1440);
+        _frames.Next = OfHeight(1080);
 
         var state = Pipeline().Tick();
 
@@ -581,7 +593,7 @@ public sealed class ReadingPipelineTests : IDisposable
         var before = pipeline.Tick().Health;
         Assert.Equal(2, before.PingsRead);
 
-        _frames.Next = OfHeight(1440);
+        _frames.Next = OfHeight(1080);
         var low1 = pipeline.Tick();
         var low2 = pipeline.Tick();
 

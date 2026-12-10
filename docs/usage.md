@@ -31,8 +31,7 @@ Replay options: `--ui-height <px>` (replay assumes a 2160 px UI; set another) or
 (use each screenshot's own height); `--overlay-debug` (overlay in a normal window over the replayed
 frame); `--overlay-shots <folder>` (also saves one composite PNG per distinct frame);
 `--settings <file>` (use that settings file); `--fonts <folder>` (read the Blender Pro fonts from
-that folder, e.g. `tools/webfonts`, instead of the app's fonts folder); `--edit-demo` (scripted
-edit-mode check). These only apply with `--replay`. A bad argument starts live mode and shows the
+that folder, e.g. `tools/webfonts`, instead of the app's fonts folder). These only apply with `--replay`. A bad argument starts live mode and shows the
 error in the app window.
 
 Replay reads each screenshot twice (values show only when two reads agree, see Reader state), so it
@@ -120,7 +119,6 @@ section):
 
 | Keys | Action |
 |---|---|
-| Alt+Shift+E | Enter or leave overlay edit mode. |
 | Alt+Shift+W | "That was wrong": save the current frame and what was read. |
 | Alt+Shift+M | Mute or unmute sounds. |
 | Alt+Shift+T | Training capture: save the last frame read, numbered, in the training folder. |
@@ -146,40 +144,23 @@ Windows or everyday programs already use are refused, because the keys still rea
 Ctrl+V, Ctrl+X, Ctrl+Z, Ctrl+Y, Ctrl+A, Ctrl+S, Alt+F4, Alt+Tab, Ctrl+Esc, Win+L and any
 Ctrl+Alt+Delete. Invalid input keeps the old hotkey and the
 status area says why. The change applies at once and is saved in `settings.json`
-(`editModeHotkey`, `thatWasWrongHotkey`, `muteHotkey`, `trainingCaptureHotkey`); an invalid value there falls back to the
+(`thatWasWrongHotkey`, `muteHotkey`, `trainingCaptureHotkey`); an invalid value there falls back to the
 default. An older `settings.json` that already gives Alt+Shift+T to another action keeps it; the training
 capture then takes Alt+Shift+F8 (or Alt+Shift+F9). A settings file that still has the old Ctrl+Alt
-defaults (Ctrl+Alt+E, W, M and T) moves to the Alt+Shift ones once, when it is loaded.
+defaults (Ctrl+Alt+W, M and T) moves to the Alt+Shift ones once, when it is loaded.
 
 If another program already holds a combination, the app window shows a warning for it. The keyboard
 listener still catches it, so the action works, but the other program reacts to the keys too: choose another
 combination. If Alt+Shift+M is taken by another program, set the mute hotkey to something
 else, or untick **Sounds** in the Alerts section, which does the same thing.
 
-## Edit mode
-
-The **Move overlay** button at the right end of the status bar at the top of the app window does the same as
-Alt+Shift+E (with the game not running it tells you to start the game first). Edit mode greys the screen and makes the overlay elements movable: drag to move, mouse wheel to
-scale, right-click to reset an element. Sizes and offsets are limited so each note stays near what
-it labels. The layout is saved per monitor. The far tag and the panel notes stay where they were first
-placed and move only when you drag them here; right-click reset also clears that place, so the next
-read number (far tag) or scan panel read (panel notes) places it again.
-
-Edit mode ends and saves when you:
-
-- click **DONE**,
-- press Esc (click the dimmed screen first if Esc does nothing; that gives the overlay focus),
-- press Alt+Shift+E again,
-- or it leaves by itself: when the game window has been gone for 3 seconds (live only) or nothing
-  was dragged, scaled or reset for 10 minutes.
-
 ## "That was wrong"
 
 Press Alt+Shift+W when the overlay shows something wrong. The app saves the frame (`frame.png`) and
 what it read (`reading.json`) into a new folder
 `%LOCALAPPDATA%\MiningOverlay\misreads\<yyyyMMdd-HHmmss-fff>\`. These are the material for new
-labelled fixtures and templates. (Alt+Shift+E and Alt+Shift+W here are the defaults; the configured
-hotkeys apply.)
+labelled fixtures and templates. (Alt+Shift+W is the default; the configured
+hotkey applies.)
 
 ## Training captures
 
@@ -193,7 +174,7 @@ reading with its bounds, kind, number and reason; the ping results; a summary of
   manufacturer (`trainingManufacturer`: `argo`, `gatac`, `misc` or `drake`; the manufacturer, not
   the ship; default `argo`), the FOV (`trainingFov`: a whole number from 50 to 140, default 85 (the game's default FOV, the only one the overlay is built and measured for); the game's
   own default is 86 per the community wiki, unconfirmed), and the folder (`trainingFolder`, default
-  `C:\MiningTraining\raw`; a full path, never inside a git repository).
+  `%LOCALAPPDATA%\MiningOverlay\training`; a full path, never inside a git repository).
 - **Numbering.** `<seq>` is 4 digits: 1 + the highest number already in the folder for that
   `<manufacturer>-fov<fov>` (gaps are not refilled). Files are created with `FileMode.CreateNew`: a capture
   never overwrites a file; if a name is taken between the scan and the write, the next number is used.
@@ -203,47 +184,78 @@ reading with its bounds, kind, number and reason; the ping results; a summary of
 - **Privacy.** Captures are full frames and may show other players' names in chat. They stay in the
   training folder: never copy them into this repository or its fixtures.
 
-## Sending frames (optional, off by default)
+## Sending frames (on by default, opt out)
 
-The app sends nothing unless you switch on **Send them to the developer** in Settings (Training tab, Help improve the reader), agree to
-the text shown there, and enter an invite code. The code is kept protected for your Windows user (Windows data protection).
+The app sends cut-outs to the developer unless you untick **Send mining data to the developer to improve the app**,
+the checkbox on the Scan page. There is no consent step and no invite code. Uploads use an anonymous token made by
+hashing your PC and Windows user names, so the developer cannot read those names.
 
-- **What is sent:** a cut-out around the scan panel, or around scan pings the reader could not read. Each cut-out comes
-  with a small text file: what the reader read, the app version, the screen size, the FOV and the ship maker.
+- **What is sent:** a cut-out around each close-up scan panel, each scan ping and each refinery terminal the reader
+  reads. Refinery terminals are cropped, and their sidecar lists the panels found. Each cut-out comes with a small text
+  file: what the reader read, the app version, the screen size, the FOV and the ship maker.
+- **Send by itself or ask first:** in Settings, on the Training tab, choose whether sent frames go by themselves or wait
+  for your approval (**Ask me first, then send**).
 - **What can show:** a cut-out can still show other players' names or chat if they are inside it.
 - **Where:** a storage bucket the developer runs on Cloudflare. Cloudflare is a US company, so the data may be processed
   outside your country. Only the developer can read it.
-- **Your code** links the uploads to you. Cloudflare carries the traffic and sees your IP address; the upload service's
-  code does not store it.
+- **The token** links one PC's uploads together. Cloudflare carries the traffic and sees your IP address; the upload
+  service's code does not store it.
 - **How long:** deleted after 14 days. Ask the developer to delete something sooner.
-- **How to stop:** switch it off in Settings. Frames still waiting on your PC stay there until sent or deleted.
+- **How to stop:** untick the Scan-page checkbox. Frames still waiting on your PC stay there until sent or deleted.
 
-## Sharing stats (optional, off by default)
+## Discord (optional)
 
-The Training tab in Settings has a switch called Share anonymous mining stats. It stays off until you turn it on and
-agree to the text the app shows. It is separate from sending frames. When it is on, the app sends the developer a short
-summary of what it read, at most once a day.
+Signing in is off unless you do it. Settings > Discord has the sign-in button, Save now, Sign out and
+Unlink and delete online data. Sign-in opens Discord in your browser and waits on 127.0.0.1, port 53134, until
+Discord sends you back. Substrate keeps your Discord name, display name, ID and profile picture (on your PC, and
+in the developer's storage for the account), and a copy of your career saved online. It never keeps your Discord
+access token. The sign-in token on your PC is encrypted for your Windows user.
+
+Signed in, the career is saved online about once an hour when it has changed, on close, and on Save now. If an
+online copy already exists when you sign in on a second PC, it is merged into this PC's files the next time Substrate
+starts, and the files it changes are kept as `*.before-restore` beside them. Nothing is uploaded from a PC until it has
+taken in that online copy.
+
+The profile card (Settings > Discord > Show what I'm doing on my Discord profile) is on by default. While Star Citizen
+runs and the Discord app is open, your profile shows "Mining in Stanton" (or whichever system you are in) and your rank, with a timer. It talks only to
+the Discord app on your PC through its local pipe, needs no sign-in, and sends nothing to the developer. Turning it off
+clears the card.
+
+Sign out keeps the online copy and revokes this PC's token. Unlink and delete online data asks first, then deletes the
+online copy and the account, and signs out. Your PC keeps its own files either way.
+
+## Sharing stats (on by default, anonymous)
+
+Substrate sends the developer a short summary of what is new about once an hour while it runs and when you close it,
+under a random ID made on your PC. The first time you open a version that does this, a notice says so. OK keeps it on,
+Turn off stops it, and See what's sent shows the next summary exactly as it would go. The switch is Share anonymous
+mining stats in Settings, on the Training tab, and it is separate from sending frames.
 
 The summary holds:
 
 - for each rock you scanned: the day, the ores with their percentages and quality, the mass, resistance and instability,
-  the break verdict and your break mode
+  the break verdict, your break mode and the star system
+- for each finished refinery order: the station, method, material, quality, amounts, cost, estimated value and how long
+  it took
+- the places you fly to, in order, as Game.log names them
 - pings, counted by signature and result
-- your ship, heads, modules and gadget
+- your ship, heads, modules and gadget, and the minutes in each ship
 - how often the reader read or missed, with your HUD maker, FOV and screen height
-- the app and Windows versions, your screen size, display scaling, number of monitors and the game build
-- the star system, if Game.log names it
-- which days you opened the app (the last 14 at most), which pages you use, and your theme, price source and break mode
-- refinery orders added and completed, and counts of updates and errors
-- a random ID made on your PC, which links your summaries together
+- which days you opened the app (the last 14 at most), how long it was open and how long the game ran each day
+- which pages, hotkeys and settings you use (names only, never values), and your theme, price source and break mode
+- the app and Windows versions, your screen size, display scaling, number of monitors, how the game is captured and the
+  game build
+- counts of updates, price lookups and errors
+- your career rank and the codes of the achievements you have earned (codes only, never a name)
+- whether your Discord link and profile card are on, and how often a sign-in or online save worked or failed (never a name or ID)
+- a small ping each time the app starts
 
-It never holds your player name, chat, coordinates or exact location, file paths, your PC or Windows user name, your
-invite code, your email, or anything from a screenshot.
+It never holds your player name, chat, coordinates, exact times (only UTC dates), file paths, your PC or Windows user
+name, your invite code, your email, or anything from a screenshot.
 
-The Show what would be sent button next to the switch opens the next summary exactly as it would go, and Make a new
-random ID replaces the ID. Summaries go to a storage bucket the developer runs on Cloudflare. Cloudflare is a US company,
-so they may be processed outside your country. They are kept for up to one year. Cloudflare sees your IP address when a
-summary is sent; the developer's server code does not store it.
+The Make a new random ID button in Settings replaces the ID. Summaries go to a storage bucket the developer runs on Cloudflare.
+Cloudflare is a US company, so they may be processed outside your country. They are kept for up to one year. Cloudflare
+sees your IP address when a summary is sent; the developer's server code does not store it.
 
 Switching sharing off deletes anything not yet sent from your PC. To have your data deleted, send the developer the
 random ID shown in Settings.
@@ -294,11 +306,12 @@ owner's screenshots:
   therefore shows and sounds about 0.2 s after it is first read. Ship labels and "can't read" results show at once. A read that simply misses
   the tag or panel (nothing read there) does not break the pair for up to 3 reads (about 0.6 s); any
   other read at that place does.
-- **Steady overlay.** The overlay never moves on its own (user's decision). The far-tag pop-up and the
-  scan-panel notes are each pinned, per monitor, where the first read put them (for the far tag: the
-  first read number), saved in settings.json (`farTagPins`, `panelPins`), and move only when you drag
-  them in edit mode. Only their text and colour follow each read. There is one far-tag pop-up, for the
-  tag nearest the screen centre; the app window lists the others.
+- **Placed by the game.** The overlay finds where the game draws the ping tag and the scan panel and
+  sits there, in every ship and seat (the MOLE's bottom seat puts the panel much further right than
+  the pilot's). The notes sit on the panel's rows and are sized to match the game's text. Moves under
+  2 px are ignored so the overlay doesn't wobble, and between reads it follows the panel as the HUD
+  sways. Nothing is saved: a new session, seat or resolution measures again. There is one far-tag
+  pop-up, for the tag nearest the screen centre; the app window lists the others.
 - **A read value stays steady.** The reader often alternates, for a number that never leaves the
   screen, between the value, "Reading…" and not finding the tag. The pop-up does not: once a number is
   read, it keeps showing that value while the tag at the same place reads as "Reading…" (for up to 3 s
@@ -306,7 +319,7 @@ owner's screenshots:
   while a tag is found but not read yet; a tag elsewhere, a different number or a ship replaces the
   value at once. This is drawing only: alerts and the session log are unchanged. Other elements (SHIP,
   the panel notes) that one read misses are drawn unchanged for up to 0.6 s. Nothing is held while the
-  overlay is hidden or edit mode toggles.
+  overlay is hidden.
 - **Alert and log memory.** A ping number or a rock alerts and is logged once, and is forgotten only
   after it has been off screen (or unread) for 3 seconds, so a one-read flicker does not replay a sound.
 - **"Can't read clearly".** A panel that is found but fails validation gets one grey "Can't read
@@ -422,7 +435,7 @@ Not yet checked; each could change what the tool does or whether it should be us
   screenshot shows a stable ship-name label there (the panel seen is a party/channel label). The
   region is a guess; a false change only costs an extra colour sample.
 - **Live overlay checks.** Overlay placement on the running game (other monitors, 150 % scaling),
-  click-through, edit mode over the game, the sounds' loudness and the app window's price controls
+  click-through, the sounds' loudness and the app window's price controls
   have only been checked in replay or by tests, not against the live game.
 - **Borderless windowed** play is assumed and has not been confirmed on the owner's setup.
 - **Reader coverage** (see Reader state): digits 4 and 9, more Argo panels including an EASY badge,

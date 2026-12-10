@@ -62,11 +62,6 @@ public static class HudSizes
     public const double PillRing = 1.6;
     public const double PillPaddingX = 13;
 
-    /// <summary>The quality highlight's gold ends and corner radius.</summary>
-    public const double HighlightEdge = 2.2;
-
-    public const double HighlightCornerRadius = 8;
-
     /// <summary>Used when a font does not report its cap height.</summary>
     public const double DefaultCapRatio = 0.7;
 

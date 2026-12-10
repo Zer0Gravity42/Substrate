@@ -117,7 +117,16 @@ public sealed partial class MainViewModel
         {
             var v = value == NoneChoice || string.IsNullOrWhiteSpace(value) ? "" : value;
             if (v == _get().LoadoutGadget) return;
-            Change(s => { s.LoadoutGadget = v; Fleet.StoreActive(s); });
+            // The rock as the panel shows it now, before the gadget goes on: read later with its resistance lowered by the gadget,
+            // the panel already counts it (GadgetOnRock).
+            var rock = v.Length > 0 ? _lastPanel?.Reading : null;
+            Change(s =>
+            {
+                s.LoadoutGadget = v;
+                s.LoadoutGadgetRockMassKg = rock?.MassKg;
+                s.LoadoutGadgetRockResistancePct = rock?.ResistancePct;
+                Fleet.StoreActive(s);
+            });
             Raise(nameof(LoadoutGadget));
             RaiseLoadout();
         }
@@ -219,9 +228,26 @@ public sealed partial class MainViewModel
         var setups = CurrentSetups();
         if (mass is null || res is null || setups.Count == 0) return null;
         var s = _get();
+        if (GadgetOnRock.InFigures(gadget, mass.Value, res.Value, s.LoadoutGadgetRockMassKg, s.LoadoutGadgetRockResistancePct))
+            gadget = null; // the rock in the boxes already carries it
         if (s.ScanIncludesHead && setups[0].ResistanceFactor > 0)
             res /= setups[0].ResistanceFactor;
         return BreakPlanner.Plan(mass.Value, res.Value, setups, gadget, s.BreakMode, s.CountActiveModules);
+    }
+
+    /// <summary>The gadget advice for the rock in the boxes, with the rock's own resistance it was worked out on; null without one.</summary>
+    private (GadgetAdvice Advice, double Resistance)? AdviseGadget()
+    {
+        var mass = TryNumber(_rockMassText);
+        var res = TryNumber(_rockResistanceText);
+        var setups = CurrentSetups();
+        if (mass is null || res is null || setups.Count == 0) return null;
+        var s = _get();
+        if (s.ScanIncludesHead && setups[0].ResistanceFactor > 0)
+            res /= setups[0].ResistanceFactor;
+        return GadgetAdvisor.Advise(mass.Value, res.Value, _lastPanel?.Reading.Instability, setups, _gear.Gadgets, s.BreakMode, s.CountActiveModules) is { } advice
+            ? (advice, res.Value)
+            : null;
     }
 
     private static double? TryNumber(string text) =>
@@ -246,6 +272,11 @@ public sealed partial class MainViewModel
 
     public string VerdictHint => _break is not null ? "" : !HasGear ? "" : HeadSlots.Count == 0 ? "Pick a ship." : "Enter the rock's mass and resistance, or point the scanner at one.";
 
+    /// <summary>The throttle a head holds to break the rock, as the card's own line (empty when the rock cannot be broken).</summary>
+    public string StableLaserText => _break is { CanBreak: true, HoldPercent: { } h }
+        ? $"Estimated stable laser power: {Math.Min(100, h).ToString("0", Inv)} %."
+        : "";
+
     public IReadOnlyList<string> VerdictLines
     {
         get
@@ -268,9 +299,8 @@ public sealed partial class MainViewModel
                 lines.Add($"One head is not enough: {n.ToString(Inv)} like your best one would break it (switch to Whole crew).");
             else
                 lines.Add($"It would take {n.ToString(Inv)} heads like your best one.");
-            lines.Add(b.LinearCanBreak == (b.Through >= b.Drain)
-                ? "A second model agrees."
-                : "A second model disagrees, so treat this one as a toss-up.");
+            if (b.LinearCanBreak != (b.Through >= b.Drain))
+                lines.Add(BreakWording.UnsureExplanation);
             if (_plan?.WithoutActive is { } without)
                 lines.Add(without.CanBreak && without.HoldPercent is { } wh
                     ? $"Without active modules: hold near {Math.Min(100, wh).ToString("0", Inv)} %."
@@ -383,10 +413,10 @@ public sealed partial class MainViewModel
         _plan = Compute();
         Raise(nameof(ReachCells), nameof(ReachHeadline));
         Raise(nameof(HasGear), nameof(GearNote), nameof(LoadoutShips), nameof(LoadoutShip), nameof(HeadSlots), nameof(GadgetOptions), nameof(LoadoutGadget),
-            nameof(VerdictText), nameof(VerdictLevel), nameof(VerdictHint), nameof(VerdictLines),
+            nameof(VerdictText), nameof(VerdictLevel), nameof(VerdictHint), nameof(VerdictLines), nameof(StableLaserText),
             nameof(TrainingManufacturerNote), nameof(TrainingNameText),
             nameof(HeadSummaries), nameof(GadgetSummary), nameof(BreakSummary), nameof(VerdictDetails),
-            nameof(BreakHeadline), nameof(HeadsFootnote), nameof(GadgetRows), nameof(GadgetHint));
+            nameof(BreakHeadline), nameof(HeadsFootnote), nameof(BreakReason), nameof(GadgetRows), nameof(GadgetHint));
         Raise(EditorProperties);
     }
 }

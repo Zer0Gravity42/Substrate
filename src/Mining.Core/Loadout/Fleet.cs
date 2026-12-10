@@ -64,6 +64,31 @@ public static class Fleet
         return changed;
     }
 
+    /// <summary>
+    /// Gives every saved ship type the gear table's own spelling (<paramref name="tableName"/> returns it, or null for a type the
+    /// table lacks, which is left alone). Returns whether anything changed.
+    /// </summary>
+    public static bool MatchTypes(Settings s, Func<string?, string?> tableName)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        ArgumentNullException.ThrowIfNull(tableName);
+        var changed = false;
+        if (tableName(s.LoadoutShip) is { } loadout && loadout != s.LoadoutShip)
+        {
+            s.LoadoutShip = loadout;
+            changed = true;
+        }
+        foreach (var ship in s.Fleet ?? [])
+        {
+            if (tableName(ship.ShipType) is { } type && type != ship.ShipType)
+            {
+                ship.ShipType = type;
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
     /// <summary>Adds a ship of the given type with the given nickname, makes it the active one, and returns it.</summary>
     public static FleetShip Add(Settings s, string shipType, string? name)
     {

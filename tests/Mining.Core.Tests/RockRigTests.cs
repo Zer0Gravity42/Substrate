@@ -16,11 +16,36 @@ public class RockRigTests
     private static PanelReading Rock(double mass, double resistance) =>
         new(new PixelRect(0, 0, 10, 10), mass, resistance, 970, Badge.Easy, new PixelRect(0, 0, 10, 10), 38.34, [], 0.92);
 
+    // The 2026-12-09 capture: 12,458 kg at 36 %, the game's badge red IMPOSSIBLE, one Helix I with two Rieger-C3 modules that
+    // breaks it at about half throttle.
+    private static PanelReading ImpossibleBadge(double mass, double resistance) => Rock(mass, resistance) with { Badge = Badge.Impossible };
+
+    private static Settings HelixI() => new()
+    {
+        LoadoutShip = "Argo MOLE",
+        LoadoutHeads = ["Helix I Mining Laser|Rieger-C3 Module|Rieger-C3 Module", "", ""],
+        BreakMode = BreakMode.Solo,
+    };
+
+    [Fact]
+    public void The_verdict_is_the_maths_whatever_the_games_badge_says()
+    {
+        Assert.Equal(BreakVerdict.Yes, RockRig.Verdict(ImpossibleBadge(12_458, 36), HelixI(), GearCatalog.Default)!.Verdict);
+        Assert.Equal(RockRig.Verdict(Rock(12_458, 36), HelixI(), GearCatalog.Default)!.Verdict,
+            RockRig.Verdict(ImpossibleBadge(12_458, 36), HelixI(), GearCatalog.Default)!.Verdict);
+    }
+
+    [Fact]
+    public void A_rock_far_too_heavy_for_the_rig_is_a_clear_no_and_with_no_rig_there_is_no_verdict()
+    {
+        Assert.Equal(BreakVerdict.No, RockRig.Verdict(Rock(400_000, 90), HelixI(), GearCatalog.Default)!.Verdict);
+        Assert.Null(RockRig.Verdict(ImpossibleBadge(12_458, 36), new Settings(), GearCatalog.Default));
+    }
+
     [Fact]
     public void The_saved_ship_gets_one_setup_per_seat_with_its_heads_and_modules()
     {
         var gear = GearCatalog.Default;
-        if (gear.IsEmpty) return; // the gear tables are local data, not in git
         var s = new Settings { LoadoutShip = "Argo MOLE", LoadoutHeads = [.. Helix2] };
 
         var setups = RockRig.Setups(s, gear);
@@ -35,7 +60,6 @@ public class RockRigTests
     public void A_seat_with_no_saved_head_takes_its_default_and_no_modules()
     {
         var gear = GearCatalog.Default;
-        if (gear.IsEmpty) return;
         var setups = RockRig.Setups(new Settings { LoadoutShip = "Argo MOLE" }, gear);
         Assert.Equal(3, setups.Count);
         Assert.All(setups, h => Assert.All(h.Modules, _ => Assert.Fail("no modules were saved")));
@@ -53,7 +77,6 @@ public class RockRigTests
     public void The_reference_rig_cannot_break_the_reference_rock()
     {
         var gear = GearCatalog.Default;
-        if (gear.IsEmpty) return;
         var verdict = RockRig.Verdict(Rock(95129, 86), new Settings { LoadoutShip = "Argo MOLE", LoadoutHeads = [.. Helix2] }, gear)!;
         Assert.Equal(BreakVerdict.No, verdict.Verdict);
         Assert.InRange(verdict.Drain, 19025, 19027);
@@ -63,7 +86,6 @@ public class RockRigTests
     public void A_scanner_resistance_that_includes_the_laser_is_divided_back_out_first()
     {
         var gear = GearCatalog.Default;
-        if (gear.IsEmpty) return;
         var plain = new Settings { LoadoutShip = "Argo MOLE", LoadoutHeads = [.. Helix2] };
         var includes = new Settings { LoadoutShip = "Argo MOLE", LoadoutHeads = [.. Helix2], ScanIncludesHead = true };
 
@@ -80,6 +102,24 @@ public class RockRigTests
         var s = new Settings { LoadoutShip = "Argo MOLE" };
         Assert.Null(RockRig.Verdict(Rock(0, 0) with { MassKg = null }, s, gear));
         Assert.Null(RockRig.Verdict(Rock(0, 0) with { ResistancePct = null }, s, gear));
+    }
+
+    [Fact]
+    public void A_gadget_is_advised_only_while_none_is_applied()
+    {
+        var gear = new GearCatalog(null,
+            [new LaserHead("Plain", 1, 0, 3000, 300, 0, 60, 180)],
+            [],
+            [new Gadget("Sabir", -50, 15, 50, 0, 0)],
+            [new MiningShip("Test Ship", [new ShipSeat("Head 1", 1, false, "Plain")])]);
+        var s = new Settings { LoadoutShip = "Test Ship" };
+
+        var advice = RockRig.AdviseGadget(Rock(9_500, 50), s, gear)!;
+        Assert.Equal(GadgetNeed.Required, advice.Need);
+        Assert.Equal("Sabir", advice.Gadget!.Name);
+
+        s.LoadoutGadget = "Sabir";
+        Assert.Null(RockRig.AdviseGadget(Rock(9_500, 50), s, gear));
     }
 
     [Fact]

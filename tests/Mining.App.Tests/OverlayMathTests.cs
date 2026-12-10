@@ -106,6 +106,29 @@ public class OverlayMathTests
         Assert.Equal(expected, OverlayMath.ClearOfPrevious(top, previousBottom), 9);
     }
 
+    [Theory]
+    [InlineData(17, 1.0)] // pilot seat, 4K
+    [InlineData(21, 1.0)] // MOLE bottom seat, 4K
+    [InlineData(9, 0.5)] // 1080p
+    public void Notes_leave_a_clear_gap_after_the_panel(int rowHeight, double ui)
+    {
+        // Owner, 2026-12-08: "always enough space between our overlay and the actual panel". The notes start one and a half
+        // row-text heights right of the rows' last column (the old -6 nudge left almost none: "8600.53").
+        var row = new PixelRect(2700, 1400, 300, rowHeight);
+        var layout = OverlayDefaults.Sized(OverlayElements.CloseNotes, rowHeight, ui);
+        var (x, _, _) = OverlayMath.Place(row, layout, 1.0, new System.Windows.Size(120, 20), Placement.RightOfRows, ui);
+        Assert.Equal(row.X + row.Width + 1.5 * rowHeight, x, 1.0);
+    }
+
+    [Fact]
+    public void Notes_sized_from_the_game_text_stay_on_their_rows()
+    {
+        // Replay of both MOLE seats, 2026-12-08: a note's box (text and padding) is taller than the game's row spacing, so
+        // clearing the note above pushed each row's note a few px further down. Sized from the rows' own text they cannot overlap.
+        Assert.Equal(1292, OverlayMath.NoteTop(1292, previousBottom: 1297, textHeight: 17), 9);
+        Assert.Equal(1297, OverlayMath.NoteTop(1292, previousBottom: 1297, textHeight: 0), 9); // unmeasured: still cleared
+    }
+
     [Fact]
     public void Scaled_up_row_notes_stack_without_overlapping()
     {
@@ -147,5 +170,57 @@ public class OverlayMathTests
         var expected = OverlayMath.Place(Anchor, new ElementLayout(), 1.0, Natural, Placement.CenteredAbove);
 
         Assert.Equal(expected, OverlayMath.Place(Anchor, new ElementLayout(), 0, Natural, Placement.CenteredAbove, double.NaN));
+    }
+
+    [Fact]
+    public void DefaultsMatchTheOwnersLayout()
+    {
+        Assert.Equal(new ElementLayout(1.464, 10, 0), OverlayDefaults.For(OverlayElements.CloseNotes));
+        Assert.Equal(new ElementLayout(1.331, -19, 54), OverlayDefaults.For(OverlayElements.TopLine));
+        Assert.Equal(new ElementLayout(1.464, -5, 28), OverlayDefaults.For(OverlayElements.BreakPill));
+        Assert.Equal(new ElementLayout(1.0, -2, -3), OverlayDefaults.For(OverlayElements.FarTag));
+        Assert.Throws<ArgumentOutOfRangeException>(() => OverlayDefaults.For("badgePill"));
+    }
+
+    [Theory]
+    [InlineData(28, 1.0)] // pilot seat, 4K
+    [InlineData(36, 1.0)] // MOLE bottom seat, 4K
+    [InlineData(14, 0.5)] // 1080p
+    public void NotesSitCentredOnTheirRow(int rowHeight, double ui)
+    {
+        // Owner, 2026-12-08 replay of both seats: the old 39 px nudge put every note one row low.
+        var row = new PixelRect(2700, 1400, 300, rowHeight);
+        var layout = OverlayDefaults.Sized(OverlayElements.CloseNotes, rowHeight, ui);
+        var natural = new System.Windows.Size(120, 20);
+        var (_, y, scale) = OverlayMath.Place(row, layout, 1.0, natural, Placement.RightOfRows, ui);
+        Assert.Equal(row.Y + row.Height / 2.0, y + natural.Height * scale / 2, 0.5);
+    }
+
+    [Theory]
+    [InlineData(20, 10, 1.0, 2.0)] // 4K: game row text 20 px, overlay text 10 reference px
+    [InlineData(10, 10, 0.5, 2.0)] // 1080p: the same HUD, half the pixels
+    [InlineData(1000, 10, 1.0, 3.0)] // a bad measurement is held to the largest size
+    [InlineData(1, 10, 1.0, 0.75)] // and to the smallest
+    public void SizeMatchesTheGameText(double textHeight, double natural, double ui, double expected)
+    {
+        Assert.Equal(expected, OverlayMath.SizeFor(textHeight, natural, ui, fallback: 1.464), 9);
+    }
+
+    [Fact]
+    public void UnknownTextHeightUsesTheFallback()
+    {
+        Assert.Equal(1.464, OverlayMath.SizeFor(0, 10, 1.0, fallback: 1.464), 9);
+        Assert.Equal(1.464, OverlayMath.SizeFor(double.NaN, 10, 1.0, fallback: 1.464), 9);
+    }
+
+    [Fact]
+    public void SizedElementsFollowTheTextTheyAreBasedOn()
+    {
+        Assert.Equal(1.9, OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).Scale, 9);
+        Assert.Equal(1.9, OverlayDefaults.Sized(OverlayElements.BreakPill, 19, 1.0).Scale, 9);
+        Assert.Equal(1.9 * 1.331 / 1.464, OverlayDefaults.Sized(OverlayElements.TopLine, 19, 1.0).Scale, 9);
+        Assert.Equal(2.0, OverlayDefaults.Sized(OverlayElements.FarTag, 2 * HudSizes.TagHeight, 1.0).Scale, 9);
+        Assert.Equal((19, 0), (OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).OffsetX, OverlayDefaults.Sized(OverlayElements.CloseNotes, 19, 1.0).OffsetY));
+        Assert.Equal(OverlayDefaults.For(OverlayElements.TopLine), OverlayDefaults.Sized(OverlayElements.TopLine, 0, 1.0));
     }
 }

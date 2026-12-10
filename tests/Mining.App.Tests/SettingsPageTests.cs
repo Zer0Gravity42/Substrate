@@ -16,7 +16,7 @@ public class SettingsPageTests
     public void Theme_swatches_list_every_theme_and_a_click_picks_one()
     {
         var vm = Vm();
-        Assert.Equal(["Graphite Gold", "Lilac", "Foundry", "Deep Space", "Steel"], vm.ThemeSwatches.Select(s => s.Name));
+        Assert.Equal(["Graphite Gold", "Lilac", "Foundry", "Deep Space", "Steel", "Verdant", "Ember"], vm.ThemeSwatches.Select(s => s.Name));
         Assert.True(vm.ThemeSwatches[0].IsSelected);
         Assert.Equal("#FBC02D", vm.ThemeSwatches[0].Accent);
 
@@ -55,28 +55,12 @@ public class SettingsPageTests
     public void The_minimum_readable_height_is_a_whole_number_of_pixels()
     {
         var vm = Vm();
-        Assert.Equal("2000", vm.MinReadableHeightText);
-        vm.MinReadableHeightText = "1440";
-        Assert.Equal(1440, _settings.MinReadableHeight);
-        vm.MinReadableHeightText = "-5";
-        Assert.Equal(1440, _settings.MinReadableHeight);
         Assert.Equal("1440", vm.MinReadableHeightText);
-    }
-
-    [Fact]
-    public void Reset_overlay_positions_clears_every_saved_place_and_pin()
-    {
-        _settings.Layouts[Settings.LayoutKey("m", "farTag")] = new ElementLayout(1.5, 10, -20);
-        _settings.PanelPins["m"] = new PanelPin(new Mining.Core.Reading.PixelRect(1, 2, 300, 400), new Mining.Core.Reading.PixelRect(5, 6, 100, 10), 18,
-            new Mining.Core.Reading.PixelRect(7, 8, 60, 12), 3840, 2160);
-        var vm = Vm();
-
-        vm.ResetOverlayPositionsCommand.Execute(null);
-
-        Assert.Empty(_settings.Layouts);
-        Assert.Empty(_settings.PanelPins);
-        Assert.Empty(_settings.FarTagPins);
-        Assert.Contains("reset", vm.ResetOverlayText, StringComparison.OrdinalIgnoreCase);
+        vm.MinReadableHeightText = "1200";
+        Assert.Equal(1200, _settings.MinReadableHeight);
+        vm.MinReadableHeightText = "-5";
+        Assert.Equal(1200, _settings.MinReadableHeight);
+        Assert.Equal("1200", vm.MinReadableHeightText);
     }
 
     [Fact]

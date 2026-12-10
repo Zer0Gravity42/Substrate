@@ -276,7 +276,7 @@ if (digitSet.Templates.Count == 0 || iconSet.Templates.Count == 0)
 Console.WriteLine($"templates: {templates} ({digitSet.Templates.Count} digit, {iconSet.Templates.Count} icon)");
 Console.WriteLine($"trained characters: {string.Join(" ", digitSet.TrainedNames.Order(StringComparer.Ordinal))}; icons: {string.Join(" ", iconSet.TrainedNames.Order(StringComparer.Ordinal))}");
 
-var pingReader = new TemplatePingReader(digitSet, iconSet);
+var pingReader = new TemplatePingReader(digitSet, iconSet) { LearnedFinderEvery = 1 }; // frames here are unrelated: no waiting between tries
 IPingReader scoredPingReader = pingReader;
 Mining.Reader.Ocr.OcrTextReader? ocrReader = null;
 if (fonts is not null)

@@ -13,6 +13,7 @@ using Mining.Core.Overlay;
 using Mining.Core.Pipeline;
 using Mining.Core.Pricing;
 using Mining.Core.Reading;
+using Mining.Core.Stats;
 using Mining.Core.Training;
 
 namespace Mining.App.ViewModels;
@@ -38,7 +39,6 @@ public sealed partial class MainViewModel : ObservableObject
     private PanelView? _lastPanel;
     private DateTimeOffset _lastPanelAt;
     private string _oreSearch = "";
-    private string _maxMassText;
     private PriceBook? _prices;
     private MarketBook? _market;
     private StationModifiers? _yields;
@@ -59,11 +59,9 @@ public sealed partial class MainViewModel : ObservableObject
             .OrderByDescending(o => o.Rarity).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase)
             .Select(o => new OreChoice(o.Name, s.TargetOres.Contains(o.Name), OnOreToggled, o.Rarity))
             .ToList();
-        _maxMassText = MassText(s.MaxMassKg);
         ExportLogCommand = new RelayCommand(ExportLog);
         OpenAutoFolderCommand = new RelayCommand(OpenAutoFolder);
         MakeAutoZipCommand = new RelayCommand(MakeAutoZip);
-        SaveUploadCodeCommand = new RelayCommand(SaveUploadCodeFromDraft);
         SendUploadNowCommand = new RelayCommand(() => SendUploadNow?.Invoke());
         TestTargetSoundCommand = new RelayCommand(() => TestSound(new Alert(AlertKind.TargetFound, "Test: target found", null)));
         TestQualitySoundCommand = new RelayCommand(() => TestSound(new Alert(AlertKind.QualityHit, "Test: quality hit", "Iron, 874")));
@@ -646,13 +644,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>A hotkey changed and was saved; the app re-registers both hotkey paths.</summary>
     public event Action? HotkeysChanged;
 
-    /// <summary>The edit-overlay hotkey as text, e.g. "Ctrl+Alt+E". Invalid or duplicate input is refused with a notice.</summary>
-    public string EditModeHotkeyText
-    {
-        get => _get().EditModeHotkey;
-        set => ChangeHotkey(HotkeyAction.EditMode, value);
-    }
-
     public string ThatWasWrongHotkeyText
     {
         get => _get().ThatWasWrongHotkey;
@@ -703,7 +694,7 @@ public sealed partial class MainViewModel : ObservableObject
             Change(x => HotkeySettings.TryChange(x, action, text));
             HotkeysChanged?.Invoke();
         }
-        Raise(nameof(EditModeHotkeyText), nameof(ThatWasWrongHotkeyText), nameof(MuteHotkeyText), nameof(TrainingCaptureHotkeyText),
+        Raise(nameof(ThatWasWrongHotkeyText), nameof(MuteHotkeyText), nameof(TrainingCaptureHotkeyText),
             nameof(HotkeyHintText), nameof(SoundsLabel), nameof(TrainingNameText));
     }
 
@@ -812,7 +803,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(result);
         if (result.Ok) _autoCaptures++;
-        var noun = _autoCaptures == 1 ? "hard frame" : "hard frames";
+        var noun = _autoCaptures == 1 ? "frame" : "frames";
         AutoCaptureText = result.Ok
             ? $"Auto capture: {_autoCaptures.ToString(Inv)} {noun} saved this session, last at {Clock().ToString("HH:mm", Inv)} ({why})"
               + (full ? "; the session's limit is reached" : "")
@@ -854,34 +845,6 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
-
-    /// <summary>Blank = off; otherwise a whole number of kg above 0.</summary>
-    public string MaxMassText
-    {
-        get => _maxMassText;
-        set
-        {
-            var text = (value ?? "").Trim();
-            if (text.Length == 0)
-            {
-                Change(s => s.MaxMassKg = null);
-                _maxMassText = "";
-            }
-            else if (int.TryParse(text, NumberStyles.Integer | NumberStyles.AllowThousands, Inv, out var kg) && kg > 0)
-            {
-                Change(s => s.MaxMassKg = kg);
-                _maxMassText = MassText(kg);
-            }
-            else
-            {
-                Notify($"Max mass \"{text}\" is not a whole number of kg above 0; not changed");
-                _maxMassText = MassText(_get().MaxMassKg);
-            }
-            Raise();
-        }
-    }
-
-    private static string MassText(int? kg) => kg?.ToString(Inv) ?? "";
 
     public bool ShowSellValue
     {
@@ -948,6 +911,20 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>The ping tag's size, 0.75..2.0 (see Settings.PingSize); NaN or infinity is rejected.</summary>
+    public double PingSize
+    {
+        get => _get().PingSize;
+        set
+        {
+            if (!double.IsFinite(value))
+                Notify("Ping size must be a number; not changed");
+            else
+                Change(s => s.PingSize = Settings.ClampPingSize(value));
+            Raise();
+        }
+    }
+
     /// <summary>0.3..1.0; NaN or infinity is rejected.</summary>
     public double Opacity
     {
@@ -986,12 +963,6 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
     /// <summary>The overlay's panel group follows the game's panel as the HUD sways with the ship.</summary>
-    public bool FollowPanelDrift
-    {
-        get => _get().FollowPanelDrift;
-        set { Change(s => s.FollowPanelDrift = value); Raise(); }
-    }
-
     public bool ShowTopLine
     {
         get => _get().ShowTopLine;
@@ -1002,12 +973,6 @@ public sealed partial class MainViewModel : ObservableObject
     {
         get => _get().ShowRarityColour;
         set { Change(s => s.ShowRarityColour = value); Raise(); }
-    }
-
-    public bool ShowQualityRing
-    {
-        get => _get().ShowQualityRing;
-        set { Change(s => s.ShowQualityRing = value); Raise(); }
     }
 
     public bool ShowBreakPill
@@ -1131,6 +1096,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void Change(Action<Settings> mutate)
     {
         var s = _get();
+        var before = _stats is { IsSharing: true } ? SettingsDiff.Take(s) : null;
         mutate(s);
         try
         {
@@ -1140,5 +1106,9 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Notify($"Settings not saved: {ex.Message}");
         }
+        // Which settings the player changes is counted for the shared summary by name only (never the value).
+        if (before is not null)
+            foreach (var name in SettingsDiff.Changed(before, SettingsDiff.Take(s)))
+                _stats?.SettingChanged(name);
     }
 }

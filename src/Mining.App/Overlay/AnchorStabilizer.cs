@@ -6,8 +6,7 @@ namespace Mining.App.Overlay;
 
 /// <summary>
 /// Keeps the overlay from flickering between reads. Positions are not its concern: the far-tag pop-up and the
-/// scan-panel group are pinned (<see cref="FarTagPinner"/>, <see cref="PanelPinner"/>) and never follow the
-/// game's boxes. It is drawing only: the pipeline's results (<see cref="ReadConfirmer"/>, alerts, the session
+/// scan-panel group are placed by <see cref="FarTagPlacer"/> and <see cref="PanelGeometry"/>. It is drawing only: the pipeline's results (<see cref="ReadConfirmer"/>, alerts, the session
 /// log) are decided before this and are never changed by it. Never throws. Not thread-safe.
 /// <para>
 /// The far-tag slot holds a read value steady while its number stays on screen. The reader often alternates
@@ -25,7 +24,7 @@ namespace Mining.App.Overlay;
 /// A tag that is not a remembered value ("Reading…", SHIP, SALVAGE) and the panel group get the short
 /// <see cref="PresenceGrace"/> instead: missed for a read, they are drawn again exactly as they were for up to
 /// that long, and the next read replaces them. Everything is forgotten on <see cref="Reset"/> (the overlay
-/// inactive or hidden, edit mode toggled) and on a new frame size.
+/// inactive or hidden) and on a new frame size.
 /// </para>
 /// </summary>
 public sealed class AnchorStabilizer
@@ -85,7 +84,7 @@ public sealed class AnchorStabilizer
         }
     }
 
-    /// <summary>Forgets every held element and the held far-tag value (the overlay went inactive, or edit mode toggled).</summary>
+    /// <summary>Forgets every held element and the held far-tag value (the overlay went inactive).</summary>
     public void Reset()
     {
         _tag.Drawn = [];
@@ -95,7 +94,7 @@ public sealed class AnchorStabilizer
 
     /// <summary>
     /// The far tag to draw (see the class summary). <paramref name="ping"/> is this read's ping for the slot
-    /// (<see cref="FarTagPinner.Pick"/>) and <paramref name="drawn"/> the tag drawn for it as read; either null
+    /// (<see cref="FarTagPlacer.Pick"/>) and <paramref name="drawn"/> the tag drawn for it as read; either null
     /// = no tag this read.
     /// </summary>
     public IReadOnlyList<OverlayItem> HoldTag(PingView? ping, FarTagItem? drawn)
@@ -111,7 +110,7 @@ public sealed class AnchorStabilizer
             return Hold(_tag, []);
         }
 
-        if (FarTagPinner.IsNumberRead(ping))
+        if (FarTagPlacer.IsNumberRead(ping))
         {
             _value = new Value(drawn, ping.Result.Bounds, _now, _now);
             _tag.Drawn = []; // a held "Reading…" or SHIP never comes back over a value
@@ -121,8 +120,10 @@ public sealed class AnchorStabilizer
         if (ping.Tag?.Kind == TagKind.Unsure && _value is { } value && ReadConfirmer.Near(value.Bounds, ping.Result.Bounds)
             && _now - value.Read <= FarTagHold)
         {
-            _value = value with { Bounds = ping.Result.Bounds, Seen = _now };
-            return [value.Drawn];
+            // The value stays, drawn where the ping is now placed (live placement: the ping may have moved).
+            var moved = value.Drawn with { Anchor = drawn.Anchor };
+            _value = value with { Drawn = moved, Bounds = ping.Result.Bounds, Seen = _now };
+            return [moved];
         }
 
         _value = null; // unread elsewhere, past the hold, or another kind of tag: never the old value

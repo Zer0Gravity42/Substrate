@@ -24,7 +24,7 @@ public sealed class SettingsStore
         WriteIndented = true,
         // Readable "Ctrl+Alt+E" in the file instead of an escaped plus sign (a local file, never put in a web page).
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        Converters = { new TolerantEnumConverterFactory(), new TolerantPinsConverter<PanelPin>(), new TolerantPinsConverter<FarTagPin>() },
+        Converters = { new TolerantEnumConverterFactory() },
     };
 
     private readonly string _path;
@@ -171,6 +171,14 @@ public sealed class SettingsStore
         }
         s.TargetOres = targets;
 
+        var favourites = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in s.FavouriteBlueprints ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(id))
+                favourites.Add(id.Trim().ToLowerInvariant());
+        }
+        s.FavouriteBlueprints = favourites;
+
         var overrides = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, threshold) in s.QualityOverrides ?? [])
         {
@@ -178,30 +186,6 @@ public sealed class SettingsStore
                 overrides[name] = ClampQuality(threshold);
         }
         s.QualityOverrides = overrides;
-
-        var layouts = new Dictionary<string, ElementLayout>();
-        foreach (var (key, layout) in s.Layouts ?? [])
-        {
-            if (layout is not null)
-                layouts[key] = layout.Clamped();
-        }
-        s.Layouts = layouts;
-
-        var pins = new Dictionary<string, PanelPin>();
-        foreach (var (key, pin) in s.PanelPins ?? [])
-        {
-            if (!string.IsNullOrWhiteSpace(key) && pin is { IsUsable: true })
-                pins[key] = pin;
-        }
-        s.PanelPins = pins;
-
-        var tagPins = new Dictionary<string, FarTagPin>();
-        foreach (var (key, pin) in s.FarTagPins ?? [])
-        {
-            if (!string.IsNullOrWhiteSpace(key) && pin is { IsUsable: true })
-                tagPins[key] = pin;
-        }
-        s.FarTagPins = tagPins;
 
         s.MethodBaseYields = CaseInsensitive(s.MethodBaseYields);
         var stationOverrides = new Dictionary<string, Dictionary<string, double>>(StringComparer.OrdinalIgnoreCase);
@@ -217,10 +201,17 @@ public sealed class SettingsStore
         s.QualityThreshold = ClampQuality(s.QualityThreshold);
         if (!Enum.IsDefined(s.PriceMode))
             s.PriceMode = PriceMode.InGamePlusMarketWhenHigher;
-        s.MinReadableHeight = Math.Max(0, s.MinReadableHeight);
+        s.MinReadableHeight = s.MinReadableHeight == Settings.OldDefaultMinReadableHeight ? Settings.DefaultMinReadableHeight : Math.Max(0, s.MinReadableHeight);
+        if (!s.TrainingOptOutApplied)
+        {
+            s.AutoTrainingCapture = true;
+            s.SendFrames = true;
+            s.TrainingOptOutApplied = true;
+        }
         s.OverlayOpacity = double.IsNaN(s.OverlayOpacity)
             ? Settings.MaxOpacity
             : Math.Clamp(s.OverlayOpacity, Settings.MinOpacity, Settings.MaxOpacity);
+        s.PingSize = Settings.ClampPingSize(s.PingSize);
 
         return s;
     }

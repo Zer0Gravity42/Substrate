@@ -60,11 +60,11 @@ public class RefineryTrackerTests
         Assert.Empty(_book.All);
 
         t.Take(Levski, Screen(Processing(1, 500, ("Iron", 874, 235))), T0.AddSeconds(100));
-        t.Take(Levski, Screen(Processing(1, 480, ("Iron", 874, 235))), T0.AddSeconds(120)); // same order, 20 s apart
+        t.Take(Levski, Screen(Processing(1, 460, ("Iron", 874, 235))), T0.AddSeconds(140)); // same order, 40 s apart
         Assert.Empty(_book.All);
 
-        t.Take(Levski, Screen(Processing(1, 465, ("Iron", 874, 235))), T0.AddSeconds(135));
-        t.Take(Levski, Screen(Processing(1, 400, ("Iron", 874, 235))), T0.AddSeconds(136)); // the clock jumped: not the same
+        t.Take(Levski, Screen(Processing(1, 425, ("Iron", 874, 235))), T0.AddSeconds(175));
+        t.Take(Levski, Screen(Processing(1, 360, ("Iron", 874, 235))), T0.AddSeconds(176)); // the clock jumped: not the same
         Assert.Empty(_book.All);
     }
 

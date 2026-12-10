@@ -7,7 +7,7 @@ namespace Mining.App.Themes;
 public sealed record ThemeInfo(string Id, string Name, IReadOnlyDictionary<string, string> Tokens);
 
 /// <summary>
-/// The app window's themes, the owner's five palettes (docs/mockups/palettes, 2026-12-04): Graphite Gold is the default.
+/// The app window's themes: the owner's five palettes (docs/mockups/palettes, 2026-12-04) and two added later. Graphite Gold is the default.
 /// A theme is a dictionary of brushes merged into the application's resources under fixed keys (Bg, Rail, Card, Raised,
 /// Field, Line, Text, Muted, Accent, OnAccent, Seam, Focus, Good, Warn, Bad, Unsure, Gold, OnGold, Logo and the rarity
 /// tiers Legendary, Epic, Rare, Uncommon, Common, Ground). Pages use them as DynamicResource, so a switch repaints at once.
@@ -88,6 +88,13 @@ public static class ThemeManager
         T("steel", "Steel", "#131518", "#0E1012", "#1B1E22", "#24282D", "#202327", "#33383F", "#E4E7EB", "#989FA9",
             "#9DB8D6", "#0F1925", "#9DB8D6", "#6DC391", "#E0B860", "#E87878", "#B9AEEB",
             "#FF9433", "#BC86F7", "#4C98FF", "#84CC52", "#E4E7EB", "#969CA6", "#E4E7EB"),
+        // Added 2026-12-07 at the owner's ask: a jade green and an ember orange, each on a ground tinted toward it.
+        T("verdant", "Verdant", "#101513", "#0B0F0D", "#17201C", "#1F2A25", "#1B2420", "#2C3A34", "#E2EDE7", "#93A69C",
+            "#4FD1A5", "#05211A", "#4FD1A5", "#9AD25E", "#E8B95C", "#EE7579", "#93C3EE",
+            "#FF9330", "#BE8AF7", "#56A0FA", "#8ACC55", "#E4EBE7", "#919F98", "#E2EDE7"),
+        T("ember", "Ember", "#151110", "#0F0C0B", "#1F1916", "#29211D", "#241D19", "#3A2F2A", "#F0E6E0", "#A8978E",
+            "#FF7A45", "#2A0E03", "#FFA27D", "#6FC48C", "#F0C060", "#E9607E", "#98C3EA",
+            "#FFB02E", "#C38BF6", "#5DA2F6", "#8DCB55", "#E8E1DC", "#A1928A", "#F0E6E0"),
     ];
 
     /// <summary>The theme of an id, or the default for an unknown or blank one.</summary>

@@ -12,15 +12,21 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- DPAPI for the Discord account token (Account/DpapiProtector). -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="Data\ores.json" LogicalName="Mining.Core.Data.ores.json" />
     <EmbeddedResource Include="Data\ore-atlas.json" LogicalName="Mining.Core.Data.ore-atlas.json" />
-    <!-- The atlas built from third-party game data (git-ignored): embedded only where the file exists. -->
+    <EmbeddedResource Include="Data\blueprints.json" LogicalName="Mining.Core.Data.blueprints.json" />
+    <EmbeddedResource Include="Data\blueprints.local.json" LogicalName="Mining.Core.Data.blueprints.local.json" Condition="Exists('Data\blueprints.local.json')" />
+    <!-- A local atlas (git-ignored) replaces the committed one: embedded only where the file exists. -->
     <EmbeddedResource Include="Data\ore-atlas.local.json" LogicalName="Mining.Core.Data.ore-atlas.local.json" Condition="Exists('Data\ore-atlas.local.json')" />
     <EmbeddedResource Include="Data\ore-quality.json" LogicalName="Mining.Core.Data.ore-quality.json" />
     <!-- The quality values built from a public wiki page (git-ignored): embedded only where the file exists. -->
     <EmbeddedResource Include="Data\ore-quality.local.json" LogicalName="Mining.Core.Data.ore-quality.local.json" Condition="Exists('Data\ore-quality.local.json')" />
     <EmbeddedResource Include="Data\mining-gear.json" LogicalName="Mining.Core.Data.mining-gear.json" />
-    <EmbeddedResource Include="Data\mining-gear.local.json" LogicalName="Mining.Core.Data.mining-gear.local.json" Condition="Exists('Data\mining-gear.local.json')" />
   </ItemGroup>
 
 </Project>

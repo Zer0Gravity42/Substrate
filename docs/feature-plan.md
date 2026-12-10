@@ -16,7 +16,7 @@ needs the owner's go-ahead first); **UEX** = uexcorp.space over the network; **U
 | 1 | Scan page: location (system, from the game log or picked), ship, target ores as chips with a plus, signature matches with rarity, cluster chart (far); up close to a rock only: the deposit, break verdict banner, heads with solo requirement, clickable gadgets; reader details on their own Reader page | Done 2026-12-04 |
 | 2 | Ore Finder: where each ore is (share per place), rarity, where to sell (UEX terminals, with report age), blueprints that use it | Done 2026-12-04 |
 | 3 | Refinery: work orders tracked with a done badge (done 2026-12-04); yield, cost and time calculator | Part done |
-| 4 | Loadout and break verdict: can this rock be broken solo, or how many heads | Page done 2026-12-04 (ship, heads, modules, gadget, the scanner's rock); the overlay shows a CAN / CANNOT BREAK pill from the same rig (placement to check in game, movable in edit mode) |
+| 4 | Loadout and break verdict: can this rock be broken solo, or how many heads | Page done 2026-12-04 (ship, heads, modules, gadget, the scanner's rock); the overlay shows a CAN / CANNOT BREAK pill from the same rig (placed under the game's badge; placement to check in game) |
 | 5 | Blueprints: recipes, which ores feed them, owned blueprints live | Owned blueprints done 2026-12-04 (read from the game log; marked OWNED in the Ore Finder). Recipes and missions still planned |
 | 6 | Notes | Planned |
 | 7 | Terminal prices to UEX | Planned (UEX account) |
@@ -80,8 +80,7 @@ needs the owner's go-ahead first); **UEX** = uexcorp.space over the network; **U
 - **Game.log:** owner OK'd it for owned blueprints (2026-12-04). Own trades and "where am I" would need a fresh OK.
 - **Game data:** recipes, hardware, places and refining figures need tables made from game data. Source: our own
   extraction from the game files, or a public extract (UEX, scmdb)?
-- **Game-data licences:** the where-to-find and blueprint tables come from SCMDB (CC BY-NC-ND: no reworked copies may be shared) and prices from UEX (personal, non-commercial use). The tables are built into this private copy of the app from a git-ignored file (`src/Mining.Core/Data/ore-atlas.local.json`, made by `C:MiningTraining
-esearchscriptsuild_atlas.py`). Before the app is public: ask SCMDB and UEX for permission, or make the app fetch the data itself at run time.
+- **Game-data licences:** the where-to-find and blueprint tables come from SCMDB (CC BY-NC-ND 4.0) and ship with the app, credited in NOTICE. Prices come from UEX at run time (personal, non-commercial use).
 - **Servers:** feedback, shared refinery workloads and updates need a service of our own, or are left out.
 - **Publishing:** the branch name and earlier commit messages still name the app that inspired this; say whether to
   squash the history before the repository goes public.

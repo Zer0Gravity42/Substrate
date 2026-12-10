@@ -112,9 +112,9 @@ public sealed class LabelColumnFinder
 
     /// <summary>
     /// The last column again, at its last size and within <see cref="GlanceMargin"/> units of its anchor: a few
-    /// milliseconds where a full look takes hundreds. Null when it is not there at its trial bar.
+    /// milliseconds where a full look takes hundreds. Null when it is not there at its trial bar (or <paramref name="floor"/>).
     /// </summary>
-    public LabelColumn? Glance(Frame f, LabelColumn last)
+    public LabelColumn? Glance(Frame f, LabelColumn last, double? floor = null)
     {
         ArgumentNullException.ThrowIfNull(f);
         ArgumentNullException.ThrowIfNull(last);
@@ -127,7 +127,7 @@ public sealed class LabelColumnFinder
         var y1 = Math.Min(f.Height, (int)Math.Round(last.Y + shape.Grey.Height * last.Scale) + m);
         if (x1 - x0 < 8 || y1 - y0 < 8) return null;
         var plane = GreyPlane.FromFrame(f, layout.Ink, x0, y0, x1 - x0, y1 - y0);
-        if (Find(plane, shape, [last.Scale]) is not { } c || c.Score < layout.Bar - _layouts.Trial) return null;
+        if (Find(plane, shape, [last.Scale]) is not { } c || c.Score < (floor ?? layout.Bar - _layouts.Trial)) return null;
         return c with { X = c.X + x0, Y = c.Y + y0, Ink = layout.Ink };
     }
 
@@ -161,28 +161,53 @@ public sealed class LabelColumnFinder
         {
             var layout = _layouts.ByLetter[shape.Letter];
             if (!inks.TryGetValue(layout.Ink, out var plane))
-                inks[layout.Ink] = plane = GreyPlane.FromFrame(f, layout.Ink, band.X, band.Y, band.W, band.H);
+                using (StageClock.Time("  search: ink plane"))
+                    inks[layout.Ink] = plane = GreyPlane.FromFrame(f, layout.Ink, band.X, band.Y, band.W, band.H);
             var r = f.Height / 1440.0;
+            using var shapeClock = StageClock.Time($"  search: column {shape.Letter}");
             if (Find(plane, shape, layout.Sizes.Select(s => s * r).ToList()) is { } c)
                 found.Add(c with { X = c.X + band.X, Y = c.Y + band.Y, Ink = layout.Ink });
         }
         return found.OrderByDescending(c => c.Score).ToList();
     }
 
+    /// <summary>
+    /// The coarse search brings the plane down by halves to at most this: the reference stops at a quarter on its 1440-line
+    /// pictures, where the column is then 14 to 28 px wide; our frames are normalised to 2160 lines, half as tall again,
+    /// and at a quarter the column stood 35 to 70 px wide, which cost a cold look 400 ms of matching.
+    /// </summary>
+    public const int MaxShrink = 8;
+
+    /// <summary>
+    /// The coarse search brings the plane down only while the column stays at least this wide (px). The reference's comment
+    /// says "some twenty pixels"; at 14 the Hyun's column at size 1.41 (16 x 12 px at an eighth) was found in the wrong
+    /// place on 7 of 45 Hyun frames.
+    /// </summary>
+    public const double CoarseWidth = 20;
+
     /// <summary>One shape at a few sizes over a plane; the anchor in the plane's pixels.</summary>
     public LabelColumn? Find(GreyPlane plane, LabelColumnShape shape, IReadOnlyList<double> scales)
     {
         var shrunk = new Dictionary<int, GreyPlane>();
+        GreyPlane Shrunk(int key)
+        {
+            if (shrunk.TryGetValue(key, out var small)) return small;
+            using (StageClock.Time("    column: shrink"))
+                return shrunk[key] = plane.Shrink(key);
+        }
         double bestScore = -2, bestScale = 0, bestX = 0, bestY = 0;
         var bestKey = 1;
         foreach (var scale in scales)
         {
-            // Brought down (by halves, to a quarter at most) while the column stays at least 14 px wide.
+            // Brought down by halves while the column stays at least 14 px wide (see MaxShrink).
             var key = 1;
-            while (key < 4 && shape.Grey.Width * scale / (key * 2) >= 14) key *= 2;
-            if (!shrunk.TryGetValue(key, out var small)) shrunk[key] = small = plane.Shrink(key);
+            while (key < MaxShrink && shape.Grey.Width * scale / (key * 2) >= CoarseWidth) key *= 2;
+            var small = Shrunk(key);
             var templ = shape.At(scale / key);
-            if (Ncc.Peak(small, templ, 0, 0, small.Width, small.Height) is not { } p) continue;
+            MatchPeak? coarse;
+            using (StageClock.Time($"    column: coarse match 1/{key}"))
+                coarse = Ncc.Peak(small, templ, 0, 0, small.Width, small.Height);
+            if (coarse is not { } p) continue;
             if (p.Score > bestScore)
             {
                 bestScore = p.Score;
@@ -194,8 +219,28 @@ public sealed class LabelColumnFinder
         }
         if (bestScore < -1) return null;
 
-        var slack = (int)Math.Ceiling(2.0 * bestKey) + 2;
         double[] steps = scales.Count == 1 || bestKey >= 4 ? [0.94, 0.96, 0.98, 1.0, 1.02, 1.04, 1.06] : [0.97, 0.985, 1.0, 1.015, 1.03];
+        // From further down than half, the place is first found again at half size, a few pixels about the coarse find, so
+        // the full-size search stays a few pixels wide.
+        var placeKey = bestKey;
+        if (bestKey > 2)
+        {
+            using var midClock = StageClock.Time("    column: half-size place");
+            var half = Shrunk(2);
+            var templ = shape.At(bestScale / 2);
+            var reach = bestKey / 2 + 1;
+            var hx = (int)Math.Round(bestX / 2) - reach;
+            var hy = (int)Math.Round(bestY / 2) - reach;
+            if (Ncc.Peak(half, templ, hx, hy, templ.Width + 2 * reach, templ.Height + 2 * reach) is { } mid)
+            {
+                bestX = mid.X * 2;
+                bestY = mid.Y * 2;
+                placeKey = 2;
+            }
+        }
+
+        var fineClock = StageClock.Time("    column: fine");
+        var slack = (int)Math.Ceiling(2.0 * placeKey) + 2;
         MatchPeak? fine = null;
         var fineScale = bestScale;
         foreach (var step in steps)
@@ -211,6 +256,7 @@ public sealed class LabelColumnFinder
                 fineScale = scale;
             }
         }
+        fineClock.Dispose();
         var inset = _layouts.Inset;
         return fine is { } q
             ? new LabelColumn(shape.Letter, q.X + inset * fineScale, q.Y + inset * fineScale, fineScale, q.Score, default)

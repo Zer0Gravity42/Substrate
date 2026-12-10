@@ -79,10 +79,10 @@ public class MainViewModelTests
     public void Resolution_too_low_shows_the_detail()
     {
         var vm = Vm();
-        vm.Latest = Make.State(EngineStatus.ResolutionTooLow, ResolutionGate.TooLowText(1440, 2000));
+        vm.Latest = Make.State(EngineStatus.ResolutionTooLow, ResolutionGate.TooLowText(1080, 1440));
         Assert.StartsWith("Resolution too low to read reliably", vm.StatusText);
+        Assert.Contains("1080 px", vm.StatusText);
         Assert.Contains("1440 px", vm.StatusText);
-        Assert.Contains("2000 px", vm.StatusText);
     }
 
     [Fact]
@@ -178,34 +178,6 @@ public class MainViewModelTests
 
         Assert.False(_settings.SoundsOn);
         Assert.Contains(vm.Notices, n => n.Contains("disk full"));
-    }
-
-    [Theory]
-    [InlineData("abc")]
-    [InlineData("-5")]
-    [InlineData("NaN")]
-    [InlineData("1e400")]
-    public void Invalid_max_mass_is_rejected(string text)
-    {
-        _settings.MaxMassKg = 5000;
-        var vm = Vm();
-        vm.MaxMassText = text;
-
-        Assert.Equal(5000, _settings.MaxMassKg);
-        Assert.Empty(_saved);
-        Assert.NotEmpty(vm.Notices);
-        Assert.Equal("5000", vm.MaxMassText);
-    }
-
-    [Fact]
-    public void Max_mass_blank_turns_it_off_and_a_number_sets_it()
-    {
-        var vm = Vm();
-        vm.MaxMassText = "12000";
-        Assert.Equal(12000, _settings.MaxMassKg);
-        vm.MaxMassText = " ";
-        Assert.Null(_settings.MaxMassKg);
-        Assert.Equal(2, _saved.Count);
     }
 
     [Theory]

@@ -27,7 +27,6 @@ public static class SettingsCopy
             SoundsOn = s.SoundsOn,
             SpeakQuality = s.SpeakQuality,
             SoundVolume = s.SoundVolume,
-            MaxMassKg = s.MaxMassKg,
             ShowSellValue = s.ShowSellValue,
             ShowRawRead = s.ShowRawRead,
             PriceMode = s.PriceMode,
@@ -35,7 +34,7 @@ public static class SettingsCopy
             MethodBaseYields = new Dictionary<string, double>(s.MethodBaseYields ?? [], ic),
             StationModifierOverrides = stations,
             OverlayOpacity = s.OverlayOpacity,
-            FollowPanelDrift = s.FollowPanelDrift,
+            PingSize = s.PingSize,
             LoadoutShip = s.LoadoutShip,
             LoadoutHeads = [.. s.LoadoutHeads ?? []],
             LoadoutGadget = s.LoadoutGadget,
@@ -44,7 +43,6 @@ public static class SettingsCopy
             Theme = s.Theme,
             ShowTopLine = s.ShowTopLine,
             ShowRarityColour = s.ShowRarityColour,
-            ShowQualityRing = s.ShowQualityRing,
             ShowBreakPill = s.ShowBreakPill,
             ReadRefineryTerminal = s.ReadRefineryTerminal,
             ScanIncludesHead = s.ScanIncludesHead,
@@ -53,10 +51,6 @@ public static class SettingsCopy
             CheckForUpdates = s.CheckForUpdates,
             IncludePrereleases = s.IncludePrereleases,
             MinReadableHeight = s.MinReadableHeight,
-            Layouts = new Dictionary<string, ElementLayout>(s.Layouts ?? []), // ElementLayout is an immutable record
-            PanelPins = new Dictionary<string, PanelPin>(s.PanelPins ?? []), // so is PanelPin
-            FarTagPins = new Dictionary<string, FarTagPin>(s.FarTagPins ?? []), // and FarTagPin
-            EditModeHotkey = s.EditModeHotkey,
             ThatWasWrongHotkey = s.ThatWasWrongHotkey,
             MuteHotkey = s.MuteHotkey,
             TrainingCaptureHotkey = s.TrainingCaptureHotkey,
@@ -64,13 +58,13 @@ public static class SettingsCopy
             TrainingFov = s.TrainingFov,
             AutoTrainingCapture = s.AutoTrainingCapture,
             SendFrames = s.SendFrames,
-            SendFramesConsentVersion = s.SendFramesConsentVersion,
+            TrainingOptOutApplied = s.TrainingOptOutApplied,
             SendFramesMode = s.SendFramesMode,
-            SendFramesCodeProtected = s.SendFramesCodeProtected,
             ShareStats = s.ShareStats,
             ShareStatsConsentVersion = s.ShareStatsConsentVersion,
             StatsInstallId = s.StatsInstallId,
             StatsNoticeAtRocks = s.StatsNoticeAtRocks,
+            DiscordPresence = s.DiscordPresence,
             TrainingFolder = s.TrainingFolder,
         };
     }
@@ -87,8 +81,6 @@ public static class SettingsValidation
             s.OverlayOpacity = Settings.MaxOpacity;
         s.OverlayOpacity = Math.Clamp(s.OverlayOpacity, Settings.MinOpacity, Settings.MaxOpacity);
         s.QualityThreshold = Math.Clamp(s.QualityThreshold, 0, 1000);
-        if (s.MaxMassKg is <= 0)
-            s.MaxMassKg = null;
         s.MinReadableHeight = Math.Max(0, s.MinReadableHeight);
         if (!Enum.IsDefined(s.PriceMode))
             s.PriceMode = PriceMode.InGamePlusMarketWhenHigher;
@@ -98,20 +90,6 @@ public static class SettingsValidation
         DropNonFinite(s.MethodBaseYields);
         foreach (var ores in s.StationModifierOverrides?.Values ?? Enumerable.Empty<Dictionary<string, double>>())
             DropNonFinite(ores);
-        foreach (var key in s.Layouts?.Keys.ToList() ?? [])
-        {
-            var layout = s.Layouts![key];
-            if (layout is null)
-                s.Layouts.Remove(key);
-            else if (!double.IsFinite(layout.Scale))
-                s.Layouts[key] = layout with { Scale = 1.0 };
-        }
-        s.PanelPins ??= new Dictionary<string, PanelPin>();
-        foreach (var key in s.PanelPins.Where(p => p.Value is not { IsUsable: true }).Select(p => p.Key).ToList())
-            s.PanelPins.Remove(key);
-        s.FarTagPins ??= new Dictionary<string, FarTagPin>();
-        foreach (var key in s.FarTagPins.Where(p => p.Value is not { IsUsable: true }).Select(p => p.Key).ToList())
-            s.FarTagPins.Remove(key);
         HotkeySettings.Sanitize(s);
 
         var manufacturer = (s.TrainingManufacturer ?? "").Trim().ToLowerInvariant();

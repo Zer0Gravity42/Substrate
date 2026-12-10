@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:icons="clr-namespace:Mining.App.Icons"
+        xmlns:views="clr-namespace:Mining.App.Views"
         x:Name="Root"
         Title="Substrate" Width="1280" Height="900" MinWidth="900" MinHeight="600"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
@@ -77,13 +78,17 @@
             </Grid.RowDefinitions>
 
             <!-- Always there: what the reader is doing, in a line -->
-            <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10">
+            <Border Grid.Row="0" Padding="12,8" Margin="0,0,0,10">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource CardBorder}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Shell.ShowsReaderStatus, ElementName=Root}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Move overlay" Command="{Binding MoveOverlayCommand}" Padding="10,2" Margin="12,0,0,0" VerticalAlignment="Center">
-                        <Button.ToolTip>
-                            <TextBlock Text="{Binding EditModeHotkeyText, StringFormat='Move or resize the overlay ({0}). Esc saves and leaves.'}" />
-                        </Button.ToolTip>
-                    </Button>
                     <Border Width="10" Height="10" CornerRadius="5" Margin="0,0,10,0" VerticalAlignment="Center" DockPanel.Dock="Left">
                         <Border.Style>
                             <Style TargetType="Border">
@@ -97,6 +102,9 @@
                         </Border.Style>
                     </Border>
                     <TextBlock Text="{Binding StatusText}" FontSize="15" FontWeight="SemiBold" DockPanel.Dock="Left" Margin="0,0,14,0" />
+                    <!-- The last game version the log named; it stays after the game closes. -->
+                    <TextBlock Text="{Binding GameVersionText}" Style="{StaticResource Hint}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="14,0,4,0"
+                               ToolTip="The last game version seen in the game's log" />
                     <TextBlock Text="{Binding HealthText}" ToolTip="{Binding HealthDetail}" Style="{StaticResource Hint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                 </DockPanel>
             </Border>
@@ -121,23 +129,28 @@
                 </StackPanel>
             </Border>
 
-            <!-- Offered once after about 20 rocks while stats sharing is off; same quiet layout as the update notice. Yes still shows the consent. -->
+            <!-- Shown once, when the window is first displayed after the sharing text changed: sharing is already on; OK keeps it, Turn off stops it. Same quiet layout as the update notice. -->
             <Border Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10"
                     Visibility="{Binding StatsNoticeVisible, Converter={StaticResource BoolToVisible}}">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Share anonymous mining stats?" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,16,0" />
-                        <Button Content="Yes" Command="{Binding StatsNoticeYesCommand}" Margin="0,0,6,0" />
-                        <Button Content="Not now" Command="{Binding StatsNoticeLaterCommand}" Margin="0,0,6,0" />
-                        <Button Content="Don't ask again" Command="{Binding StatsNoticeNeverCommand}" />
+                        <TextBlock Text="Anonymous stats are on" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <Button Content="OK" Command="{Binding StatsBannerOkCommand}" Margin="0,0,6,0" />
+                        <Button Content="Turn off" Command="{Binding StatsBannerOffCommand}" Margin="0,0,6,0" />
+                        <Button Content="See what's sent" Command="{Binding ShowStatsPreviewCommand}" />
                     </StackPanel>
-                    <TextBlock Text="A short daily summary of the rocks you scan helps improve the reader. Nothing is sent until you agree." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Text="About once an hour while it runs, and when you close it, Substrate sends a short summary of what you mine and refine, your ships, the places you fly to, how you use the app, and any errors. It goes under a random ID with no name and no exact times. Turn it off here or in Settings." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             </StackPanel>
 
             <!-- The page of the module chosen in the rail -->
             <ContentControl Grid.Row="2" Content="{Binding Shell.View, ElementName=Root}" IsTabStop="False" />
+
+            <!-- The career panel pulls up over the page from the pip (Esc or a click elsewhere puts it away); the pip floats in the corner, clear of the page's scroll bar. -->
+            <views:CareerPanel x:Name="CareerPanelHost" Grid.RowSpan="3" Panel.ZIndex="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,68"
+                               Visibility="{Binding CareerPanelOpen, Converter={StaticResource BoolToVisible}}" />
+            <views:CareerPip Grid.RowSpan="3" Panel.ZIndex="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,0" />
         </Grid>
     </Grid>
 </Window>

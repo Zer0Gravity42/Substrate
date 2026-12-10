@@ -17,7 +17,7 @@ public class TrainingHotkeyTests
         Assert.Equal("Alt+Shift+T", HotkeySettings.Default(HotkeyAction.TrainingCapture));
         Assert.Equal("Alt+Shift+T", new Settings().TrainingCaptureHotkey);
         var bindings = HotkeySettings.Bindings(new Settings());
-        Assert.Equal([HotkeyAction.EditMode, HotkeyAction.ThatWasWrong, HotkeyAction.Mute, HotkeyAction.TrainingCapture],
+        Assert.Equal([HotkeyAction.ThatWasWrong, HotkeyAction.Mute, HotkeyAction.TrainingCapture],
             bindings.Select(b => b.Action));
         Assert.Equal(bindings.Count, bindings.Select(b => b.Combo).Distinct().Count());
         Assert.Contains("Alt+Shift+T training capture", HotkeySettings.HintText(new Settings()));
@@ -67,10 +67,10 @@ public class TrainingHotkeyTests
     [Fact]
     public void An_older_settings_file_that_uses_ctrl_alt_t_keeps_its_hotkeys_and_training_moves()
     {
-        var s = new Settings { MuteHotkey = "Alt+Shift+T", EditModeHotkey = "Alt+Shift+F8" };
+        var s = new Settings { MuteHotkey = "Alt+Shift+T", ThatWasWrongHotkey = "Alt+Shift+F8" };
         HotkeySettings.Sanitize(s);
         Assert.Equal("Alt+Shift+T", s.MuteHotkey);
-        Assert.Equal("Alt+Shift+F8", s.EditModeHotkey);
+        Assert.Equal("Alt+Shift+F8", s.ThatWasWrongHotkey);
         Assert.Equal("Alt+Shift+F9", s.TrainingCaptureHotkey);
     }
 
@@ -89,7 +89,6 @@ public class TrainingHotkeyTests
     [InlineData("Ctrl+C")] // reserved
     [InlineData("Shift+T")] // Shift alone
     [InlineData("T")]
-    [InlineData("Alt+Shift+E")] // edit overlay
     public void View_model_refuses_bad_training_hotkeys(string text)
     {
         var settings = new Settings();
@@ -122,7 +121,7 @@ public class TrainingSettingsTests
         var s = new Settings();
         Assert.Equal("argo", s.TrainingManufacturer);
         Assert.Equal(86, s.TrainingFov);
-        Assert.Equal(@"C:\MiningTraining\raw", s.TrainingFolder);
+        Assert.Equal(Mining.Core.Training.TrainingCapture.DefaultFolder, s.TrainingFolder);
     }
 
     [Fact]
@@ -155,7 +154,7 @@ public class TrainingSettingsTests
         SettingsValidation.Sanitize(s);
         Assert.Equal("argo", s.TrainingManufacturer);
         Assert.Equal(86, s.TrainingFov);
-        Assert.Equal(@"C:\MiningTraining\raw", s.TrainingFolder);
+        Assert.Equal(Mining.Core.Training.TrainingCapture.DefaultFolder, s.TrainingFolder);
 
         s = new Settings { TrainingManufacturer = " GATAC " };
         SettingsValidation.Sanitize(s);
@@ -198,7 +197,8 @@ public class TrainingSettingsTests
     [Fact]
     public void View_model_manufacturer_and_folder()
     {
-        var settings = new Settings();
+        // The choice counts only while the Loadout ship's name gives no maker; a gear-table ship would override it.
+        var settings = new Settings { LoadoutShip = "Unnamed hull" };
         var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
         Assert.Equal(["argo", "gatac", "misc", "drake"], vm.TrainingManufacturers);
         vm.TrainingManufacturer = "misc";
@@ -452,6 +452,26 @@ public class TrainingCaptureSaverTests
     }
 
     [Fact]
+    public void A_refinery_capture_keeps_the_panels_bars_and_kinds_in_its_sidecar()
+    {
+        using var dir = new TempDir();
+        var state = Make.State(EngineStatus.Active);
+        IReadOnlyList<Mining.Core.Refining.RefineryBar> bars =
+            [new(new PixelRect(7, 9, 40, 3), Mining.Core.Refining.RefineryPanelKind.Processing)];
+        var request = new TrainingCaptureRequest(new CapturedReading(Make.Frame(64, 48), state), state, null,
+            Path.Combine(dir.Path, "auto"), "argo", 86, 1.0, null, "setting", "refinery terminal", bars);
+
+        var result = Saver().Capture(request);
+
+        Assert.True(result.Ok, result.Text);
+        using var doc = JsonDocument.Parse(File.ReadAllText(Path.ChangeExtension(result.Path!, ".json")));
+        var panel = Assert.Single(doc.RootElement.GetProperty("refinery").EnumerateArray());
+        Assert.Equal("Processing", panel.GetProperty("kind").GetString());
+        Assert.Equal(7, panel.GetProperty("bounds").GetProperty("x").GetInt32());
+        Assert.Equal(40, panel.GetProperty("bounds").GetProperty("width").GetInt32());
+    }
+
+    [Fact]
     public void An_automatic_capture_says_why_it_was_hard_and_keeps_the_raw_look()
     {
         using var dir = new TempDir();
@@ -485,17 +505,31 @@ public class TrainingCaptureSaverTests
     }
 
     [Fact]
-    public void The_automatic_capture_line_counts_saves_and_is_off_by_default()
+    public void Training_is_opt_out_with_no_consent_step()
     {
         var settings = new Settings();
         var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
-        Assert.False(vm.AutoTrainingCapture);
+        Assert.True(vm.AutoTrainingCapture);
+        Assert.True(vm.SendFrames);
+        vm.SendFrames = false;
+        Assert.False(settings.SendFrames);
+        vm.SendFrames = true;
+        Assert.True(settings.SendFrames);
+    }
+
+    [Fact]
+    public void The_automatic_capture_line_counts_saves()
+    {
+        var settings = new Settings();
+        var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+        vm.AutoTrainingCapture = false;
+        Assert.False(settings.AutoTrainingCapture);
         vm.AutoTrainingCapture = true;
         Assert.True(settings.AutoTrainingCapture);
 
         vm.RecordAutoCapture(TrainingCaptureResult.Saved(@"C:\x\auto\gatac-fov86-0001.png"), "corrected", full: false);
         vm.RecordAutoCapture(TrainingCaptureResult.Saved(@"C:\x\auto\gatac-fov86-0002.png"), "unclear ping", full: false);
-        Assert.StartsWith("Auto capture: 2 hard frames saved this session", vm.AutoCaptureText);
+        Assert.StartsWith("Auto capture: 2 frames saved this session", vm.AutoCaptureText);
         Assert.Contains("(unclear ping)", vm.AutoCaptureText);
         Assert.Empty(vm.Notices);
     }

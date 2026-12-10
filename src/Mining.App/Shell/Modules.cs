@@ -16,9 +16,10 @@ public static class Modules
         [
             new("scan", "Scan", "scan", ModuleZone.Main, () => new ScanPage()),
             new("ores", "Ore Finder", "ore-crystal", ModuleZone.Main, () => new OreFinderPage()),
+            new("blueprints", "Blueprints", "blueprints", ModuleZone.Main, () => new BlueprintsPage()),
             new("loadout", "Loadout", "laser-head", ModuleZone.Main, () => new LoadoutPage()),
             new("ships", "Ships", "loadout-ship", ModuleZone.Main, () => new ShipEditorPage()),
-            new("refinery", "Refinery", "scu-cargo", ModuleZone.Main, () => new RefineryPage(), refineryDone),
+            new("refinery", "Refinery", "refinery", ModuleZone.Main, () => new RefineryPage(), refineryDone),
         ];
         if (debug)
             modules.Add(new("reader", "Reader", "reader-ok", ModuleZone.Main, () => new ReaderPage()));

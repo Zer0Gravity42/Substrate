@@ -36,22 +36,23 @@
 
             <!-- ============================================================ summary -->
             <Border Style="{StaticResource CardBorder}">
-                <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="READY TO COLLECT" Style="{StaticResource Label}" />
-                        <TextBlock Text="{Binding ReadyCountText}" Style="{StaticResource BigNumber}" Foreground="{DynamicResource Gold}" />
+                <!-- What to act on is biggest: orders ready to collect. The rest sit beside it, smaller, close together. -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <StackPanel Margin="0,0,48,0">
+                        <TextBlock Text="READY TO COLLECT" Style="{StaticResource Label}" FontSize="12" />
+                        <TextBlock Text="{Binding ReadyCountText}" Style="{StaticResource BigNumber}" Foreground="{DynamicResource Good}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Text="REFINING" Style="{StaticResource Label}" />
-                        <TextBlock Text="{Binding RefiningCountText}" Style="{StaticResource BigNumber}" />
-                        <TextBlock Text="{Binding NextDoneText}" Style="{StaticResource HiddenWhenEmpty}" />
+                    <StackPanel Margin="0,0,48,0" VerticalAlignment="Bottom">
+                        <TextBlock Text="REFINING" Style="{StaticResource Label}" FontSize="12" />
+                        <TextBlock Text="{Binding RefiningCountText}" Style="{StaticResource BigNumber}" FontSize="24" />
+                        <TextBlock Text="{Binding NextDoneText}" Style="{StaticResource HiddenWhenEmpty}" FontSize="13" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Text="VALUE ON ORDER" Style="{StaticResource Label}" />
+                    <StackPanel VerticalAlignment="Bottom">
+                        <TextBlock Text="VALUE ON ORDER" Style="{StaticResource Label}" FontSize="12" />
                         <TextBlock>
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource BigNumber}">
+                                    <Setter Property="FontSize" Value="24" />
                                     <Setter Property="Text" Value="{Binding OnOrderValueText}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding OnOrderValueText}" Value="">
@@ -62,15 +63,15 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Text="in-game prices, after the refinery's yield" Style="{StaticResource Hint}" />
+                        <TextBlock Text="in-game prices, after the refinery's yield" Style="{StaticResource Hint}" FontSize="13" />
                     </StackPanel>
-                </Grid>
+                </StackPanel>
             </Border>
 
             <!-- ============================================================ orders -->
             <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
-                    <TextBlock Text="WORK ORDERS" Style="{StaticResource Label}" />
+                    <TextBlock Text="WORK ORDERS" Style="{StaticResource Label}" FontSize="12" />
 
                     <!-- Empty state. -->
                     <StackPanel HorizontalAlignment="Center" Margin="0,8,0,16">
@@ -98,7 +99,7 @@
                                             <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsDone}" Value="True">
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource Gold}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource Good}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -121,13 +122,13 @@
                                                         <Setter Property="TextElement.Foreground" Value="{DynamicResource Muted}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsDone}" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource Gold}" />
+                                                                <Setter Property="Background" Value="{DynamicResource Good}" />
                                                                 <Setter Property="TextElement.Foreground" Value="{DynamicResource OnGold}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
-                                                <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold" />
                                             </Border>
                                             <TextBlock Text="{Binding LeftText}" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0">
                                                 <TextBlock.Style>
@@ -144,21 +145,35 @@
 
                                         <!-- What, where, when. -->
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,12,0">
-                                            <TextBlock FontSize="15">
+                                            <TextBlock FontSize="18">
                                                 <Run Text="{Binding Contents, Mode=OneWay}" FontWeight="SemiBold" />
                                                 <Run Text="{Binding ScuText, Mode=OneWay}" Foreground="{DynamicResource Muted}" />
                                             </TextBlock>
-                                            <TextBlock Style="{StaticResource Hint}">
+                                            <TextBlock Style="{StaticResource Hint}" FontSize="13" Foreground="{DynamicResource Text}" Margin="0,2,0,0">
                                                 <Run Text="{Binding Station, Mode=OneWay}" />
                                                 <Run Text=" · " />
                                                 <Run Text="{Binding DoneAtText, Mode=OneWay}" />
+                                                <Run Text=" · " />
+                                                <Run Text="{Binding SourceText, Mode=OneWay}" Foreground="{DynamicResource Muted}" />
                                             </TextBlock>
-                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource HiddenWhenEmpty}" />
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource HiddenWhenEmpty}" FontSize="13" />
                                         </StackPanel>
 
                                         <!-- Value. -->
-                                        <TextBlock Grid.Column="2" Text="{Binding ValueText}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
-                                                   Margin="0,0,16,0" />
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                                            <TextBlock Text="{Binding ValueText}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                            <TextBlock Text="sell value" FontSize="12" HorizontalAlignment="Right">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding ValueText}" Value="">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
 
                                         <!-- Collect when ready (the main action), Cancel while refining. -->
                                         <Grid Grid.Column="3" VerticalAlignment="Center">
@@ -197,7 +212,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <Expander Style="{StaticResource Section}" Header="NEW ORDER" IsExpanded="{Binding NewOrderOpen}" Margin="0,8,0,0">
+                    <Expander Style="{StaticResource Section}" Header="NEW ORDER (MANUAL)" IsExpanded="{Binding NewOrderOpen}" Margin="0,8,0,0">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -234,8 +249,6 @@
                         </StackPanel>
                     </Expander>
 
-                    <CheckBox Content="Read orders off the refinery terminal (experimental)" IsChecked="{Binding ReadRefineryTerminal}" Margin="0,12,0,0"
-                              ToolTip="Looks for the terminal's work-order panels while you are not mining and adds what it reads, tagged auto. Orders the game log reports completed are marked ready either way." />
                 </StackPanel>
             </Border>
 

@@ -51,10 +51,20 @@ public partial class MainWindow : Window
             viewModel.ShareConsentRequested -= askShare;
             viewModel.StatsPreviewRequested -= preview;
         };
+        // The first-run notice for anonymous sharing shows when the window is actually displayed (see MainViewModel.ShowStatsNoticeIfNeeded).
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible) viewModel.ShowStatsNoticeIfNeeded();
+        };
+        viewModel.ConfirmUnlink = () => MessageBox.Show(this,
+            "This deletes your career, stats and refinery orders stored online for your Discord account, and signs you out. What's on this PC stays. This can't be undone.",
+            "Unlink Discord", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
         viewModel.ChooseExportPath = ChooseExportPath;
         viewModel.RevealRequested = Reveal;
         // Enter commits a text field (they save on losing focus).
         AddHandler(KeyDownEvent, new KeyEventHandler(OnKeyDown), handledEventsToo: true);
+        // The career panel goes away on a click anywhere else in the window.
+        PreviewMouseDown += OnPreviewMouseDown;
     }
 
     /// <summary>The rail and the page beside it.</summary>
@@ -85,10 +95,35 @@ public partial class MainWindow : Window
         return 0;
     }
 
-    private static void OnKeyDown(object sender, KeyEventArgs e)
+    private void OnKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter && e.OriginalSource is TextBox box)
             box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        else if (e.Key == Key.Escape && DataContext is MainViewModel { CareerPanelOpen: true } vm)
+        {
+            vm.CloseCareerPanel();
+            e.Handled = true;
+        }
+    }
+
+    private void OnPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        // A click on the panel keeps it open, and so does one on the pip (which toggles it itself).
+        if (DataContext is not MainViewModel { CareerPanelOpen: true } vm) return;
+        if (e.OriginalSource is DependencyObject source && (IsInside<Views.CareerPanel>(source) || IsInside<Views.CareerPip>(source))) return;
+        vm.CloseCareerPanel();
+    }
+
+    private static bool IsInside<T>(DependencyObject? node) where T : DependencyObject
+    {
+        while (node is not null)
+        {
+            if (node is T) return true;
+            node = node is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                ? System.Windows.Media.VisualTreeHelper.GetParent(node)
+                : LogicalTreeHelper.GetParent(node);
+        }
+        return false;
     }
 
     /// <summary>Shows a folder in Explorer, or a file selected in its folder.</summary>

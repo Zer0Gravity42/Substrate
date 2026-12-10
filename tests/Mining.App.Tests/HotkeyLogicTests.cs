@@ -56,13 +56,11 @@ public class HotkeyComboTests
     }
 
     [Fact]
-    public void Defaults_are_alt_shift_e_w_m_and_distinct()
+    public void Defaults_are_alt_shift_w_m_and_distinct()
     {
-        Assert.Equal("Alt+Shift+E", HotkeySettings.Default(HotkeyAction.EditMode));
         Assert.Equal("Alt+Shift+W", HotkeySettings.Default(HotkeyAction.ThatWasWrong));
         Assert.Equal("Alt+Shift+M", HotkeySettings.Default(HotkeyAction.Mute));
         var s = new Settings();
-        Assert.Equal("Alt+Shift+E", s.EditModeHotkey);
         Assert.Equal("Alt+Shift+W", s.ThatWasWrongHotkey);
         Assert.Equal("Alt+Shift+M", s.MuteHotkey);
     }
@@ -71,7 +69,7 @@ public class HotkeyComboTests
 public class HotkeyKeyTrackerTests
 {
     private const uint LCtrl = 0xA2, RCtrl = 0xA3, Ctrl = 0x11, LAlt = 0xA4, LShift = 0xA0, LWin = 0x5B;
-    private const uint E = 0x45, W = 0x57, M = 0x4D, X = 0x58;
+    private const uint T = 0x54, W = 0x57, M = 0x4D, X = 0x58;
 
     private static HotkeyKeyTracker Tracker()
     {
@@ -81,16 +79,16 @@ public class HotkeyKeyTrackerTests
     }
 
     [Fact]
-    public void Ctrl_alt_e_fires_once_on_key_down_and_not_on_auto_repeat()
+    public void Ctrl_alt_t_fires_once_on_key_down_and_not_on_auto_repeat()
     {
         var t = Tracker();
         Assert.Null(t.OnKey(LCtrl, down: true));
         Assert.Null(t.OnKey(LAlt, down: true));
-        Assert.Equal(HotkeyAction.EditMode, t.OnKey(E, down: true));
-        Assert.Null(t.OnKey(E, down: true)); // auto-repeat
-        Assert.Null(t.OnKey(E, down: true));
-        Assert.Null(t.OnKey(E, down: false));
-        Assert.Equal(HotkeyAction.EditMode, t.OnKey(E, down: true)); // a new press
+        Assert.Equal(HotkeyAction.TrainingCapture, t.OnKey(T, down: true));
+        Assert.Null(t.OnKey(T, down: true)); // auto-repeat
+        Assert.Null(t.OnKey(T, down: true));
+        Assert.Null(t.OnKey(T, down: false));
+        Assert.Equal(HotkeyAction.TrainingCapture, t.OnKey(T, down: true)); // a new press
     }
 
     [Fact]
@@ -130,7 +128,7 @@ public class HotkeyKeyTrackerTests
         var t = Tracker();
         t.OnKey(Ctrl, true);
         t.OnKey(LAlt, true);
-        Assert.Equal(HotkeyAction.EditMode, t.OnKey(E, true));
+        Assert.Equal(HotkeyAction.TrainingCapture, t.OnKey(T, true));
     }
 
     [Fact]
@@ -140,7 +138,7 @@ public class HotkeyKeyTrackerTests
         t.OnKey(LCtrl, true);
         t.OnKey(LCtrl, false);
         t.OnKey(LAlt, true);
-        Assert.Null(t.OnKey(E, true));
+        Assert.Null(t.OnKey(T, true));
     }
 
     [Fact]
@@ -150,17 +148,17 @@ public class HotkeyKeyTrackerTests
         t.OnKey(LCtrl, true);
         t.OnKey(LAlt, true);
         t.OnKey(LShift, true);
-        Assert.Null(t.OnKey(E, true));
+        Assert.Null(t.OnKey(T, true));
         t.OnKey(LShift, false);
         t.OnKey(LWin, true);
-        Assert.Null(t.OnKey(E, true));
+        Assert.Null(t.OnKey(T, true));
     }
 
     [Fact]
     public void Plain_key_without_modifiers_never_matches()
     {
         var t = Tracker();
-        Assert.Null(t.OnKey(E, true));
+        Assert.Null(t.OnKey(T, true));
         Assert.Null(t.OnKey(M, true));
     }
 
@@ -170,11 +168,11 @@ public class HotkeyKeyTrackerTests
         var t = Tracker();
         t.OnKey(LCtrl, true);
         t.OnKey(LAlt, true);
-        Assert.Equal(HotkeyAction.EditMode, t.OnKey(E, true));
-        // E's key-up never arrives (e.g. it went to another desktop); another key goes down.
+        Assert.Equal(HotkeyAction.TrainingCapture, t.OnKey(T, true));
+        // T's key-up never arrives (e.g. it went to another desktop); another key goes down.
         t.OnKey(X, true);
         t.OnKey(X, false);
-        Assert.Equal(HotkeyAction.EditMode, t.OnKey(E, true));
+        Assert.Equal(HotkeyAction.TrainingCapture, t.OnKey(T, true));
     }
 
     [Fact]
@@ -183,9 +181,9 @@ public class HotkeyKeyTrackerTests
         var t = Tracker();
         t.OnKey(LCtrl, true);
         t.OnKey(LAlt, true); // Ctrl+Alt+Del: the key-ups go to the secure desktop
-        Assert.Null(t.OnKey(E, true, altDown: false));
-        t.OnKey(E, false, altDown: false);
-        Assert.Equal(HotkeyAction.EditMode, t.OnKey(E, true, altDown: true)); // Ctrl still held, Alt pressed again
+        Assert.Null(t.OnKey(T, true, altDown: false));
+        t.OnKey(T, false, altDown: false);
+        Assert.Equal(HotkeyAction.TrainingCapture, t.OnKey(T, true, altDown: true)); // Ctrl still held, Alt pressed again
     }
 
     [Fact]
@@ -195,28 +193,28 @@ public class HotkeyKeyTrackerTests
         t.OnKey(LCtrl, true);
         t.OnKey(LAlt, true);
         t.Reset();
-        Assert.Null(t.OnKey(E, true));
+        Assert.Null(t.OnKey(T, true));
     }
 
     [Fact]
     public void New_bindings_replace_the_old_ones()
     {
         var t = Tracker();
-        var s = new Settings { EditModeHotkey = "Ctrl+Shift+F5" };
+        var s = new Settings { TrainingCaptureHotkey = "Ctrl+Shift+F5" };
         t.SetBindings(HotkeySettings.Bindings(s));
         t.OnKey(LCtrl, true);
         t.OnKey(LShift, true);
-        Assert.Equal(HotkeyAction.EditMode, t.OnKey(0x74, true));
+        Assert.Equal(HotkeyAction.TrainingCapture, t.OnKey(0x74, true));
         t.OnKey(LShift, false);
         t.OnKey(LAlt, true);
-        Assert.Null(t.OnKey(E, true));
+        Assert.Null(t.OnKey(T, true));
     }
 }
 
 public class HotkeyKeyTrackerProbeTests
 {
     private const uint LCtrl = 0xA2, LAlt = 0xA4, LShift = 0xA0, LWin = 0x5B, Ctrl = 0x11, Alt = 0x12, Shift = 0x10;
-    private const uint E = 0x45, F5 = 0x74;
+    private const uint T = 0x54, F5 = 0x74;
 
     /// <summary>The keys Windows says are down right now (GetAsyncKeyState in the app).</summary>
     private readonly HashSet<uint> _physical = [];
@@ -251,7 +249,7 @@ public class HotkeyKeyTrackerProbeTests
         var t = Tracker();
         Press(t, LCtrl, true);
         Press(t, LAlt, true);
-        Assert.Equal(HotkeyAction.EditMode, Press(t, E, true));
+        Assert.Equal(HotkeyAction.TrainingCapture, Press(t, T, true));
     }
 
     [Fact]
@@ -261,13 +259,13 @@ public class HotkeyKeyTrackerProbeTests
         Press(t, LCtrl, true);
         _physical.Remove(LCtrl); // released in an elevated window: the listener never saw the key-up
         Press(t, LAlt, true);
-        Assert.Null(Press(t, E, true, altDown: true));
+        Assert.Null(Press(t, T, true, altDown: true));
     }
 
     [Fact]
     public void Stuck_ctrl_does_not_make_a_plain_key_fire_a_ctrl_binding()
     {
-        var t = Tracker(new Settings { EditModeHotkey = "Ctrl+F5" });
+        var t = Tracker(new Settings { TrainingCaptureHotkey = "Ctrl+F5" });
         Press(t, LCtrl, true);
         _physical.Remove(LCtrl);
         Assert.Null(Press(t, F5, true));
@@ -276,7 +274,7 @@ public class HotkeyKeyTrackerProbeTests
     [Fact]
     public void Stuck_shift_and_win_are_dropped_and_do_not_fire()
     {
-        var t = Tracker(new Settings { EditModeHotkey = "Shift+Win+F5" });
+        var t = Tracker(new Settings { TrainingCaptureHotkey = "Shift+Win+F5" });
         Press(t, LShift, true);
         Press(t, LWin, true);
         _physical.Remove(LShift);
@@ -296,7 +294,7 @@ public class HotkeyKeyTrackerProbeTests
         _physical.Remove(LShift); // missed key-up
         Press(t, LCtrl, true);
         Press(t, LAlt, true);
-        Assert.Equal(HotkeyAction.EditMode, Press(t, E, true));
+        Assert.Equal(HotkeyAction.TrainingCapture, Press(t, T, true));
     }
 
     [Fact]
@@ -319,19 +317,19 @@ public class HotkeyKeyTrackerProbeTests
         var t = Tracker();
         Assert.Null(t.OnKey(LCtrl, true, timeMs: 10_000));
         Assert.Null(t.OnKey(LAlt, true, timeMs: 10_050));
-        Assert.Equal(HotkeyAction.EditMode, t.OnKey(E, true, timeMs: 10_100)); // _physical is empty: all keys up now
-        Assert.Null(t.OnKey(E, true, timeMs: 10_130)); // auto-repeat
-        Assert.Null(t.OnKey(E, false, timeMs: 10_150));
+        Assert.Equal(HotkeyAction.TrainingCapture, t.OnKey(T, true, timeMs: 10_100)); // _physical is empty: all keys up now
+        Assert.Null(t.OnKey(T, true, timeMs: 10_130)); // auto-repeat
+        Assert.Null(t.OnKey(T, false, timeMs: 10_150));
     }
 
     [Fact]
     public void A_modifier_held_for_seconds_whose_key_up_was_lost_is_still_checked()
     {
-        // Ctrl+Alt+Del: the key-ups went to the secure desktop. Five seconds later a plain E must not fire.
+        // Ctrl+Alt+Del: the key-ups went to the secure desktop. Five seconds later a plain T must not fire.
         var t = Tracker();
         t.OnKey(LCtrl, true, timeMs: 10_000);
         t.OnKey(LAlt, true, timeMs: 10_000);
-        Assert.Null(t.OnKey(E, true, timeMs: 15_000));
+        Assert.Null(t.OnKey(T, true, timeMs: 15_000));
     }
 
     [Fact]
@@ -340,7 +338,7 @@ public class HotkeyKeyTrackerProbeTests
         var t = Tracker();
         t.OnKey(LCtrl, true, timeMs: uint.MaxValue - 50);
         t.OnKey(LAlt, true, timeMs: uint.MaxValue - 10);
-        Assert.Equal(HotkeyAction.EditMode, t.OnKey(E, true, timeMs: 40)); // 90 ms after Ctrl, across the wrap
+        Assert.Equal(HotkeyAction.TrainingCapture, t.OnKey(T, true, timeMs: 40)); // 90 ms after Ctrl, across the wrap
     }
 
     [Fact]
@@ -352,7 +350,7 @@ public class HotkeyKeyTrackerProbeTests
         _physical.Clear();
         _physical.Add(LCtrl);
         t.OnKey(LAlt, true, timeMs: 20_000); // read late: already up, but recent
-        Assert.Equal(HotkeyAction.EditMode, t.OnKey(E, true, timeMs: 20_050)); // Ctrl (still down) + Alt (recent); Shift dropped
+        Assert.Equal(HotkeyAction.TrainingCapture, t.OnKey(T, true, timeMs: 20_050)); // Ctrl (still down) + Alt (recent); Shift dropped
     }
 }
 
@@ -416,16 +414,16 @@ public class HotkeyRouterTests
     public void Presses_seen_only_by_the_listener_all_run()
     {
         var r = new HotkeyRouter();
-        Assert.True(r.Accept(HotkeyAction.EditMode, HotkeySource.Listener, 0));
-        Assert.True(r.Accept(HotkeyAction.EditMode, HotkeySource.Listener, 100));
-        Assert.True(r.Accept(HotkeyAction.EditMode, HotkeySource.Listener, 200));
+        Assert.True(r.Accept(HotkeyAction.TrainingCapture, HotkeySource.Listener, 0));
+        Assert.True(r.Accept(HotkeyAction.TrainingCapture, HotkeySource.Listener, 100));
+        Assert.True(r.Accept(HotkeyAction.TrainingCapture, HotkeySource.Listener, 200));
     }
 
     [Fact]
     public void Different_actions_are_never_merged()
     {
         var r = new HotkeyRouter();
-        Assert.True(r.Accept(HotkeyAction.EditMode, HotkeySource.Listener, 0));
+        Assert.True(r.Accept(HotkeyAction.TrainingCapture, HotkeySource.Listener, 0));
         Assert.True(r.Accept(HotkeyAction.Mute, HotkeySource.Registered, 1));
     }
 
@@ -485,19 +483,19 @@ public class HotkeySettingsTests
     [Fact]
     public void Sanitize_canonicalises_and_replaces_invalid_or_missing_text_with_the_default()
     {
-        var s = new Settings { EditModeHotkey = " alt+ctrl+f " , ThatWasWrongHotkey = "nonsense", MuteHotkey = null! };
+        var s = new Settings { TrainingCaptureHotkey = " alt+ctrl+f " , ThatWasWrongHotkey = "nonsense", MuteHotkey = null! };
         HotkeySettings.Sanitize(s);
-        Assert.Equal("Ctrl+Alt+F", s.EditModeHotkey);
+        Assert.Equal("Ctrl+Alt+F", s.TrainingCaptureHotkey);
         Assert.Equal("Alt+Shift+W", s.ThatWasWrongHotkey);
         Assert.Equal("Alt+Shift+M", s.MuteHotkey);
     }
 
     [Fact]
-    public void Sanitize_resets_all_three_when_two_share_a_combination()
+    public void Sanitize_resets_them_when_two_share_a_combination()
     {
-        var s = new Settings { EditModeHotkey = "Alt+Shift+W", MuteHotkey = "Ctrl+Shift+F2" };
+        var s = new Settings { ThatWasWrongHotkey = "Ctrl+Shift+F2", MuteHotkey = "Ctrl+Shift+F2" };
         HotkeySettings.Sanitize(s);
-        Assert.Equal(["Alt+Shift+E", "Alt+Shift+W", "Alt+Shift+M"], [s.EditModeHotkey, s.ThatWasWrongHotkey, s.MuteHotkey]);
+        Assert.Equal(["Alt+Shift+W", "Alt+Shift+M"], [s.ThatWasWrongHotkey, s.MuteHotkey]);
     }
 
     [Fact]
@@ -505,11 +503,11 @@ public class HotkeySettingsTests
     {
         var s = new Settings
         {
-            EditModeHotkey = "Ctrl+Alt+E", ThatWasWrongHotkey = "alt+ctrl+w", MuteHotkey = "Ctrl+Shift+F7", TrainingCaptureHotkey = "Ctrl+Alt+T",
+            ThatWasWrongHotkey = "alt+ctrl+w", MuteHotkey = "Ctrl+Shift+F7", TrainingCaptureHotkey = "Ctrl+Alt+T",
         };
         var hub = new SettingsHub(s, _ => { });
-        Assert.Equal(["Alt+Shift+E", "Alt+Shift+W", "Ctrl+Shift+F7", "Alt+Shift+T"],
-            [hub.Live.EditModeHotkey, hub.Live.ThatWasWrongHotkey, hub.Live.MuteHotkey, hub.Live.TrainingCaptureHotkey]);
+        Assert.Equal(["Alt+Shift+W", "Ctrl+Shift+F7", "Alt+Shift+T"],
+            [hub.Live.ThatWasWrongHotkey, hub.Live.MuteHotkey, hub.Live.TrainingCaptureHotkey]);
     }
 
     [Fact]
@@ -542,9 +540,9 @@ public class HotkeySettingsTests
     public void TryChange_rejects_invalid_text_and_keeps_the_old_value()
     {
         var s = new Settings();
-        var error = HotkeySettings.TryChange(s, HotkeyAction.EditMode, "E");
+        var error = HotkeySettings.TryChange(s, HotkeyAction.Mute, "E");
         Assert.NotNull(error);
-        Assert.Equal("Alt+Shift+E", s.EditModeHotkey);
+        Assert.Equal("Alt+Shift+M", s.MuteHotkey);
     }
 
     [Fact]
@@ -554,11 +552,11 @@ public class HotkeySettingsTests
         try
         {
             var store = new SettingsStore(Path.Combine(dir, "settings.json"));
-            store.Save(new Settings { EditModeHotkey = "Ctrl+Shift+F5", MuteHotkey = "E" });
+            store.Save(new Settings { ThatWasWrongHotkey = "Ctrl+Shift+F5", MuteHotkey = "E" });
             var hub = new SettingsHub(store.Load(), _ => { });
-            Assert.Equal("Ctrl+Shift+F5", hub.Live.EditModeHotkey);
+            Assert.Equal("Ctrl+Shift+F5", hub.Live.ThatWasWrongHotkey);
             Assert.Equal("Alt+Shift+M", hub.Live.MuteHotkey); // invalid on disk: back to the default
-            Assert.Contains("\"editModeHotkey\": \"Ctrl+Shift+F5\"", File.ReadAllText(store.FilePath));
+            Assert.Contains("\"thatWasWrongHotkey\": \"Ctrl+Shift+F5\"", File.ReadAllText(store.FilePath));
         }
         finally
         {
@@ -572,9 +570,15 @@ public class HotkeySettingsTests
     {
         var s = new Settings { ThatWasWrongHotkey = "Ctrl+Shift+F9" };
         var bindings = HotkeySettings.Bindings(s);
-        Assert.Equal([HotkeyAction.EditMode, HotkeyAction.ThatWasWrong, HotkeyAction.Mute, HotkeyAction.TrainingCapture], bindings.Select(b => b.Action));
-        Assert.Equal("Ctrl+Shift+F9", bindings[1].Text);
-        Assert.Equal(HotkeyModifiers.Ctrl | HotkeyModifiers.Shift, bindings[1].Combo.Modifiers);
+        Assert.Equal([HotkeyAction.ThatWasWrong, HotkeyAction.Mute, HotkeyAction.TrainingCapture], bindings.Select(b => b.Action));
+        Assert.Equal("Ctrl+Shift+F9", bindings[0].Text);
+        Assert.Equal(HotkeyModifiers.Ctrl | HotkeyModifiers.Shift, bindings[0].Combo.Modifiers);
+    }
+
+    [Fact]
+    public void ActionsHaveNoEditMode()
+    {
+        Assert.Equal([HotkeyAction.ThatWasWrong, HotkeyAction.Mute, HotkeyAction.TrainingCapture], HotkeySettings.Actions);
     }
 }
 
@@ -605,7 +609,6 @@ public class HotkeyViewModelTests
     [Theory]
     [InlineData("M")]
     [InlineData("Ctrl+Alt")]
-    [InlineData("Alt+Shift+E")] // edit overlay already uses it
     [InlineData("Ctrl+C")] // reserved: copy
     public void An_invalid_hotkey_keeps_the_old_value_and_says_why(string text)
     {
@@ -628,10 +631,10 @@ public class HotkeyViewModelTests
         var vm = Vm();
         var changed = 0;
         vm.HotkeysChanged += () => changed++;
-        vm.EditModeHotkeyText = "shift+alt+e";
+        vm.MuteHotkeyText = "shift+alt+m";
         Assert.Equal(0, changed);
         Assert.Empty(_saved);
-        Assert.Equal("Alt+Shift+E", vm.EditModeHotkeyText);
+        Assert.Equal("Alt+Shift+M", vm.MuteHotkeyText);
     }
 
     [Fact]
@@ -645,11 +648,11 @@ public class HotkeyViewModelTests
     }
 }
 
-/// <summary>The first default hotkeys (Ctrl+Alt+letter). The key tracker's tests press Ctrl and Alt, so they bind these explicitly.</summary>
+/// <summary>Ctrl+Alt+letter hotkeys. The key tracker's tests press Ctrl and Alt, so they bind these explicitly.</summary>
 internal static class OldKeys
 {
     public static Settings CtrlAlt() => new()
     {
-        EditModeHotkey = "Ctrl+Alt+E", ThatWasWrongHotkey = "Ctrl+Alt+W", MuteHotkey = "Ctrl+Alt+M", TrainingCaptureHotkey = "Ctrl+Alt+T",
+        ThatWasWrongHotkey = "Ctrl+Alt+W", MuteHotkey = "Ctrl+Alt+M", TrainingCaptureHotkey = "Ctrl+Alt+T",
     };
 }

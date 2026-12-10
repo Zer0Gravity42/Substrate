@@ -14,7 +14,7 @@ namespace Mining.App.Services;
 /// </summary>
 public sealed record TrainingCaptureRequest(CapturedReading? Last, OverlayState? Latest, IReadOnlyList<PingReading>? PingReadings,
     string Folder, string Manufacturer, int Fov, double UiScale, string? Monitor,
-    string? ManufacturerSource = null, string? Auto = null);
+    string? ManufacturerSource = null, string? Auto = null, IReadOnlyList<Mining.Core.Refining.RefineryBar>? RefineryBars = null);
 
 /// <summary>
 /// What a training-capture press did: the PNG saved (<see cref="Path"/>), or why nothing was saved. A saved PNG whose
@@ -145,6 +145,8 @@ public sealed class TrainingCaptureSaver
             figures = look.Figures?.Select(f => new { text = f.Text, placed = f.Placed }).ToList(),
             rows = (look.Rows ?? []).Select(row => new { percent = row.Percent, oreText = row.OreText, quality = row.Quality }).ToList(),
         } : null,
+        // The refinery terminal's panels (bar and kind) for a terminal capture; null otherwise.
+        refinery = r.RefineryBars?.Select(b => new { kind = b.Kind.ToString(), bounds = Rect(b.Bar) }).ToList(),
         fov = r.Fov,
         appVersion = _appVersion,
         // False when the ping reader's own output for this frame is unknown; then pingReadings is null (an empty list means none on screen).

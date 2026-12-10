@@ -91,6 +91,37 @@ public class FrameCropTests
     }
 
     [Fact]
+    public void A_frame_saved_for_its_pings_gets_a_crop_for_each_ping_up_to_four()
+    {
+        var pings = string.Join(",", Enumerable.Range(0, 6).Select(i =>
+            "{ \"state\": \"Match\", \"bounds\": { \"x\": " + (200 + i * 300) + ", \"y\": 800, \"width\": 60, \"height\": 60 } }"));
+        var json = "{ \"frameWidth\": 3840, \"frameHeight\": 2160, \"auto\": \"pings\", \"pings\": [ " + pings + " ] }";
+        var crops = FrameCrop.For(Sidecar(json));
+        Assert.Equal(["-crop1", "-crop2", "-crop3", "-crop4"], crops.Select(c => c.Suffix));
+    }
+
+    [Fact]
+    public void A_refinery_frame_gets_one_crop_around_its_panels_and_the_station_name_above()
+    {
+        var json = """
+            { "frameWidth": 3840, "frameHeight": 2160, "auto": "refinery terminal",
+              "refinery": [
+                { "kind": "Processing", "bounds": { "x": 700,  "y": 900, "width": 664, "height": 30 } },
+                { "kind": "Processing", "bounds": { "x": 1500, "y": 900, "width": 664, "height": 30 } } ] }
+            """;
+        var only = Assert.Single(FrameCrop.For(Sidecar(json)));
+        // Panels span x 700..2164 and y 900..2228 (twice the bar's width tall); 200 px at the sides and the bottom, 432 px
+        // (0.20 of the frame's height) above for the station's name, then clipped to the frame at the bottom.
+        Assert.Equal(new PixelRect(500, 468, 1864, 1692), only.Rect);
+    }
+
+    [Fact]
+    public void A_refinery_frame_with_no_panels_in_its_sidecar_gives_no_crop()
+    {
+        Assert.Empty(FrameCrop.For(Sidecar("""{ "frameWidth": 3840, "frameHeight": 2160, "auto": "refinery terminal" }""")));
+    }
+
+    [Fact]
     public void A_frame_with_a_missing_or_zero_size_gives_no_crop()
     {
         var json = """{ "frameWidth": 0, "frameHeight": 0, "auto": "corrected", "panel": { "bounds": { "x": 1, "y": 1, "width": 5, "height": 5 } } }""";

@@ -63,6 +63,49 @@ public class TemplatePingReaderTests
         return (digits, icons, lead);
     }
 
+    [Theory]
+    [InlineData("11,700")]
+    [InlineData("21,350")]
+    public void A_tag_in_a_hud_colour_the_fixed_rule_cannot_see_is_read_by_the_learned_finder(string text)
+    {
+        // Anvil teal: the digits' weakest channel is 0x7e, under the fixed finder's 0xa0. The templates were harvested on the
+        // Argo palette, as the real ones were; the glyph cells are shapes, so the colour does not matter to the match.
+        var reader = Reader();
+        var t = new SyntheticTags(palette: SyntheticTags.Anvil);
+        t.AddTag(40, 30, text);
+
+        var r = Assert.Single(reader.Read(t.Frame));
+        Assert.Equal((PingReadKind.Number, (int?)int.Parse(text.Replace(",", ""))), (r.Kind, r.Number));
+    }
+
+    [Fact]
+    public void The_learned_finder_stays_first_once_it_has_read_and_is_tried_only_every_few_looks_before_that()
+    {
+        var reader = Reader();
+        var empty = new SyntheticTags(palette: SyntheticTags.Anvil).Frame;
+        var t = new SyntheticTags(palette: SyntheticTags.Anvil);
+        t.AddTag(40, 30, "11,700");
+
+        Assert.False(reader.LearnedFinderInUse);
+        Assert.Single(reader.Read(t.Frame));           // the first look tries it
+        Assert.True(reader.LearnedFinderInUse);
+        Assert.Single(reader.Read(t.Frame));           // and from then on it is used at once, on every look
+
+        var fresh = Reader();
+        Assert.Empty(fresh.Read(empty));                // first look: nothing to read, the learned finder was tried
+        for (var i = 0; i < TemplatePingReader.LearnedEvery - 1; i++)
+            Assert.Empty(fresh.Read(t.Frame));          // not tried again for a few looks, so a tag it alone sees waits
+        Assert.Single(fresh.Read(t.Frame));             // until its turn
+    }
+
+    [Fact]
+    public void A_frame_with_no_tag_reads_nothing_in_any_colour()
+    {
+        var reader = Reader();
+        for (var i = 0; i < 12; i++)
+            Assert.Empty(reader.Read(new SyntheticTags(palette: SyntheticTags.Anvil).Frame));
+    }
+
     [Fact]
     public void A_digit_whose_runner_up_has_only_font_templates_needs_the_wider_margin()
     {
@@ -288,6 +331,18 @@ public class TemplatePingReaderTests
         Assert.Equal(PingReadKind.Unclear, r.Kind);
         Assert.True(r.UnknownIcon);
         Assert.Null(r.Number);
+    }
+
+    [Fact]
+    public void Unknown_icon_beside_text_with_no_digit_read_at_all_is_not_a_tag()
+    {
+        // Chat lines, menus and rock labels (seen on a tester's 3440x1440 frames): letters can fall into a "1,234" shape
+        // beside something icon-like, but not one of them reads as a digit. Such a find was shown as "Reading..." over the chat.
+        var t = new SyntheticTags(width: 700);
+        t.AddTag(40, 30, "4,444", rockIcon: false);   // no digit read
+        t.AddTag(400, 30, "4,441", rockIcon: false);  // one digit of four: as chat read "?????11" (letters l and i as 1)
+
+        Assert.Empty(Reader(null, '4').Read(t.Frame));
     }
 
     [Fact]

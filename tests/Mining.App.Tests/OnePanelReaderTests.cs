@@ -64,4 +64,22 @@ public class OnePanelReaderTests
         Assert.Contains(setup.StatusLines, l => l.StartsWith("Panel reader: label-column shapes for seats", StringComparison.Ordinal) && l.Contains('Q'));
         Assert.Contains(setup.StatusLines, l => l.Contains("A.col", StringComparison.Ordinal));
     }
+
+    [ModelsFact]
+    public void With_the_line_model_reading_names_there_is_no_letter_set_warning()
+    {
+        using var dir = new TempDir();
+        using var setup = Load(dir, CopyModels(dir));
+        Assert.Contains(setup.StatusLines, l => l.Contains("names by the line model", StringComparison.Ordinal));
+        Assert.DoesNotContain(setup.Warnings, w => w.Contains("letter set incomplete", StringComparison.Ordinal));
+    }
+
+    [ModelsFact]
+    public void Without_the_line_model_or_text_recognition_the_letter_set_warning_stays()
+    {
+        using var dir = new TempDir();
+        using var setup = Load(dir, CopyModels(dir, "textline"));
+        Assert.Contains(setup.StatusLines, l => l.Contains("names by template letters", StringComparison.Ordinal));
+        Assert.Contains(setup.Warnings, w => w.Contains("letter set incomplete", StringComparison.Ordinal));
+    }
 }

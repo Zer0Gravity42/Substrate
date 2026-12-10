@@ -119,7 +119,14 @@ public static partial class TerminalPanelText
             {
                 var first = row[0];
                 var rowCentre = first.Bounds.Y + first.Bounds.Height / 2.0;
-                if (Math.Abs(centre - rowCentre) <= Math.Max(2, Math.Min(first.Bounds.Height, line.Bounds.Height) / 2.0))
+                var smaller = Math.Min(first.Bounds.Height, line.Bounds.Height);
+                // The same row when the centres are close, or when the lettering overlaps by half of the smaller piece: a large
+                // value beside its small label starts at the same height but its centre is lower (TIME REMAINING, 3h 31m).
+                var overlap = Math.Min(first.Bounds.Y + first.Bounds.Height, line.Bounds.Y + line.Bounds.Height) - Math.Max(first.Bounds.Y, line.Bounds.Y);
+                // Only between pieces of like size: a stray read far taller than the lettering (a border read as "|") would otherwise take
+                // in every row it stands beside.
+                var alike = Math.Max(first.Bounds.Height, line.Bounds.Height) <= 3 * Math.Max(1, smaller);
+                if (Math.Abs(centre - rowCentre) <= Math.Max(2, smaller / 2.0) || (alike && overlap >= smaller / 2.0))
                 {
                     row.Add(line);
                     continue;

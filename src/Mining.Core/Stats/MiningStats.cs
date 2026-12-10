@@ -77,6 +77,12 @@ public sealed partial class MiningStats
         get { lock (_gate) return Copy(_file.Lifetime); }
     }
 
+    /// <summary>True while sharing is on (a buffer is being kept). Cheap: no copy is made.</summary>
+    public bool IsSharing
+    {
+        get { lock (_gate) return _file.Share is not null; }
+    }
+
     /// <summary>A copy of the sharing state, or null while sharing is off.</summary>
     public ShareState? Share
     {
@@ -133,6 +139,7 @@ public sealed partial class MiningStats
             if (_file.Share?.Pending is { } share)
             {
                 share.Sessions++;
+                if (UsageDayRow(share, Day(nowUtc)) is { } startedOn) startedOn.Sessions++;
                 var day = Day(nowUtc);
                 if (!share.OpenedDays.Contains(day))
                 {
@@ -162,7 +169,11 @@ public sealed partial class MiningStats
             _checkpoint = nowUtc;
             if (add <= 0) return;
             _file.Lifetime.SessionMinutes += add;
-            if (_file.Share?.Pending is { } share) share.SessionMinutes += add;
+            if (_file.Share?.Pending is { } share)
+            {
+                share.SessionMinutes += add;
+                if (UsageDayRow(share, Day(nowUtc)) is { } usage) usage.Minutes += (int)add;
+            }
             _dirty = true;
         }
         Changed?.Invoke();
@@ -171,6 +182,137 @@ public sealed partial class MiningStats
     public void RefineryOrderAdded() => Count(c => c.RefineryOrdersAdded++, b => b.RefineryAdded++);
 
     public void RefineryOrderCompleted() => Count(c => c.RefineryOrdersCompleted++, b => b.RefineryCompleted++);
+
+    /// <summary>Orders that finished, as ledger entries. The shared summary takes them in from the buffer (filled in a later step).</summary>
+    public void RefineryFinished(IReadOnlyList<Refining.LedgerEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        Count(null, b =>
+        {
+            foreach (var e in entries)
+            {
+                if (b.RefineryRows.Count < ShareBuffer.MaxRefineryRows) b.RefineryRows.Add(e);
+                else b.RefineryRowsLeftOut++;
+                if (e.ScuOut is not > 0) continue;
+                var material = OreName(e.Material, inert: false);
+                var row = b.Resources.FirstOrDefault(r => r.Day == e.Day && r.Material == material);
+                if (row is null)
+                {
+                    if (b.Resources.Count >= ShareBuffer.MaxResourceRows) continue;
+                    b.Resources.Add(row = new ResourceDay { Day = e.Day, Material = material });
+                }
+                row.Scu += e.ScuOut.Value;
+            }
+        });
+    }
+
+    /// <summary>
+    /// Places the player flew to (UTC day and a plain place name each, see <see cref="Logging.GameLogRoute"/>), in the order they
+    /// happened. A place the same as the day's last is not counted again; a day keeps <see cref="ShareBuffer.MaxRoutePlaces"/>
+    /// and the buffer <see cref="ShareBuffer.MaxRouteDays"/> days. Kept only while sharing is on.
+    /// </summary>
+    public void RouteSteps(IReadOnlyList<Logging.RouteStep> steps)
+    {
+        ArgumentNullException.ThrowIfNull(steps);
+        Count(null, b =>
+        {
+            foreach (var step in steps)
+            {
+                if (step is null || !DayShape().IsMatch(step.Day ?? "") || Logging.GameLogRoute.Place(step.Place) is not { } place) continue;
+                if (!b.Routes.TryGetValue(step.Day!, out var places))
+                {
+                    if (b.Routes.Count >= ShareBuffer.MaxRouteDays)
+                    {
+                        var oldest = b.Routes.Keys.Order(StringComparer.Ordinal).First();
+                        if (string.CompareOrdinal(step.Day, oldest) <= 0) continue; // older than everything kept
+                        b.RoutePlacesLeftOut += b.Routes[oldest].Count;
+                        b.Routes.Remove(oldest);
+                    }
+                    b.Routes[step.Day!] = places = [];
+                }
+                if (places.Count > 0 && places[^1] == place) continue;
+                if (places.Count >= ShareBuffer.MaxRoutePlaces) b.RoutePlacesLeftOut++;
+                else places.Add(place);
+            }
+        });
+    }
+
+    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}$")]
+    private static partial Regex DayShape();
+
+    [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9_]{0,63}$")]
+    private static partial Regex ShipClass();
+
+    [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9]{0,39}$")]
+    private static partial Regex FeatureName();
+
+    /// <summary>The buffer's row for <paramref name="day"/>, made when missing; null when the buffer is full of newer days.</summary>
+    private static UsageDay? UsageDayRow(ShareBuffer b, string day)
+    {
+        var row = b.UsageDays.FirstOrDefault(u => u.Day == day);
+        if (row is not null) return row;
+        if (b.UsageDays.Count >= ShareBuffer.MaxUsageDays)
+        {
+            var oldest = b.UsageDays.MinBy(u => u.Day, StringComparer.Ordinal)!;
+            if (string.CompareOrdinal(day, oldest.Day) <= 0) return null;
+            b.UsageDays.Remove(oldest);
+        }
+        b.UsageDays.Add(row = new UsageDay { Day = day });
+        return row;
+    }
+
+    /// <summary>One minute with the game window found (call it once a minute while it is). Shared only.</summary>
+    public void GameMinute(DateTime nowUtc) => Count(null, b =>
+    {
+        if (UsageDayRow(b, Day(nowUtc)) is { } row) row.GameMinutes++;
+    });
+
+    /// <summary>One minute in the ship Game.log names as the player's own (its class id, letters, digits and underscores only). Shared only.</summary>
+    public void ShipMinute(string? shipClass, DateTime nowUtc)
+    {
+        if (shipClass is null || !ShipClass().IsMatch(shipClass)) return;
+        Count(null, b =>
+        {
+            var day = Day(nowUtc);
+            var row = b.ShipMinutes.FirstOrDefault(r => r.Day == day && r.Ship == shipClass);
+            if (row is null)
+            {
+                if (b.ShipMinutes.Count >= ShareBuffer.MaxShipRows) return;
+                b.ShipMinutes.Add(row = new ShipDay { Day = day, Ship = shipClass });
+            }
+            row.Minutes++;
+        });
+    }
+
+    /// <summary>A UEX price fetch finished: <paramref name="ok"/> false when it failed. Shared only.</summary>
+    public void PriceLookup(bool ok) => Count(null, b =>
+    {
+        b.PriceLookups++;
+        if (!ok) b.PriceFailures++;
+    });
+
+    /// <summary>A hotkey action was used (its name, such as "Mute"). Shared only.</summary>
+    public void HotkeyUsed(string? action) => CountName(action, b => b.Hotkeys, ShareBuffer.MaxHotkeyNames);
+
+    /// <summary>A setting was changed (its property name, never its value). Shared only.</summary>
+    public void SettingChanged(string? name) => CountName(name, b => b.SettingsChanged, ShareBuffer.MaxSettingNames);
+
+    private void CountName(string? name, Func<ShareBuffer, Dictionary<string, int>> pick, int max)
+    {
+        if (name is null || !FeatureName().IsMatch(name)) return;
+        Count(null, b =>
+        {
+            var counts = pick(b);
+            if (counts.ContainsKey(name) || counts.Count < max) counts[name] = counts.GetValueOrDefault(name) + 1;
+        });
+    }
+
+    /// <summary>How frames are captured: "wgc" or "gdi" (anything else is ignored). Shared only.</summary>
+    public void CaptureUsed(string? method)
+    {
+        if (method is not ("wgc" or "gdi")) return;
+        Count(null, b => b.Capture = method);
+    }
 
     /// <summary>
     /// The place for a future "rock finished" signal (a rock fractured or mined out). Nothing calls it yet: the app cannot see a
@@ -187,6 +329,9 @@ public sealed partial class MiningStats
             if (b.Pages.ContainsKey(page) || b.Pages.Count < ShareBuffer.MaxPages) b.Pages[page] = b.Pages.GetValueOrDefault(page) + 1;
         });
     }
+
+    /// <summary>A Discord link event by short name ("signIn", "saveOk", "saveFailed"): counted, with no account detail. Shared only.</summary>
+    public void AccountEvent(string? name) => CountName(name, b => b.AccountEvents, ShareBuffer.MaxAccountEvents);
 
     public void UpdateNoticeShown() => Count(null, b => b.UpdateNoticeShown++);
 
@@ -223,7 +368,7 @@ public sealed partial class MiningStats
         {
             if (_file.Share is not { } share || share.Pending.IsEmpty) return null;
             var taken = share.Pending;
-            share.Pending = new ShareBuffer { GameBuild = taken.GameBuild, ScreenWidth = taken.ScreenWidth, ScreenHeight = taken.ScreenHeight };
+            share.Pending = new ShareBuffer { GameBuild = taken.GameBuild, ScreenWidth = taken.ScreenWidth, ScreenHeight = taken.ScreenHeight, Capture = taken.Capture };
             share.LastSummaryUtc = nowUtc;
             _dirty = true;
             return taken;

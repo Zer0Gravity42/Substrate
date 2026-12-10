@@ -19,12 +19,25 @@ public sealed class AppPaths
 
     /// <summary>The player's refinery orders (kept apart from the settings).</summary>
     public string RefineryOrders => Path.Combine(Root, "refinery-orders.json");
+    public string RefineryLedger => Path.Combine(Root, "refinery-ledger.json");
 
     /// <summary>What the refinery order tracker made of each terminal reading and log notice, a line each (for checking the reader).</summary>
     public string RefineryNotes => Path.Combine(Root, "refinery-notes.txt");
 
     /// <summary>The player's own mining counts (see <see cref="Mining.Core.Stats.MiningStats"/>).</summary>
     public string Stats => Path.Combine(Root, "stats.json");
+
+    /// <summary>The player's mining career: permanent counts and earned achievements (see <see cref="Mining.Core.Career.CareerStore"/>).</summary>
+    public string Career => Path.Combine(Root, "career.json");
+
+    /// <summary>The Discord sign-in (its token sealed for this Windows user). No file means signed out.</summary>
+    public string Account => Path.Combine(Root, "account.json");
+
+    /// <summary>An online save waiting to be merged in at the next start.</summary>
+    public string RestorePending => Path.Combine(Root, "restore-pending.json");
+
+    /// <summary>The career files an online save covers.</summary>
+    public Mining.Core.Account.CloudRestore.Files CareerFiles => new(RestorePending, RefineryLedger, Stats, Career);
 
     /// <summary>Stats summaries made for sharing and not sent yet (only while sharing is on).</summary>
     public string StatsOutbox => Path.Combine(Root, "stats-outbox");

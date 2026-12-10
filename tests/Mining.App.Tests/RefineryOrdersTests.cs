@@ -107,7 +107,8 @@ public class RefineryOrdersTests
         Assert.Equal("Levski", row.Station);
         Assert.Equal("Iron", row.Contents);
         Assert.Equal("2.35 SCU", row.ScuText);
-        Assert.Equal("work order 1 · Pyrometric Chromalysis · 1,194 aUEC", row.Detail);
+        Assert.Equal("work order 1 · Pyrometric Chromalysis · cost 1,194 aUEC", row.Detail);
+        Assert.Equal("from terminal", row.SourceText);
         Assert.Contains(vm.TakeRefineryNotes(), n => n.Contains("quote seen", StringComparison.Ordinal));
 
         _now = _now.AddMinutes(8);

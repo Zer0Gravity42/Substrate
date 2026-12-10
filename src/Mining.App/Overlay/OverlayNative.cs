@@ -15,6 +15,9 @@ internal static class OverlayNative
     /// <summary>WDA_EXCLUDEFROMCAPTURE (Windows 10 2004+): screen captures, ours included, never see the window.</summary>
     public const uint WDA_EXCLUDEFROMCAPTURE = 0x11;
 
+    /// <summary>WDA_NONE: the window is shown in captures like any other.</summary>
+    public const uint WDA_NONE = 0;
+
     public static readonly nint HWND_TOPMOST = -1;
     public const uint SWP_NOACTIVATE = 0x0010;
     public const uint SWP_NOOWNERZORDER = 0x0200;

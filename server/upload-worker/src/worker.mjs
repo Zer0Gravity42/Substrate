@@ -1,14 +1,18 @@
 // Training-frame upload endpoint: testers' apps PUT the frames the reader struggled with; they land in a private R2 bucket.
 // No secrets live here. A tester's invite code is checked by its SHA-256 against the CODES KV namespace; the code itself
-// is never stored. IP addresses are not stored. Objects are deleted by the bucket's 30-day lifecycle rule.
+// is never stored. With OPEN_UPLOADS=1 the app needs no invite code: it sends an anonymous per-install token (16-64
+// letters and digits), kept under "anon-<first 12 hex of its SHA-256>"; a code listed in CODES still wins, so one install
+// can be switched off. IP addresses are not stored. Objects are deleted by the bucket's 30-day lifecycle rule.
 //
 // PUT /v1/frames/<session>/<file>   Authorization: Bearer <invite code>
 //     <file> is a capture name (argo-fov86-0001.png / .json, optionally -crop<n>); PNG or JSON only.
 //     Optional X-Content-SHA256: hex SHA-256 of the body; a mismatch is refused.
 // GET /v1/status                     Authorization optional: { open, code: "ok" | "unknown" | "none" }
 // POST /v1/stats and the owner's stats routes: see stats.mjs.
+// /v1/account (Discord sign-in and the cloud save) and GET /v1/owner/accounts: see accounts.mjs.
 
-import { statsRoute, ownerStatsRoute } from "./stats.mjs";
+import { statsRoute, bootRoute, ownerStatsRoute } from "./stats.mjs";
+import { handleAccount, ownerAccounts, ownerAccountCount } from "./accounts.mjs";
 
 const NAME = /^(argo|gatac|misc|drake)-fov\d{2,3}-\d{4}(-crop\d{1,2})?\.(png|json)$/;
 const SESSION = /^[A-Za-z0-9-]{1,40}$/;
@@ -16,6 +20,7 @@ const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const DEFAULT_DAILY_FILES = 300;
 const DEFAULT_DAILY_BYTES = 1_500_000_000;
 const MAX_JSON_BYTES = 1_000_000;
+const ANON_TOKEN = /^[A-Za-z0-9]{16,64}$/;
 
 export default {
   async fetch(request, env) {
@@ -35,11 +40,18 @@ export async function handle(request, env, now) {
     const open = env.PAUSED !== "1";
     const code = bearer(request);
     if (!code) return json(200, { open, code: "none" });
-    const tester = await lookup(env, code);
+    const tester = await testerFor(env, code);
     return json(200, { open, code: tester && tester.enabled !== false ? "ok" : "unknown" });
   }
 
   if (parts.length === 2 && parts[0] === "v1" && parts[1] === "stats") return statsRoute(request, env, now, { sha256Hex, json });
+
+  if (parts.length === 2 && parts[0] === "v1" && parts[1] === "boot") return bootRoute(request, env, now, { sha256Hex, json });
+
+  if (parts[0] === "v1" && parts[1] === "account") {
+    const account = await handleAccount(request, env, now.toISOString().slice(0, 10));
+    if (account) return account;
+  }
 
   if (parts[0] === "v1" && parts[1] === "owner") return ownerRoute(request, env, url, parts, now);
 
@@ -48,7 +60,7 @@ export async function handle(request, env, now) {
   if (env.PAUSED === "1") return json(503, { error: "paused" });
 
   const code = bearer(request);
-  const tester = code ? await lookup(env, code) : null;
+  const tester = await testerFor(env, code);
   if (!tester) return json(401, { error: "invite code not accepted" });
   if (tester.enabled === false) return json(403, { error: "invite code switched off" });
 
@@ -100,6 +112,12 @@ async function ownerRoute(request, env, url, parts, now) {
   const stats = await ownerStatsRoute(request, env, url, parts, now, { json });
   if (stats) return stats;
 
+  if (parts.length === 4 && parts[2] === "accounts" && parts[3] === "count")
+    return request.method === "GET" ? json(200, await ownerAccountCount(env, now.toISOString().slice(0, 10))) : json(405, { error: "use GET" });
+
+  if (parts.length === 3 && parts[2] === "accounts")
+    return request.method === "GET" ? json(200, await ownerAccounts(env)) : json(405, { error: "use GET" });
+
   if (parts.length === 3 && parts[2] === "list" && request.method === "GET") {
     const page = await env.FRAMES.list({ cursor: url.searchParams.get("cursor") || undefined, limit: 500 });
     return json(200, {
@@ -131,6 +149,16 @@ export async function sha256Hex(data) {
   const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// A listed code is that tester; otherwise, when uploads are open, a well-formed token is an anonymous install.
+async function testerFor(env, code) {
+  if (!code) return null;
+  const known = await lookup(env, code);
+  if (known) return known;
+  if (env.OPEN_UPLOADS === "1" && ANON_TOKEN.test(code))
+    return { tester: "anon-" + (await sha256Hex(code)).slice(0, 12), enabled: true };
+  return null;
 }
 
 async function lookup(env, code) {

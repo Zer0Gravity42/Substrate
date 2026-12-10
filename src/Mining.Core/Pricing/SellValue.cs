@@ -26,6 +26,10 @@ public static class SellValue
         }
     }
 
+    /// <summary>The whole figure with thousands separators ("1,873"), for places where "2k" would hide the detail.</summary>
+    public static string FormatExact(decimal aUec) =>
+        decimal.Round(aUec, 0, MidpointRounding.AwayFromZero).ToString("#,0", CultureInfo.InvariantCulture);
+
     /// <summary>
     /// Below 1,000: the whole number ("950"). Below a million: nearest thousand ("163k").
     /// Otherwise millions with one decimal ("1.3M"). Midpoints round away from zero.

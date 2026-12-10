@@ -20,7 +20,7 @@ internal static class PlateEval
         if (net is null) { Console.Error.WriteLine(problem); return 2; }
         ITextReader? ocr = useOcr ? new OcrTextReader() : null;
         var reader = new PlateTagReader(net, ocr);
-        int correct = 0, refused = 0, wrong = 0, falseNumbers = 0, labelled = 0, tagless = 0;
+        int correct = 0, refused = 0, wrong = 0, falseNumbers = 0, labelled = 0, tagless = 0, oneFrame = 0, oneFrameWrong = 0;
         var times = new List<double>();
         foreach (var png in Directory.GetFiles(folder, "*.png").Order(StringComparer.Ordinal))
         {
@@ -35,7 +35,9 @@ internal static class PlateEval
             {
                 labelled++;
                 var want = Expected.Load(json).Pings.FirstOrDefault()?.Number;
-                var number = reads.FirstOrDefault(r => r.Kind == PingReadKind.Number)?.Number;
+                var hit = reads.FirstOrDefault(r => r.Kind == PingReadKind.Number);
+                var number = hit?.Number;
+                if (hit is { Confidence: >= Mining.Core.Pipeline.ReadConfirmer.SingleFrameConfidence }) { oneFrame++; if (number != want) oneFrameWrong++; }
                 if (number is null) { refused++; Console.WriteLine($"{name}: refused (labelled {want}): {Describe(reads)}"); }
                 else if (number == want) correct++;
                 else { wrong++; Console.WriteLine($"{name}: WRONG read {number}, labelled {want}"); }
@@ -48,6 +50,7 @@ internal static class PlateEval
         }
         times.Sort();
         Console.WriteLine($"labelled {labelled}: correct {correct}, refused {refused}, WRONG {wrong}; tagless {tagless}: numbers read {falseNumbers}");
+        Console.WriteLine($"clean enough to show off one frame (weakest glyph >= {Mining.Core.Pipeline.ReadConfirmer.SingleFrameConfidence:0.00}): {oneFrame}, of them WRONG {oneFrameWrong}");
         if (times.Count > 0) Console.WriteLine($"read time per frame ms: median {times[times.Count / 2]:0.0}, p90 {times[(int)(times.Count * 0.9)]:0.0}, max {times[^1]:0.0} ({(useOcr ? "with" : "without")} text recognition)");
         (ocr as IDisposable)?.Dispose();
         return wrong + falseNumbers == 0 ? 0 : 1;

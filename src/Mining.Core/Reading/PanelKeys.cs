@@ -35,6 +35,6 @@ public static class PanelKeys
         return resolved.Ore?.Name.ToUpperInvariant() ?? (resolved.IsInert ? "INERT" : (printed ?? "").Trim().ToUpperInvariant());
     }
 
-    /// <summary>Everything the overlay and alerts use from a panel: <see cref="Rock"/> plus the badge.</summary>
-    public static string Content(PanelReading panel) => $"{Rock(panel)}|{panel.Badge}";
+    /// <summary>Everything the overlay and alerts use from a panel: the rock. The game's badge is not used for anything.</summary>
+    public static string Content(PanelReading panel) => Rock(panel);
 }

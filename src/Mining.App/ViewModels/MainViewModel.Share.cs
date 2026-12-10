@@ -4,14 +4,14 @@ using Mining.Core.Stats;
 namespace Mining.App.ViewModels;
 
 /// <summary>
-/// "Share mining stats": the switch (off until the player agrees, separate from sending frames), the random ID, the
-/// preview of the next summary, the status line, and the one-time notice in the app window.
+/// "Share mining stats": the switch (on after a first-run notice, off when the player turns it off; separate from sending
+/// frames), the random ID, the preview of the next summary, the status line, and the first-run banner in the app window.
 /// </summary>
 public sealed partial class MainViewModel
 {
     private string _shareStatus = "Off";
-    private bool _statsNoticeHidden;
-    private ICommand? _showStatsPreviewCommand, _newStatsIdCommand, _statsNoticeYesCommand, _statsNoticeLaterCommand, _statsNoticeNeverCommand;
+    private bool _statsBannerOpen;
+    private ICommand? _showStatsPreviewCommand, _newStatsIdCommand, _statsBannerOkCommand, _statsBannerOffCommand;
 
     /// <summary>Raised (UI thread) when the player switches sharing on without having agreed to the current text. The window shows the consent and calls <see cref="AcceptShareConsent"/> if they agree.</summary>
     public event Action? ShareConsentRequested;
@@ -27,10 +27,10 @@ public sealed partial class MainViewModel
     public int StatsMonitors { get; set; } = -1;
     public double StatsDisplayScale { get; set; } = 1;
 
-    /// <summary>Sharing is on, and the player agreed to the current consent text.</summary>
+    /// <summary>Sharing is on: the player was shown the current notice and has not turned it off (see <see cref="StatsPolicy.Decide"/>).</summary>
     public bool ShareStats
     {
-        get => _get().ShareStats && _get().ShareStatsConsentVersion == StatsPolicy.ConsentVersion;
+        get => StatsPolicy.Decide(_get()) == SharingState.On;
         set
         {
             if (value && _get().ShareStatsConsentVersion != StatsPolicy.ConsentVersion)
@@ -97,29 +97,42 @@ public sealed partial class MainViewModel
     public StatsEnvironment StatsEnvironmentNow() =>
         StatsEnvironment.From(_get(), StatsAppVersion, Environment.OSVersion.Version.ToString(), StatsMonitors, StatsDisplayScale);
 
-    // ---------------------------------------------------------------- the one-time notice
+    // ---------------------------------------------------------------- the first-run notice
 
-    /// <summary>Offered once, quietly, after about 20 rocks were read, while sharing is off. "Not now" asks again 100 rocks later.</summary>
-    public bool StatsNoticeVisible =>
-        !_statsNoticeHidden && !ShareStats && _stats is { } stats && _get().StatsNoticeAtRocks is var at and >= 0 && stats.Lifetime.RocksScanned >= at;
-
-    public ICommand StatsNoticeYesCommand => _statsNoticeYesCommand ??= new RelayCommand(() =>
+    /// <summary>
+    /// Called when the app window is shown. A player who has not seen the current text (and did not say No or Never before) gets
+    /// sharing switched on and the banner below; until then nothing is gathered or sent. Does nothing otherwise.
+    /// </summary>
+    public void ShowStatsNoticeIfNeeded()
     {
-        _statsNoticeHidden = true;
+        if (StatsPolicy.Decide(_get()) != SharingState.NeedsNotice) return;
+        Change(s =>
+        {
+            s.ShareStatsConsentVersion = StatsPolicy.ConsentVersion;
+            s.ShareStats = true;
+            s.StatsNoticeAtRocks = -1;
+            if (!IsInstallId(s.StatsInstallId)) s.StatsInstallId = NewInstallId();
+        });
+        _stats?.SetSharing(true);
+        _statsBannerOpen = true;
+        RaiseShare();
+    }
+
+    /// <summary>The banner is showing: it says what is sent and how to turn it off.</summary>
+    public bool StatsNoticeVisible => _statsBannerOpen;
+
+    /// <summary>"OK": the banner goes away and sharing stays on.</summary>
+    public ICommand StatsBannerOkCommand => _statsBannerOkCommand ??= new RelayCommand(() =>
+    {
+        _statsBannerOpen = false;
         Raise(nameof(StatsNoticeVisible));
-        ShareStats = true;
     });
 
-    public ICommand StatsNoticeLaterCommand => _statsNoticeLaterCommand ??= new RelayCommand(() =>
+    /// <summary>"Turn off": the banner goes away, sharing is switched off and what was kept is dropped.</summary>
+    public ICommand StatsBannerOffCommand => _statsBannerOffCommand ??= new RelayCommand(() =>
     {
-        var rocks = _stats?.Lifetime.RocksScanned ?? 0;
-        Change(s => s.StatsNoticeAtRocks = rocks + 100);
-        Raise(nameof(StatsNoticeVisible));
-    });
-
-    public ICommand StatsNoticeNeverCommand => _statsNoticeNeverCommand ??= new RelayCommand(() =>
-    {
-        Change(s => s.StatsNoticeAtRocks = -1);
+        _statsBannerOpen = false;
+        ShareStats = false;
         Raise(nameof(StatsNoticeVisible));
     });
 

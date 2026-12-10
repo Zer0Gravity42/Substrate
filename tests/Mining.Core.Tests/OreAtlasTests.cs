@@ -47,6 +47,25 @@ public class OreAtlasTests
     }
 
     [Fact]
+    public void A_blueprint_no_mission_rewards_is_marked_and_others_are_not()
+    {
+        var facts = Load("""{ "ores": { "Gold": { "blueprints": [ { "name": "Ghost", "noKnownSource": true }, { "name": "Real" } ] } } }""").For("Gold");
+        Assert.True(facts.Blueprints.Single(b => b.Name == "Ghost").NoKnownSource);
+        Assert.False(facts.Blueprints.Single(b => b.Name == "Real").NoKnownSource);
+    }
+
+    [Fact]
+    public void The_built_in_table_marks_blueprints_with_no_known_source_but_keeps_mission_rewards_and_event_ones()
+    {
+        var all = OreCatalog.Default.Ores.SelectMany(o => OreAtlas.Default.For(o.Name).Blueprints).ToList();
+        if (all.Count == 0)
+            return; // this build has only the empty table in the repository
+        Assert.Contains(all, b => b.NoKnownSource);
+        Assert.DoesNotContain(all, b => b.Name == "FR-76" && b.NoKnownSource); // only in an event pool: may still drop
+        Assert.DoesNotContain(all, b => b.Name.Contains("Raider Camo") && b.NoKnownSource); // event missions do pay out
+    }
+
+    [Fact]
     public void Systems_are_in_a_fixed_order_and_a_place_lists_its_ores()
     {
         var atlas = Load(Sample);

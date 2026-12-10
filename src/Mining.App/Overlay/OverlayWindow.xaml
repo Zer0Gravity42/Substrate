@@ -13,8 +13,6 @@
                 <Image x:Name="Backdrop" Stretch="Fill" />
             </Grid>
         </Viewbox>
-        <!-- Edit mode only: a flat dark layer over the screen (no gradient). -->
-        <Border x:Name="Dim" Background="#59000000" Visibility="Collapsed" />
         <Canvas x:Name="Scene" ClipToBounds="True" />
         <!-- Live only: the scan-panel group, moved every display frame with the game's panel (PanelFollower). -->
         <Canvas x:Name="PanelLayer" ClipToBounds="True">

@@ -24,8 +24,11 @@ public sealed class RefineryTracker
     public static readonly TimeSpan QuoteKept = TimeSpan.FromMinutes(15);
     public const int QuotesKept = 8;
 
-    /// <summary>Two readings further apart than this do not count as "in a row".</summary>
-    public static readonly TimeSpan InARow = TimeSpan.FromSeconds(10);
+    /// <summary>
+    /// Two readings further apart than this do not count as "in a row". A running order's table is read column by column at
+    /// several sizes, about 3.5 s a panel on a 4K frame (2026-12-07), so three panels take about 10 s: the window leaves room.
+    /// </summary>
+    public static readonly TimeSpan InARow = TimeSpan.FromSeconds(30);
 
     /// <summary>How long after the "WORK ORDER DELIVERED" notice the collected order is looked for.</summary>
     public static readonly TimeSpan CollectWindow = TimeSpan.FromSeconds(30);

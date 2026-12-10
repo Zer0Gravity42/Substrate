@@ -25,6 +25,9 @@ public enum PingState { Ship, Unclear, NoMatch, Match, Complex, Salvage, Ground 
 public sealed record PingResult(PingState State, PixelRect Bounds, int? Number, IReadOnlyList<SignatureCandidate> Candidates, string? Raw,
     IReadOnlyList<GroundCandidate>? GroundKinds = null)
 {
+    /// <summary>How sure the reader was of the tag's weakest glyph (0 to 1; 0 when not known).</summary>
+    public double ReadConfidence { get; init; }
+
     /// <summary>Every ground kind the number fits, in catalog order; empty when it fits none.</summary>
     public IReadOnlyList<GroundCandidate> Ground => GroundKinds ?? [];
 }

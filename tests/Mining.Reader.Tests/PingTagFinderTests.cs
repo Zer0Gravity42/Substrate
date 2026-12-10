@@ -25,6 +25,46 @@ public class PingTagFinderTests
     private static bool Inside(PixelRect r, int x0, int y0, int x1, int y1) =>
         r.X >= x0 && r.Y >= y0 && r.X + r.Width <= x1 && r.Y + r.Height <= y1;
 
+    // ---- Learned text mask: any HUD colour -----------------------------------------------------------
+
+    private static (string Name, SyntheticTags.Palette Palette)[] Huds() =>
+        [("Argo orange", SyntheticTags.Orange), ("Hyun indigo", SyntheticTags.Indigo), ("Anvil teal", SyntheticTags.Anvil)];
+
+    /// <summary>
+    /// The text is found by how it stands out, not by a fixed light colour: the Anvil's digits (weakest channel 0x7e) fail the
+    /// fixed rule, and the finder still has to give every glyph and the icon, as it does on the other HUDs.
+    /// </summary>
+    [Theory]
+    [InlineData(0, "11,700")]
+    [InlineData(1, "11,700")]
+    [InlineData(2, "11,700")]
+    [InlineData(2, "3,400")]
+    [InlineData(2, "21,350")]
+    public void A_tag_is_found_in_any_hud_colour_by_the_learned_mask(int hud, string text)
+    {
+        var t = new SyntheticTags(palette: Huds()[hud].Palette);
+        t.AddTag(20, 30, text);
+
+        var tag = Assert.Single(PingTagFinder.FindTags(PingTagFinder.AnalyseLearned(t.Frame)));
+        Assert.Equal(string.Concat(text.Select(c => c == ',' ? ',' : 'd')), Shape(tag.Text));
+        Assert.True(Inside(tag.Bounds, 10, 20, 150, 60), $"tag at {tag.Bounds}");
+    }
+
+    [Fact]
+    public void The_fixed_rule_misses_the_anvil_text_which_is_why_the_learned_mask_exists()
+    {
+        var t = new SyntheticTags(palette: SyntheticTags.Anvil);
+        t.AddTag(20, 30, "11,700");
+        Assert.Empty(PingTagFinder.FindTags(PingTagFinder.Analyse(t.Frame)));
+    }
+
+    [Fact]
+    public void Nothing_bright_on_a_flat_frame_gives_no_tags()
+    {
+        var t = new SyntheticTags(palette: SyntheticTags.Anvil);
+        Assert.Empty(PingTagFinder.FindTags(PingTagFinder.AnalyseLearned(t.Frame)));
+    }
+
     // ---- Synthetic -------------------------------------------------------------------------------
 
     /// <summary>

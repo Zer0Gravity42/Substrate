@@ -211,7 +211,16 @@
                         <ItemsControl ItemsSource="{Binding Blueprints}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <DockPanel Margin="0,4">
+                                    <DockPanel Margin="0,4" Background="Transparent" ToolTip="{Binding UnobtainableText}">
+                                        <DockPanel.Style>
+                                            <Style TargetType="DockPanel">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsUnobtainable}" Value="True">
+                                                        <Setter Property="Opacity" Value="0.4" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DockPanel.Style>
                                         <Border CornerRadius="3" Padding="6,1" Margin="10,0,0,0" Background="{DynamicResource Good}" VerticalAlignment="Center" DockPanel.Dock="Right">
                                             <Border.Style>
                                                 <Style TargetType="Border">

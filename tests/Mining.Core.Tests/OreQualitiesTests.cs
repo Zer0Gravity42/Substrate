@@ -65,10 +65,10 @@ public class OreQualitiesTests
     }
 
     [Fact]
-    public void The_shipped_table_knows_the_qualities_seen_in_play_when_it_is_present()
+    public void The_shipped_table_knows_the_qualities_seen_in_play()
     {
         var t = OreQualities.Default;
-        if (t.Source is null) return; // the third-party table is not in this copy: nothing to check
+        Assert.NotNull(t.Source); // it ships with the app: a release without it checks no quality
         // From the owner's refinery terminal, 2026-12-06
         foreach (var (ore, q) in new[] { ("Stileron", 947), ("Stileron", 330), ("Stileron", 517), ("Corundum", 904), ("Taranite", 525), ("Torite", 873), ("Torite", 262), ("Quartz", 899), ("Hephaestanite", 572), ("Copper", 359) })
             Assert.True(t.Fits(ore, q), $"{ore} {q}");

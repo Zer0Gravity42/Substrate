@@ -8,8 +8,8 @@ using Mining.Core.Reading;
 namespace Mining.App.Tests;
 
 /// <summary>
-/// The presence grace (a missed read does not blink the far tag or the panel group off). Positions are pinned
-/// (see <see cref="FarTagPinnerTests"/> and <see cref="PanelPinnerTests"/>); nothing here follows the game.
+/// The presence grace (a missed read does not blink the far tag or the panel group off). Where things go comes
+/// from each read (see <see cref="FarTagPlacerTests"/> and <see cref="PanelGeometryTests"/>).
 /// </summary>
 public class AnchorStabilizerTests
 {
@@ -39,7 +39,7 @@ public class AnchorStabilizerTests
             new(80, "IRON (ORE)", 300, new PixelRect(2400, 1130 + dy, 170 + dh, 20 - dh)),
         };
         var reading = new PanelReading(new PixelRect(2380, 900 + dy, 400 + dh, 300 - dh), 20000, 10, 1, Badge.Impossible,
-            new PixelRect(2400, 1000 + dy, 80 + dh, 24), 10, rows, 0.9);
+            new PixelRect(2400, 1000 + dy, 80 + dh, 24), 10, rows, 0.9) { Seat = 'W', LabelScale = 1.9 };
         var summary = new PanelSummary(
             [
                 new ScuRow("Bexalite", false, 20, 850, 2.0, rows[0].Bounds),
@@ -67,32 +67,30 @@ public class AnchorStabilizerTests
     private static readonly PixelRect TagA = new(1900, 1000, 60, 20);
 
     [Fact]
-    public void Through_the_planner_every_element_stays_put_under_jitter_and_real_moves()
+    public void Through_the_planner_every_element_stays_put_under_jitter()
     {
         var (s, c) = Make();
         var settings = new Settings { QualityThreshold = 800 };
-        var panelPins = new PanelPinner(null);
-        var tagPins = new FarTagPinner(null);
+        var geometry = new PanelGeometry();
+        var tags = new FarTagPlacer();
         var rng = new Random(42);
         var ship = new PixelRect(600, 700, 200, 90);
         var resource = new PixelRect(1300, 800, 60, 20);
-        int J() => rng.Next(-1, 2);
-        var move = 0;
+        int J() => rng.Next(0, 2); // 1 px of wobble, inside the 2 px dead band
 
         IReadOnlyList<OverlayItem> PlanTick(bool pending)
         {
             c.Advance(Tick);
-            move = (move + 37) % 400; // the game's boxes also drift far (e.g. the background behind the HUD)
             var pings = new[]
             {
-                Ping(TagKind.Resource, "Iron", resource with { X = resource.X + move + J(), Height = resource.Height + J() }),
+                Ping(TagKind.Resource, "Iron", resource with { X = resource.X + J(), Height = resource.Height + J() }),
                 Ping(TagKind.Ship, "Ship", ship with { X = ship.X + J(), Width = ship.Width + J() }, PingState.Ship),
                 Ping(TagKind.Unsure, "Reading…", TagA with { X = TagA.X + J() }, PingState.Unclear),
             };
-            var panel = pending ? PendingPanel(J() + move, J()) : ValidPanel(J() + move, J());
+            var panel = pending ? PendingPanel(J(), J()) : ValidPanel(J(), J());
             var state = Active(pings, panel);
-            return OverlayPlanner.Plan(state, settings, W, H, stabilizer: s, pin: panelPins.Update(state, settings, "m", W, H),
-                tagPin: tagPins.Update(state, settings, "m", W, H));
+            return OverlayPlanner.Plan(state, settings, W, H, stabilizer: s, geometry: geometry.Update(state, W, H),
+                tagAt: tags.Place(FarTagPlacer.Pick(state), W, H));
         }
 
         foreach (var pending in new[] { false, true })
@@ -158,16 +156,22 @@ public class AnchorStabilizerTests
     public void A_read_value_stays_drawn_while_its_number_alternates_with_reading_and_misses()
     {
         var (s, c) = Make();
-        var value = Assert.IsType<FarTagItem>(Assert.Single(PlanAt(s, c, Active([Number(3200, "Gold", TagA)]))));
+        var tags = new FarTagPlacer(); // as the overlay window does: a pixel of jitter keeps the place
+        IReadOnlyList<OverlayItem> Step(OverlayState state)
+        {
+            c.Advance(Tick);
+            return OverlayPlanner.Plan(state, new Settings(), W, H, stabilizer: s, tagAt: tags.Place(FarTagPlacer.Pick(state), W, H));
+        }
+        var value = Assert.IsType<FarTagItem>(Assert.Single(Step(Active([Number(3200, "Gold", TagA)]))));
         Assert.Equal("Gold", value.Style.Text);
 
         var ticks = new[] { true, false, true, false, true }; // Unsure near the number, then a finder miss, ...
         foreach (var (unsure, i) in ticks.Select((u, i) => (u, i)))
         {
             var near = TagA with { X = TagA.X + i % 3 - 1, Y = TagA.Y + 1 };
-            Assert.Equal(value, Assert.Single(PlanAt(s, c, Active(unsure ? [Unclear(near)] : []))));
+            Assert.Equal(value, Assert.Single(Step(Active(unsure ? [Unclear(near)] : []))));
         }
-        Assert.Equal(value, Assert.Single(PlanAt(s, c, Active([Number(3200, "Gold", TagA)]))));
+        Assert.Equal(value, Assert.Single(Step(Active([Number(3200, "Gold", TagA)]))));
     }
 
     [Fact]
@@ -255,22 +259,22 @@ public class AnchorStabilizerTests
     }
 
     [Fact]
-    public void Through_the_pins_the_place_stays_fixed_while_value_reading_and_misses_alternate()
+    public void Through_the_placer_the_place_stays_fixed_while_value_reading_and_misses_alternate()
     {
         var (s, c) = Make();
         var settings = new Settings();
-        var pins = new FarTagPinner(null);
+        var tags = new FarTagPlacer();
         var rng = new Random(3);
         IReadOnlyList<OverlayItem> Step(OverlayState state)
         {
             c.Advance(Tick);
-            return OverlayPlanner.Plan(state, settings, W, H, stabilizer: s, tagPin: pins.Update(state, settings, "m", W, H));
+            return OverlayPlanner.Plan(state, settings, W, H, stabilizer: s, tagAt: tags.Place(FarTagPlacer.Pick(state), W, H));
         }
 
         var first = Assert.IsType<FarTagItem>(Assert.Single(Step(Active([Number(3200, "Gold", TagA)]))));
         for (var i = 0; i < 40; i++)
         {
-            var near = TagA with { X = TagA.X + rng.Next(-2, 3), Y = TagA.Y + rng.Next(-2, 3) };
+            var near = TagA with { X = TagA.X + rng.Next(0, 2), Y = TagA.Y + rng.Next(0, 2) };
             var state = (i % 3) switch
             {
                 0 => Active([Number(3200, "Gold", near)]),

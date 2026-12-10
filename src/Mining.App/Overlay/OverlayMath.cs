@@ -1,5 +1,4 @@
 using System.Windows;
-using Mining.Core.Config;
 using Mining.Core.Reading;
 
 namespace Mining.App.Overlay;
@@ -61,6 +60,18 @@ public static class OverlayMath
         return (x / dpi, y / dpi, scale / dpi);
     }
 
+    /// <summary>
+    /// The scale that makes an element as tall as the game text it is based on: <paramref name="textHeight"/> (frame pixels)
+    /// over the element's own height <paramref name="natural"/> (reference pixels) at this UI scale, held to
+    /// <see cref="ElementLayout.MinScale"/>..<see cref="ElementLayout.MaxScale"/>. Without a measurement, <paramref name="fallback"/>.
+    /// </summary>
+    public static double SizeFor(double textHeight, double natural, double ui, double fallback)
+    {
+        if (!double.IsFinite(textHeight) || textHeight <= 0 || !(natural > 0))
+            return fallback;
+        return Math.Clamp(textHeight / (natural * Positive(ui)), ElementLayout.MinScale, ElementLayout.MaxScale);
+    }
+
     /// <summary>The space left between two stacked row notes, as a share of the note's height.</summary>
     public const double NoteStackGap = 0.08;
 
@@ -71,6 +82,14 @@ public static class OverlayMath
     /// </summary>
     public static double ClearOfPrevious(double top, double previousBottom) =>
         double.IsFinite(previousBottom) && top < previousBottom ? previousBottom : top;
+
+    /// <summary>
+    /// Where a row note's top goes. Sized from the game's row text (<paramref name="textHeight"/> over 0) it stays centred on its
+    /// row: its text is no taller than the game's, so it cannot overlap the next note, and only its padding would. Without a
+    /// measurement it clears the note above (<see cref="ClearOfPrevious"/>).
+    /// </summary>
+    public static double NoteTop(double top, double previousBottom, double textHeight) =>
+        double.IsFinite(textHeight) && textHeight > 0 ? top : ClearOfPrevious(top, previousBottom);
 
     /// <summary>The UI scale of a game frame: its height over the 2160 px reference (1 for a non-positive height).</summary>
     public static double UiScaleFor(int frameHeight) => frameHeight > 0 ? frameHeight / ReferenceHeight : 1.0;
@@ -88,5 +107,5 @@ public static class OverlayMath
         return x1 > x0 && y1 > y0 ? new PixelRect((int)x0, (int)y0, (int)(x1 - x0), (int)(y1 - y0)) : null;
     }
 
-    private static double Positive(double v) => double.IsFinite(v) && v > 0 ? v : 1.0;
+    internal static double Positive(double v) => double.IsFinite(v) && v > 0 ? v : 1.0;
 }
