@@ -10,6 +10,25 @@
   <img alt="Status: early" src="https://img.shields.io/badge/status-early-FF6D00?style=flat-square&labelColor=121212">
 </p>
 
+## In the app
+
+The pictures use example data, not anyone's real log.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/screenshots/ore-finder.png" alt="Ore Finder with Quantainium ticked, its locations and the blueprints that use it"></td>
+    <td width="50%"><img src="docs/readme/screenshots/blueprints.png" alt="Blueprints page with Aril Arms open and its ingredients"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/readme/screenshots/refinery-orders.png" alt="Refinery page with two orders ready to collect and one still refining"></td>
+    <td width="50%"><img src="docs/readme/screenshots/ships.png" alt="Ship page with a ship's hardpoints and lasers"></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/readme/screenshots/career-panel.png" alt="Career panel open over the scan page, with rank, XP and achievements" width="100%">
+</p>
+
 ## Features
 
 <table>
@@ -40,6 +59,18 @@
   <tr>
     <td align="center"><img src="docs/readme/icons/loadout-ship.svg" width="24" alt=""></td>
     <td>In the app window: your ships and their mining gear, and colour themes.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/readme/icons/blueprints.svg" width="24" alt=""></td>
+    <td>In the app window: a blueprints page. Search them, see what each one needs, and filter to the ones you own. Ownership comes from the "Received Blueprint" lines in your game log, and nothing else from the log is kept.</td>
+  </tr>
+  <tr>
+    <td></td>
+    <td>In the app window: a mining career with ranks and achievements, built from your own refinery orders, rocks and stats. It stays on your PC unless you sign in.</td>
+  </tr>
+  <tr>
+    <td></td>
+    <td>Optional Discord sign-in. It keeps your career online, so it comes back on another PC, and shows what you are mining on your Discord profile. See [Discord](#discord-optional).</td>
   </tr>
 </table>
 
@@ -98,6 +129,26 @@ The app checks GitHub Releases for newer versions and shows a notice when one ex
 **Download and restart** installs it after checking the SHA-256. Settings and data are kept.
 To make a release, see [docs/RELEASING.md](docs/RELEASING.md).
 
+## Discord (optional)
+
+Signing in with Discord is off unless you do it. It asks Discord who you are through your own browser, and Substrate keeps:
+
+- your Discord name, display name, ID and profile picture, on your PC, and in the developer's storage for the account
+- a copy of your career (refinery orders, stats and career progress), saved online so a second PC can pick it up
+
+Substrate does not keep your Discord access token. Your sign-in token on your PC is encrypted for your Windows user.
+Sign out keeps the online copy. Unlink and delete removes the account and everything stored online for it. Your PC
+keeps its own copy either way.
+
+The profile card (Show what I'm doing on my Discord profile, in Settings under Discord) is on by default. While Star
+Citizen runs, your Discord profile shows "Mining in <system>" and your career rank, with a timer. It only talks to the
+Discord app on your PC, needs no sign-in, and sends nothing to the developer. Turn it off in Settings and the card goes.
+
+Signing in is the only time Substrate listens on your PC. For a moment it waits on 127.0.0.1, port 53134, for Discord to
+send your browser back.
+
+Discord is a trademark of Discord Inc. This is not made by or endorsed by Discord.
+
 ## Sharing stats (on by default, anonymous)
 
 Substrate sends the developer a short summary of what is new about once an hour while it runs and when you close it,
@@ -120,6 +171,9 @@ The summary holds:
 - the app and Windows versions, your screen size, display scaling, number of monitors, how the game is captured and the
   game build
 - counts of updates, price lookups and errors
+- your career rank and the codes of the achievements you have earned (codes only, never a name)
+- whether your Discord link and profile card are on, and how often a sign-in or online save worked or failed. Never your
+  Discord name or ID
 - a small ping each time the app starts
 
 It never holds your player name, chat, coordinates, exact times (only UTC dates), file paths, your PC or Windows user
@@ -144,8 +198,9 @@ These stay out on purpose. Please do not commit them in a pull request.
 - Screenshots and training captures. Full frames can show other players' names.
 - The HUD font, Blender Pro, which is commercial. The app falls back to a Windows font.
 - Local copies of the data tables (`src/Mining.Core/Data/*.local.json`). The committed tables ship with the app:
-  gear from the game files, ore locations and blueprints from SCMDB, and ore qualities from the Star Citizen Wiki;
-  see [NOTICE](NOTICE) for credits. UEX prices are fetched at run time.
+  gear and blueprints from the game files, ore locations from SCMDB, and ore qualities from the Star Citizen Wiki;
+  see [NOTICE](NOTICE) for credits. UEX prices are fetched at run time, and blueprint pictures from the Star Citizen
+  Wiki when you open one.
 
 ## Licence
 
