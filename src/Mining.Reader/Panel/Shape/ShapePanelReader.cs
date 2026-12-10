@@ -394,6 +394,23 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
         var instability = Figure(2, FigureFormat.TwoPlaces);
         var scu = layout.Volume is null ? null : Figure(3, FigureFormat.TwoPlaces);
 
+        // The numeral shapes know no unit: a rock under one SCU prints "512.75m SCU", and the m moves the digits left of
+        // where they look. The line model reads the whole line, so it fills a volume the shapes missed and settles the m.
+        if (layout.Volume is { } lineVolume && _lineText is not null && mass is { } lineMass)
+        {
+            var volumeLineBox = Box(lineVolume.X - font.Advance * 7.5, lineVolume.Y - font.DigitH - font.Above - 2, lineVolume.X + font.Advance * 2, lineVolume.Y + 2);
+            if (!OffFrame(volumeLineBox))
+            {
+                using var lineClock = StageClock.Time("volume line (line model)");
+                var said = _lineText.Read(f, [new PanelOcrItem(volumeLineBox)]);
+                var lineRead = VolumeLine.In(said.Count > 0 ? said[0] : null);
+                var chosen = VolumeLine.Choose(scu, lineRead, lineMass);
+                trace.Fields.Add(new PanelFieldTrace("volume line", volumeLineBox, said.Count > 0 ? said[0] : "", chosen?.ToString(CultureInfo.InvariantCulture),
+                    chosen == scu ? null : "the line model's reading"));
+                scu = chosen;
+            }
+        }
+
         var list = _layouts.RockList;
         var listBox = Box(list.Left, list.Top, list.Right, list.Bottom);
 
