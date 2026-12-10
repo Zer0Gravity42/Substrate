@@ -55,7 +55,7 @@ Early and rough. Tested at 3840x2160 with the default FOV, 86.
 Later versions install from inside the app (see Updates).
 
 <p align="center">
-  <img src="docs/readme/screenshots/ore-finder.png" alt="Ore Finder with Quantainium ticked, its locations and the blueprints that use it" width="100%">
+  <img src="docs/readme/screenshots/break-close-up.png" alt="Close-up of the scan break verdict: can break, stable at 63 percent, or cannot break" width="100%">
 </p>
 
 ## More stuff
