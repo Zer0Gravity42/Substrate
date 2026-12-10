@@ -787,6 +787,37 @@ public class UiRenderTests
     }
 
     [Fact]
+    public void The_blueprints_page_draws_an_open_blueprint_in_each_theme()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var settings = new Settings();
+            var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+            var aves = Mining.Core.Crafting.BlueprintBook.Default.All.First(b => b.Name == "Aves Arms");
+            settings.FavouriteBlueprints.Add(aves.Id);
+            vm.Blueprints.ChosenId = aves.Id;
+            vm.Blueprints.Search = "arms";
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("blueprints");
+            Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "window-blueprints.png");
+            foreach (var theme in Mining.App.Themes.ThemeManager.All)
+            {
+                Mining.App.Themes.ThemeManager.Apply(Application.Current.Resources, theme.Id);
+                Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, $"blueprints-{theme.Id}.png");
+            }
+            Mining.App.Themes.ThemeManager.Apply(Application.Current.Resources, null);
+            window.Close();
+            Assert.NotNull(vm.Blueprints.Card);
+            Assert.True(new FileInfo(Path.Combine(OutDir(), "window-blueprints.png")).Length > 20000);
+        });
+    }
+
+    [Fact]
     public void The_loadout_page_draws_a_mole_against_a_rock()
     {
         Ui.Value.Invoke(() =>

@@ -168,7 +168,11 @@ public sealed partial class MainViewModel
         RaiseOwned();
     }
 
-    private void RaiseOwned() => Raise(nameof(OwnedBlueprints), nameof(OwnedText), nameof(OreCard));
+    private void RaiseOwned()
+    {
+        Raise(nameof(OwnedBlueprints), nameof(OwnedText), nameof(OreCard));
+        _blueprints?.Refresh();
+    }
 
     private void RaiseOreFinder() =>
         Raise(nameof(Atlas), nameof(OreRows), nameof(ChosenOreRow), nameof(OreCard), nameof(AtlasSourceText));

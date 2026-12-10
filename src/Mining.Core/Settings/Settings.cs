@@ -20,6 +20,9 @@ public sealed class Settings
     /// <summary>Favourite blueprints by id (their game id, case-insensitive). Ids not in the current data are kept.</summary>
     public HashSet<string> FavouriteBlueprints { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Blueprint quantities in cSCU (hundredths of an SCU) rather than SCU. Off by default.</summary>
+    public bool UseCubicScu { get; set; } = false;
+
     /// <summary>Global quality threshold, 0..1000.</summary>
     public int QualityThreshold { get; set; } = 800;
 
