@@ -71,23 +71,30 @@ public sealed class LineTextModel : IDisposable
     /// </summary>
     public (string Text, double Least) Read(Frame f, PixelRect region, double stretch = 1.0)
     {
+        var (text, least, _) = ReadLine(f, region, stretch);
+        return (text, least);
+    }
+
+    /// <summary>Like <see cref="Read"/>, with the mean certainty of the characters kept as well (0 for nothing read).</summary>
+    public (string Text, double Least, double Mean) ReadLine(Frame f, PixelRect region, double stretch = 1.0)
+    {
         ArgumentNullException.ThrowIfNull(f);
         var x0 = Math.Max(0, region.X);
         var y0 = Math.Max(0, region.Y);
         var x1 = Math.Min(f.Width, region.X + region.Width);
         var y1 = Math.Min(f.Height, region.Y + region.Height);
-        if (x1 - x0 < 2 || y1 - y0 < 2) return ("", 0);
+        if (x1 - x0 < 2 || y1 - y0 < 2) return ("", 0, 0);
         try
         {
             var input = Prepare(f, x0, y0, x1 - x0, y1 - y0, stretch);
             using var results = _session.Run([NamedOnnxValue.CreateFromTensor(_inputName, input)]);
             var output = results.First().AsTensor<float>();
             var dims = output.Dimensions;
-            return Decode(output.ToArray(), dims[1], dims[2], _chars);
+            return DecodeLine(output.ToArray(), dims[1], dims[2], _chars);
         }
         catch (Exception e) when (e is OnnxRuntimeException or InvalidOperationException or ArgumentException)
         {
-            return ("", 0);
+            return ("", 0, 0);
         }
     }
 
@@ -126,8 +133,20 @@ public sealed class LineTextModel : IDisposable
     /// <summary>Greedy CTC over <paramref name="steps"/> x <paramref name="classes"/> softmax scores; printable ASCII only.</summary>
     internal static (string Text, double Least) Decode(ReadOnlySpan<float> scores, int steps, int classes, IReadOnlyList<string> chars)
     {
+        var (text, least, _) = DecodeLine(scores, steps, classes, chars);
+        return (text, least);
+    }
+
+    /// <summary>
+    /// <see cref="Decode"/> with the mean certainty of the characters kept. The full-width comma and full stop of the
+    /// model's alphabet are kept as their plain forms.
+    /// </summary>
+    internal static (string Text, double Least, double Mean) DecodeLine(ReadOnlySpan<float> scores, int steps, int classes, IReadOnlyList<string> chars)
+    {
         var text = new System.Text.StringBuilder();
         var least = 1.0;
+        var sum = 0.0;
+        var kept = 0;
         var any = false;
         var previous = 0;
         for (var s = 0; s < steps; s++)
@@ -138,17 +157,19 @@ public sealed class LineTextModel : IDisposable
                 if (row[k] > row[best]) best = k;
             if (best != 0 && best != previous && best < chars.Count)
             {
-                var ch = chars[best];
+                var ch = chars[best] switch { "\uFF0C" => ",", "\uFF0E" => ".", var c => c };
                 if (ch.Length == 1 && ch[0] is >= ' ' and <= '~')
                 {
                     text.Append(ch);
                     least = Math.Min(least, row[best]);
+                    sum += row[best];
+                    kept++;
                     any = true;
                 }
             }
             previous = best;
         }
-        return (text.ToString().Trim(), any ? least : 0);
+        return (text.ToString().Trim(), any ? least : 0, kept > 0 ? sum / kept : 0);
     }
 
     public void Dispose() => _session.Dispose();

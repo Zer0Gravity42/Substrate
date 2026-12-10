@@ -503,14 +503,14 @@ public sealed partial class TemplatePingReader : IPingReader
     }
 
     /// <summary>Four or more digit glyphs with a comma every three digits, judged by glyph shape and place, not by reading.</summary>
-    private static bool IsTagShaped(TagCandidate tag)
+    internal static bool IsTagShaped(TagCandidate tag)
     {
         var pattern = string.Concat(tag.Text.Glyphs.Select(g => g.IsComma ? ',' : 'd'));
         return tag.Text.Glyphs.Count(g => !g.IsComma) >= MinUnknownTagDigits && GroupedShape().IsMatch(pattern);
     }
 
     /// <summary>Same line (vertical centres within half a tag height) and a gap under <see cref="ShipPairGap"/> tag heights.</summary>
-    private static bool IsShipPair(PixelRect a, PixelRect b)
+    internal static bool IsShipPair(PixelRect a, PixelRect b)
     {
         var tagHeight = Math.Max(a.Height, b.Height);
         var centreA = a.Y + a.Height / 2.0;

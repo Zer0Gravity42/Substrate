@@ -118,7 +118,14 @@ public sealed class ReaderSetup : IDisposable
         // loaded, missing fonts, digits or icons only weaken that fallback: they are listed in the status, not warned about
         // (a new install has none of them and still reads pings).
         var net = GlyphNet.TryLoad(options.GlyphNetPath ?? DefaultGlyphNetPath(paths), out var netProblem);
-        var fallbackWarnings = net is null ? warnings : [];
+
+        // The line model (models\textline beside the panel templates): it reads the ping tags the template reader leaves,
+        // on any HUD with no templates or fonts, reads the Gatac Hyun's panel (seat A) and names the rock rows on every seat.
+        var panelFolder = options.PanelTemplatesFolder ?? paths.PanelTemplates;
+        var models = Path.GetDirectoryName(Path.GetFullPath(panelFolder)) ?? ".";
+        var lineFolder = Path.Combine(models, LineModelFolderName);
+        var lineModel = Mining.Reader.Text.LineTextModel.TryLoad(lineFolder, out var lineWarning);
+        var fallbackWarnings = net is null && lineModel is null ? warnings : [];
 
         // Fonts first: without them there is nothing for text recognition to agree with, so it is not started.
         // LoadDigits throws for fonts that are there but cannot be read, so they are reported as such, not as "not found".
@@ -193,19 +200,27 @@ public sealed class ReaderSetup : IDisposable
         status.Insert(1, net is not null
             ? "Plate tag reader (Argo, default FOV): glyph network loaded; it reads the marker first, the readers below are its fallback"
             : $"Plate tag reader: off ({netProblem})");
+        // Tags the template reader leaves unread (all of them on a new install) are read by the line model, the reference's
+        // second reader; a number from it alone is shown only once a later read agrees.
+        if (lineModel is not null)
+        {
+            var lineReader = new LinePingReader((f, r) => { var l = lineModel.ReadLine(f, r); return (l.Text, l.Mean); }, catalog);
+            // With no harvested digit templates the template reader can read nothing and would only search every frame a
+            // second time: the line model reads alone.
+            var noTemplates = !twoReader && digits.Templates.Count == 0;
+            ping = noTemplates ? lineReader : new SecondLookPingReader(ping, lineReader);
+            status.Insert(2, noTemplates
+                ? "Line model ping reader: on, reading alone (no harvested templates), on any ship and HUD colour"
+                : "Line model ping reader: on; it reads the tags the readers above leave, on any ship and HUD colour");
+        }
+        else status.Insert(2, $"Line model ping reader: off ({lineWarning ?? "not loaded"}, {lineFolder}): pings need harvested templates");
         if (net is not null)
             ping = new FallbackPingReader(new PlateTagReader(net, ocr is { Available: true } ? ocr : null), ping);
         text.Append("\nPing icons: ").Append(Trained(icons));
         if (icons.Templates.Count == 0)
             fallbackWarnings.Add($"no icon templates in {paths.IconTemplates}: no ping can be read");
 
-        var panelFolder = options.PanelTemplatesFolder ?? paths.PanelTemplates;
         var panelSet = LoadSet(panelFolder, "panel", warnings);
-        var models = Path.GetDirectoryName(Path.GetFullPath(panelFolder)) ?? ".";
-        // The line model (models\textline beside the panel templates): it reads the Gatac Hyun's panel (seat A) and names
-        // the rock rows on every seat, the reference method. Without it the Hyun's panel is not read.
-        var lineFolder = Path.Combine(models, LineModelFolderName);
-        var lineModel = Mining.Reader.Text.LineTextModel.TryLoad(lineFolder, out var lineWarning);
         if (lineModel is null)
             status.Add($"Line model: {lineWarning ?? "not loaded"} ({lineFolder}): the Hyun's panel will not read");
         IPanelReader panel;
