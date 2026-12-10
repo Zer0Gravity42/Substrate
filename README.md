@@ -12,21 +12,12 @@
 
 ## In the app
 
-The pictures use example data, not anyone's real log.
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/readme/screenshots/ore-finder.png" alt="Ore Finder with Quantainium ticked, its locations and the blueprints that use it"></td>
-    <td width="50%"><img src="docs/readme/screenshots/blueprints.png" alt="Blueprints page with Aril Arms open and its ingredients"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/readme/screenshots/refinery-orders.png" alt="Refinery page with two orders ready to collect and one still refining"></td>
-    <td width="50%"><img src="docs/readme/screenshots/ships.png" alt="Ship page with a ship's hardpoints and lasers"></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/readme/screenshots/ore-finder.png" alt="Ore Finder with Quantainium ticked, its locations and the blueprints that use it" width="100%">
+</p>
 
 <p align="center">
-  <img src="docs/readme/screenshots/career-panel.png" alt="Career panel open over the scan page, with rank, XP and achievements" width="100%">
+  <img src="docs/readme/screenshots/refinery-orders.png" alt="Refinery page with two orders ready to collect and one still refining" width="100%">
 </p>
 
 ## Features
