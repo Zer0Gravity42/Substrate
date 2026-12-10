@@ -28,6 +28,12 @@ public sealed class CareerTracker(CareerStore store)
 
     public CareerStore Store { get; } = store ?? throw new ArgumentNullException(nameof(store));
 
+    // Counts changed and could not be saved yet; the next change or snapshot tries again.
+    private bool _unsaved;
+
+    /// <summary>Why the last save failed (a locked file, a full disk), or null once a save worked.</summary>
+    public string? SaveProblem { get; private set; }
+
     /// <summary>A rock over this mass, in kg, is a heavyweight.</summary>
     public const double HeavyKg = 100_000;
 
@@ -53,7 +59,7 @@ public sealed class CareerTracker(CareerStore store)
             c.ClustersByDay[day] = c.ClustersByDay.GetValueOrDefault(day) + 1;
             if (CareerRules.RarityOf(name) == Rarity.Legendary) c.LegendaryClusters++;
             c.BiggestCluster = Math.Max(c.BiggestCluster, rocks);
-            Store.Save();
+            TrySave();
             return true;
         }
     }
@@ -71,8 +77,42 @@ public sealed class CareerTracker(CareerStore store)
             if (massKg > HeavyKg) c.RocksOver100t++;
             if (inertPct > FillerPct) c.RocksOver80Inert++;
             c.RockXpTotal += CareerRules.RockXp * CareerRules.TierMultiplier(rarest);
-            Store.Save();
+            TrySave();
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Rocks scanned before the career existed (stats.json's lifetime count), counted once at common tier so a player who used
+    /// older versions does not start from zero. Clusters cannot be rebuilt and start at zero.
+    /// </summary>
+    public void BackfillRocks(int rocksScanned)
+    {
+        lock (_gate)
+        {
+            var c = Store.Counts;
+            if (c.RocksBackfilled) return;
+            c.RocksBackfilled = true;
+            var n = Math.Max(0, rocksScanned);
+            c.Rocks += n;
+            c.RockXpTotal += n * CareerRules.RockXp;
+            TrySave();
+        }
+    }
+
+    // Saving must never stop a read or a refresh: a failure is kept for the next try and reported.
+    private void TrySave()
+    {
+        try
+        {
+            Store.Save();
+            _unsaved = false;
+            SaveProblem = null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _unsaved = true;
+            SaveProblem = $"The career could not be saved ({e.Message}).";
         }
     }
 
@@ -90,7 +130,7 @@ public sealed class CareerTracker(CareerStore store)
                 Store.Unlocked[a.Code] = Day(nowUtc);
                 newly.Add(a.Code);
             }
-            if (newly.Count > 0) Store.Save();
+            if (newly.Count > 0 || _unsaved) TrySave();
 
             var earned = CareerRules.Achievements.Where(a => Store.Unlocked.ContainsKey(a.Code)).ToList();
             var totals = CareerXp.Totals(ledger, Store.Counts, earned);

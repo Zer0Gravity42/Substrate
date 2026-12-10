@@ -140,3 +140,70 @@ public sealed class CareerTrackerTests : IDisposable
         Assert.Equal(0, s.Xp);
     }
 }
+
+public sealed class CareerTrackerFixTests : IDisposable
+{
+    private static readonly DateTime T = new(2026, 12, 9, 20, 0, 0, DateTimeKind.Utc);
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "career-fix-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }
+    }
+
+    private static LedgerEntry E(string order) =>
+        new(order + ":0", "2026-12-09", "Levski", "Dinyx Solventation", "Iron", null, 10, null, null, null, 60, false);
+
+    // A folder where career.json should be: every save fails with an IO error.
+    private string Blocked()
+    {
+        var path = Path.Combine(_dir, "career.json");
+        Directory.CreateDirectory(path);
+        return path;
+    }
+
+    [Fact]
+    public void A_save_that_fails_never_throws_and_is_reported()
+    {
+        var store = new CareerStore(Blocked());
+        store.Load();
+        var t = new CareerTracker(store);
+
+        var s = t.Snapshot([E("o1")], T);
+        t.ObserveCluster("Gold", "Stanton", 7170, "Yela", 2, T);
+
+        Assert.Contains("a18", s.NewlyEarned);
+        Assert.NotNull(t.SaveProblem);
+        Assert.Equal(1, store.Counts.DistinctClusters);
+    }
+
+    [Fact]
+    public void A_failed_save_is_tried_again_on_the_next_snapshot()
+    {
+        var path = Blocked();
+        var store = new CareerStore(path);
+        store.Load();
+        var t = new CareerTracker(store);
+        t.Snapshot([E("o1")], T);
+
+        Directory.Delete(path);
+        t.Snapshot([E("o1")], T);
+
+        Assert.Null(t.SaveProblem);
+        var again = new CareerStore(path);
+        again.Load();
+        Assert.True(again.Unlocked.ContainsKey("a18"));
+    }
+
+    [Fact]
+    public void Rocks_scanned_before_the_career_are_counted_once()
+    {
+        var t = new CareerTracker(new CareerStore(null));
+        t.BackfillRocks(26);
+        t.BackfillRocks(26);
+
+        Assert.Equal(26, t.Store.Counts.Rocks);
+        Assert.Equal(26, t.Store.Counts.RockXpTotal);
+        Assert.True(t.Store.Counts.RocksBackfilled);
+    }
+}

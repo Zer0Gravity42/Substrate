@@ -11,6 +11,12 @@ namespace Mining.Core.Career;
 /// </summary>
 public static class CareerReads
 {
+    /// <summary>
+    /// The place that tells clusters with the same ping number apart: the jurisdiction Game.log last named. It is always set,
+    /// so the key never flips between a place and none (which would count one cluster twice).
+    /// </summary>
+    public static string? PlaceOf(Logging.LocationEvent? where) => where?.Jurisdiction;
+
     /// <summary>Counts the read. True when a new cluster or rock was counted.</summary>
     /// <param name="system">The star system Game.log names, if any.</param>
     /// <param name="place">The place Game.log names, if any (tells clusters with the same number apart).</param>

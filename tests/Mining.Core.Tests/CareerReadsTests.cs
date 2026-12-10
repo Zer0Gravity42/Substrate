@@ -89,3 +89,14 @@ public class CareerReadsTests
         Assert.Equal(0, t.Store.Counts.DistinctClusters);
     }
 }
+
+public class CareerPlaceTests
+{
+    [Fact]
+    public void The_place_is_the_jurisdiction_so_it_never_flips_to_none()
+    {
+        Assert.Equal("Hurston Dynamics", CareerReads.PlaceOf(new Mining.Core.Logging.LocationEvent("Hurston Dynamics", "Stanton", null, null)));
+        Assert.Equal("Hurston Dynamics", CareerReads.PlaceOf(new Mining.Core.Logging.LocationEvent("Hurston Dynamics", "Stanton", null, "Lorville")));
+        Assert.Null(CareerReads.PlaceOf(null));
+    }
+}

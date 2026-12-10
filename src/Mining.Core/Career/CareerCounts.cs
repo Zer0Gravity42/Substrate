@@ -33,6 +33,9 @@ public sealed class CareerCounts
     /// <summary>Survey XP from rocks so far: one per rock, times the tier of its rarest ore.</summary>
     public double RockXpTotal { get; set; }
 
+    /// <summary>The rocks scanned before the career existed were added (once, on the first run with a career).</summary>
+    public bool RocksBackfilled { get; set; }
+
     /// <summary>The best day's clusters.</summary>
     public int MaxClustersInADay() => ClustersByDay.Count == 0 ? 0 : ClustersByDay.Values.Max();
 

@@ -177,6 +177,7 @@ public sealed class AppHost : IDisposable
         var careerStore = new Mining.Core.Career.CareerStore(IsReplay ? null : paths.Career);
         careerStore.Load();
         _career = new Mining.Core.Career.CareerTracker(careerStore);
+        if (_stats is { } scanned) _career.BackfillRocks(scanned.Lifetime.RocksScanned);
         ViewModel.CareerTracker = _career;
         var orders = new Mining.Core.Refining.RefineryBook(IsReplay ? null : paths.RefineryOrders);
         orders.Load();
@@ -205,7 +206,7 @@ public sealed class AppHost : IDisposable
             {
                 _logScanBusy = false;
                 ViewModel.OwnedBlueprints = owned;
-                if (t.IsCompletedSuccessfully && t.Result is { } logged) (_logSystem, _logPlace) = (logged.System, logged.Place);
+                if (t.IsCompletedSuccessfully && t.Result is { } logged) (_logSystem, _logPlace) = (logged.System, Mining.Core.Career.CareerReads.PlaceOf(logged));
                 // The log wins over a saved system when the game is running (its log was written in the last ten minutes);
                 // with the game closed, the log is an old session's and only fills an empty picker.
                 if (t.IsCompletedSuccessfully && t.Result is { } where && (!ViewModel.HasLocation || LogIsLive())) ViewModel.LocationFromLog(where);
@@ -220,6 +221,8 @@ public sealed class AppHost : IDisposable
             ViewModel.AddReaderWarning(ledgerProblem);
         if (careerStore.LoadProblem is { } careerProblem)
             ViewModel.AddReaderWarning(careerProblem);
+        if (_career.SaveProblem is { } careerSaveProblem)
+            ViewModel.AddReaderWarning(careerSaveProblem);
 
         _prices = new PriceService(_http, paths.PriceCache, () => DateTimeOffset.Now, paths.MarketCache, catalog);
         _prices.Fetched += ok => _stats?.PriceLookup(ok);
@@ -758,7 +761,7 @@ public sealed class AppHost : IDisposable
             if (t.IsCompletedSuccessfully && t.Result.Where is { } where)
             {
                 _logSystem = where.System;
-                _logPlace = where.Place;
+                _logPlace = Mining.Core.Career.CareerReads.PlaceOf(where);
                 ViewModel.LocationFromLog(where);
             }
             if (t.IsCompletedSuccessfully && t.Result.Info is { } info)
