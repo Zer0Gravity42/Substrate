@@ -212,8 +212,8 @@ public sealed class Settings
     /// <summary>The random ID (32 hex digits) that links a player's summaries; made when sharing is first switched on, replaced on request.</summary>
     public string? StatsInstallId { get; set; }
 
-    /// <summary>Show on the player's Discord profile that they are mining (Rich Presence). Off until switched on; it goes to the Discord app on this PC only.</summary>
-    public bool DiscordPresence { get; set; }
+    /// <summary>Show on the player's Discord profile that they are mining (Rich Presence). On by default; it goes to the Discord app on this PC only, and only while the game runs.</summary>
+    public bool DiscordPresence { get; set; } = true;
 
     /// <summary>The rock count at which the app window offers sharing once; -1 never again.</summary>
     public int StatsNoticeAtRocks { get; set; } = 20;

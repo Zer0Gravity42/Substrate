@@ -134,15 +134,15 @@ public sealed class DiscordViewModelTests : IDisposable
         var raised = new List<string?>();
         vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
-        Assert.False(vm.DiscordPresence);
-        vm.DiscordPresence = true;
+        Assert.True(vm.DiscordPresence, "on by default");
+        vm.DiscordPresence = false;
 
-        Assert.True(s.DiscordPresence);
+        Assert.False(s.DiscordPresence);
         Assert.NotEmpty(saved);
         Assert.Equal(1, announced);
         Assert.Contains(nameof(MainViewModel.DiscordPresence), raised);
 
-        vm.DiscordPresence = true;
+        vm.DiscordPresence = false;
         Assert.Equal(1, announced);
     }
 
