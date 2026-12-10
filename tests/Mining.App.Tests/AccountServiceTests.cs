@@ -348,4 +348,60 @@ public sealed class AccountServiceTests : IDisposable
         Assert.Equal(AccountService.Upload.Sent, await next.SaveNowAsync(CancellationToken.None));
         Assert.Contains("cloud-1:a", _api.Puts.Single());
     }
+
+    private readonly List<string> _events = [];
+
+    private AccountService MakeCounting(string clientId = "123456")
+    {
+        var svc = Make(clientId);
+        svc.Event = _events.Add;
+        return svc;
+    }
+
+    [Fact]
+    public async Task Link_events_are_reported_by_name_for_the_stats_counters()
+    {
+        File.WriteAllText(_files.Ledger, "[]");
+        var svc = MakeCounting();
+
+        await svc.SignInAsync(CancellationToken.None);
+        Assert.Contains("signIn", _events);
+        Assert.Contains("saveOk", _events);
+
+        File.WriteAllText(_files.Ledger, """[{"id":"x:a"}]""");
+        _api.PutResult = ApiResult.Retry;
+        await svc.SaveNowAsync(CancellationToken.None);
+        Assert.Contains("saveFailed", _events);
+
+        _api.PutResult = ApiResult.TooLarge;
+        File.WriteAllText(_files.Ledger, """[{"id":"y:a"}]""");
+        await svc.SaveNowAsync(CancellationToken.None);
+        Assert.Contains("saveTooLarge", _events);
+
+        await svc.UnlinkAsync(CancellationToken.None);
+        Assert.Contains("unlinked", _events);
+    }
+
+    [Fact]
+    public async Task A_refused_sign_in_and_a_denied_one_are_counted_too()
+    {
+        _api.Link = new LinkResult(ApiResult.Unauthorized);
+        var svc = MakeCounting();
+        await svc.SignInAsync(CancellationToken.None);
+        Assert.Contains("signInFailed", _events);
+
+        _events.Clear();
+        _browserAnswer = new(DiscordLoopback.Outcome.Denied, null);
+        await svc.SignInAsync(CancellationToken.None);
+        Assert.Contains("signInCancelled", _events);
+    }
+
+    [Fact]
+    public async Task No_event_carries_anything_but_a_plain_name()
+    {
+        var svc = MakeCounting();
+        await svc.SignInAsync(CancellationToken.None);
+
+        Assert.All(_events, e => Assert.Matches("^[A-Za-z]{3,30}$", e));
+    }
 }

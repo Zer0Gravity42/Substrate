@@ -330,6 +330,9 @@ public sealed partial class MiningStats
         });
     }
 
+    /// <summary>A Discord link event by short name ("signIn", "saveOk", "saveFailed"): counted, with no account detail. Shared only.</summary>
+    public void AccountEvent(string? name) => CountName(name, b => b.AccountEvents, ShareBuffer.MaxAccountEvents);
+
     public void UpdateNoticeShown() => Count(null, b => b.UpdateNoticeShown++);
 
     public void UpdateAccepted() => Count(null, b => b.UpdateAccepted++);

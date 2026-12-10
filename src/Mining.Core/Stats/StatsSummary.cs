@@ -9,10 +9,10 @@ namespace Mining.Core.Stats;
 /// <summary>
 /// The app's side of a summary: its version, the Windows version, the number of monitors, the Windows display scale, the
 /// options the player has on (theme, price source, break mode), and the player's career: the rank number and the codes of
-/// the achievements earned. The career goes with every summary but never makes one due on its own.
+/// the achievements earned, and whether the Discord link and the profile card are on. These go with every summary but never make one due on their own.
 /// </summary>
 public sealed record StatsEnvironment(string AppVersion, string Windows, int Monitors, double DisplayScale, string Palette, string PriceSource, string BreakMode,
-    int CareerRank = 0, IReadOnlyList<string>? CareerAchievements = null)
+    int CareerRank = 0, IReadOnlyList<string>? CareerAchievements = null, bool DiscordLinked = false, bool DiscordPresence = false)
 {
     /// <summary>The environment with the options read from the settings.</summary>
     public static StatsEnvironment From(Config.Settings s, string appVersion, string windows, int monitors, double displayScale)
@@ -227,6 +227,12 @@ public static partial class StatsSummary
                 ["settingsChanged"] = Counts(b.SettingsChanged.Take(ShareBuffer.MaxSettingNames).Select(p => (p.Key, (long)p.Value))),
             },
             ["updater"] = new JsonObject { ["noticeShown"] = b.UpdateNoticeShown, ["accepted"] = b.UpdateAccepted, ["failed"] = b.UpdateFailed },
+            ["discord"] = new JsonObject
+            {
+                ["linked"] = env.DiscordLinked,
+                ["presence"] = env.DiscordPresence,
+                ["events"] = Counts(b.AccountEvents.Take(ShareBuffer.MaxAccountEvents).Select(p => (p.Key, (long)p.Value))),
+            },
             ["crashes"] = new JsonArray(b.Crashes.Take(ShareBuffer.MaxCrashRows).Where(c => Safe(c.Type) is not null).Select(c => (JsonNode?)new JsonObject
             {
                 ["type"] = Safe(c.Type),

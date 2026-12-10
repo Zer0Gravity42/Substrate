@@ -7,6 +7,7 @@
 // GET  /v1/owner/stats/list          owner key: stored summaries (stats/YYYY-MM-DD/<hash16>-<epoch>.json)
 // GET  /v1/owner/stats/object?key=   owner key: one summary
 // GET  /v1/owner/stats/users         owner key: installs ever seen, active ones, new ones, 12 weeks, versions
+// GET  /v1/owner/stats/career        owner key: installs per career rank and per achievement code (counts only)
 // POST /v1/boot                      the app's boot ping: { installId, version, day }, at most 1 KB, 20 a day per install
 // GET  /v1/owner/stats/boots         owner key: boots per day (and installs that booted), per week, in total
 // GET  /v1/owner/stats/totals        owner key: refined SCU per material, rows per station, places, ship minutes (last 13 weeks)
@@ -35,6 +36,8 @@ const intOrNull = (min, max) => (v) => v === null || int(min, max)(v);
 const num = (min, max) => (v) => v === null || (typeof v === "number" && Number.isFinite(v) && v >= min && v <= max);
 const oneOf = (...values) => (v) => values.includes(v);
 const bool = (v) => typeof v === "boolean";
+// A part an older app does not send: absent is fine, present must fit.
+const optional = (check) => (v) => v === undefined || check(v);
 const arr = (item, max) => (v) => Array.isArray(v) && v.length <= max && v.every(item);
 const obj = (shape) => (v) =>
   v !== null && typeof v === "object" && !Array.isArray(v) &&
@@ -131,6 +134,8 @@ const schema2 = obj({
   shipMinutes: arr(obj({ day, ship: shipId, minutes: int(0, 1e6) }), 100),
   economy: obj({ priceLookups: int(0, 1e7), priceFailures: int(0, 1e7) }),
   features: obj({ hotkeys: counts(30), settingsChanged: counts(60) }),
+  // The Discord link and profile card: two flags and how often link events happened (names only, never an account).
+  discord: optional(obj({ linked: bool, presence: bool, events: counts(12, 1e7) })),
 });
 
 /** True when <value> is a schema-1 or schema-2 summary and nothing else. */
@@ -220,6 +225,14 @@ async function upsertInstall(env, hash, value, today) {
     version: value.app.version ?? old?.version ?? null,
     weeks: [...weeks].sort().slice(-MAX_WEEKS_KEPT),
   };
+  // The career (schema 2): the best rank and every achievement code this install has reported. Codes only, so it stays small.
+  if (value.career && (value.career.ranksReached > 0 || (value.career.achievements || []).length > 0)) {
+    record.rank = Math.max(old?.rank || 0, value.career.ranksReached || 0);
+    record.ach = [...new Set([...(old?.ach || []), ...(value.career.achievements || [])])].sort();
+  } else if (old?.rank !== undefined) {
+    record.rank = old.rank;
+    record.ach = old.ach || [];
+  }
   await env.CODES.put(key, JSON.stringify(record), { metadata: record });
 }
 
@@ -247,6 +260,8 @@ export async function ownerStatsRoute(request, env, url, parts, now, { json }) {
   if (parts[3] === "users") return json(200, await userCounts(env, now));
 
   if (parts[3] === "totals") return json(200, await statTotals(env, now));
+
+  if (parts[3] === "career") return json(200, await careerCounts(env));
 
   if (parts[3] === "boots") return json(200, await bootCounts(env, now));
 
@@ -285,6 +300,29 @@ export async function userCounts(env, now) {
     weekly: series.map((w) => ({ week: w, active: records.filter((r) => (r.weeks || []).includes(w)).length })),
     versions,
   };
+}
+
+/**
+ * How many installs are at each career rank and how many have each achievement, from the install records (one list call reads
+ * them all). Installs that never sent a career (older apps) count in <installs> but not <withCareer>. Counts only.
+ */
+export async function careerCounts(env) {
+  let installs = 0, withCareer = 0, cursor;
+  const ranks = {}, achievements = {};
+  do {
+    const page = await env.CODES.list({ prefix: "install:", cursor });
+    for (const k of page.keys) {
+      const r = k.metadata || (await env.CODES.get(k.name, "json"));
+      if (!r) continue;
+      installs++;
+      if (r.rank === undefined) continue;
+      withCareer++;
+      ranks[r.rank] = (ranks[r.rank] || 0) + 1;
+      for (const code of r.ach || []) achievements[code] = (achievements[code] || 0) + 1;
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return { installs, withCareer, ranks, achievements };
 }
 
 /**

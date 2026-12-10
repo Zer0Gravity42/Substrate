@@ -84,7 +84,7 @@ public sealed partial class MainViewModel
     public string CareerPipTip => DiscordSignedIn ? $"Your mining career, signed in as {DiscordName}" : "Your mining career";
 
     public string DiscordIntro => DiscordAvailable
-        ? "Sign in with Discord to keep your career online. Switch PCs or reinstall and it comes back. Substrate stores your Discord name, picture and ID with your refinery orders, stats and career. Without signing in, everything stays on this PC as now."
+        ? "Sign in with Discord to keep your career online. Switch PCs or reinstall and it comes back. Substrate stores your Discord name, picture and ID with your refinery orders, stats and career, and ties them to your random stats ID. Without signing in, everything stays on this PC as now."
         : "Discord sign-in isn't set up in this build. Your career is kept on this PC.";
 
     public string DiscordStatus => _account?.Status ?? "";

@@ -136,6 +136,7 @@ public sealed class ShareBuffer
     public const int MaxLoadoutRows = 100;
     public const int MaxCrashRows = 20;
     public const int MaxPages = 30;
+    public const int MaxAccountEvents = 12;
     public const int MaxOpenedDays = 14;
     public const int MaxRefineryRows = 200;
     public const int MaxResourceRows = 400;
@@ -180,6 +181,9 @@ public sealed class ShareBuffer
     public int PriceLookups { get; set; }
     public int PriceFailures { get; set; }
 
+    /// <summary>Discord link events by short name (signIn, saveOk, saveFailed, ...): how often, never who. Shared only.</summary>
+    public Dictionary<string, int> AccountEvents { get; set; } = new(StringComparer.Ordinal);
+
     /// <summary>Times each hotkey action was used, by action name.</summary>
     public Dictionary<string, int> Hotkeys { get; set; } = new(StringComparer.Ordinal);
 
@@ -216,7 +220,7 @@ public sealed class ShareBuffer
         && RefineryRows.Count == 0 && RefineryRowsLeftOut == 0 && Resources.Count == 0 && Routes.Count == 0 && RoutePlacesLeftOut == 0
         && UsageDays.Count == 0 && ShipMinutes.Count == 0 && PriceLookups == 0 && PriceFailures == 0 && Hotkeys.Count == 0 && SettingsChanged.Count == 0
         && Pages.Count == 0 && OpenedDays.Count == 0 && Sessions == 0 && SessionMinutes == 0 && RefineryAdded == 0 && RefineryCompleted == 0
-        && UpdateNoticeShown == 0 && UpdateAccepted == 0 && UpdateFailed == 0;
+        && UpdateNoticeShown == 0 && UpdateAccepted == 0 && UpdateFailed == 0 && AccountEvents.Count == 0;
 }
 
 /// <summary>The sharing side of stats.json: present only while sharing is on.</summary>
