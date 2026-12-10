@@ -126,16 +126,8 @@ public sealed class AccountService
             _lastSentHash = null;
             Status = $"Signed in as {profile.DisplayName}.";
             await FetchAvatarAsync(profile, ct).ConfigureAwait(false);
-
-            var online = await _api.GetSaveAsync(token, ct).ConfigureAwait(false);
-            if (online is { Outcome: ApiResult.Ok, Value: { } cloudJson } && CloudSave.Parse(cloudJson) is not null)
-            {
-                CloudRestore.Stage(_files.Pending, cloudJson);
-                Status = "Signed in. Your online career will be added the next time Substrate starts.";
-                return SignIn.Done;
-            }
-            if (online.Outcome == ApiResult.NotFound)
-                await SendAsync(token, ct).ConfigureAwait(false);
+            // Fetches what is online first: staged for the next start if there is a save, uploaded from here if not.
+            await SendAsync(token, ct).ConfigureAwait(false);
             return SignIn.Done;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -220,6 +212,21 @@ public sealed class AccountService
         var online = await _api.GetSaveAsync(token, ct).ConfigureAwait(false);
         if (online.Outcome == ApiResult.Unauthorized) { Forget("You were signed out (the sign-in was removed on the server)."); return Upload.SignedOut; }
         if (online.Outcome is not (ApiResult.Ok or ApiResult.NotFound)) { Status = "Couldn't reach the server. The career will be saved online later."; return Upload.Failed; }
+        if (online.Outcome == ApiResult.Ok && (online.Value is null || CloudSave.Parse(online.Value) is null))
+        {
+            Status = "The career saved online is from a newer Substrate or is damaged, so it was not replaced. Update Substrate.";
+            return Upload.Failed;
+        }
+        // This PC has not taken in what is online yet (first save after signing in): take it in at the next start, and send nothing
+        // until then, so this PC's files never go up without it.
+        if (_account is { CloudChecked: false } fresh && online is { Outcome: ApiResult.Ok, Value: { } cloudJson })
+        {
+            CloudRestore.Stage(_files.Pending, cloudJson);
+            fresh.CloudChecked = true;
+            SaveAccount(fresh);
+            Status = "Signed in. Your online career will be added the next time Substrate starts.";
+            return Upload.WaitingForRestart;
+        }
 
         var json = CloudRestore.UploadJson(local, online.Outcome == ApiResult.Ok ? online.Value : null, _clock().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
         if (Encoding.UTF8.GetByteCount(json) > CloudSave.MaxBytes) { Status = "The career is too big to save online."; return Upload.TooLarge; }
@@ -232,7 +239,8 @@ public sealed class AccountService
                 if (_account is { } account)
                 {
                     account.LastSaveDay = _clock().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-                    try { _store.Save(account); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                    account.CloudChecked = true;
+                    SaveAccount(account);
                 }
                 Status = $"Saved online at {_clock().ToLocalTime():HH:mm}.";
                 return Upload.Sent;
@@ -246,6 +254,11 @@ public sealed class AccountService
                 Status = "Couldn't save online just now. It will try again later.";
                 return Upload.Failed;
         }
+    }
+
+    private void SaveAccount(AccountFile account)
+    {
+        try { _store.Save(account); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     private void Forget(string status)

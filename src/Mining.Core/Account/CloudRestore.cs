@@ -61,6 +61,13 @@ public static class CloudRestore
             return Outcome.Applied;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Outcome.Failed; }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or FormatException or System.Text.Json.JsonException)
+        {
+            // Something in the save itself; it would fail the same way at every start, so it is set aside.
+            try { File.Move(files.Pending, files.Pending + ".bad", overwrite: true); }
+            catch (Exception m) when (m is IOException or UnauthorizedAccessException) { }
+            return Outcome.Bad;
+        }
     }
 
     /// <summary>The three files as they are on disk; null for a missing one. Throws when one exists but cannot be read.</summary>

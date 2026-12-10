@@ -348,4 +348,25 @@ public sealed class SaveMergeTests : IDisposable
         Assert.Null(merged.Ledger);
         Assert.Equal(5, ReadCareer(merged.Career!).Counts.Rocks);
     }
+
+    [Fact]
+    public void Clusters_found_on_different_days_on_two_pcs_are_counted_in_the_total()
+    {
+        var local = """{"version":1,"counts":{"distinctClusters":10,"clustersByDay":{"2026-12-01":10}}}""";
+        var cloud = """{"version":1,"counts":{"distinctClusters":5,"clustersByDay":{"2026-12-02":5}}}""";
+
+        var merged = SaveMerge.Merge(new LocalState(null, null, local), new CloudState("2026-12-02", null, null, cloud));
+
+        Assert.Equal(15, JsonNode.Parse(merged.Career!)!["counts"]!["distinctClusters"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void Clusters_counted_on_the_same_day_on_both_sides_are_not_doubled()
+    {
+        var both = """{"version":1,"counts":{"distinctClusters":10,"clustersByDay":{"2026-12-01":10}}}""";
+
+        var merged = SaveMerge.Merge(new LocalState(null, null, both), new CloudState("2026-12-01", null, null, both));
+
+        Assert.Equal(10, JsonNode.Parse(merged.Career!)!["counts"]!["distinctClusters"]!.GetValue<int>());
+    }
 }

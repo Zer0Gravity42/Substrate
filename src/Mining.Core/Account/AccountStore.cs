@@ -13,6 +13,9 @@ public sealed class AccountFile
 
     /// <summary>The UTC day (yyyy-MM-dd) the save last went up, or null when it has not yet.</summary>
     public string? LastSaveDay { get; set; }
+
+    /// <summary>This PC has taken in the online save (or found none and sent its own). Until then nothing is uploaded from here.</summary>
+    public bool CloudChecked { get; set; }
 }
 
 /// <summary>
@@ -45,6 +48,7 @@ public sealed class AccountStore(string path, IProtector protector)
         public string? Token { get; set; }
         public DiscordProfile? Profile { get; set; }
         public string? LastSaveDay { get; set; }
+        public bool CloudChecked { get; set; }
     }
 
     /// <summary>The linked account, or null when signed out or the file is not usable (see <see cref="LoadProblem"/>).</summary>
@@ -65,6 +69,7 @@ public sealed class AccountStore(string path, IProtector protector)
                 Token = token,
                 Profile = profile with { DisplayName = string.IsNullOrWhiteSpace(profile.DisplayName) ? profile.Username : profile.DisplayName },
                 LastSaveDay = shape.LastSaveDay,
+                CloudChecked = shape.CloudChecked,
             };
         }
         catch (Exception e) when (e is JsonException or NotSupportedException or FormatException or CryptographicException)
@@ -93,6 +98,7 @@ public sealed class AccountStore(string path, IProtector protector)
             Token = Convert.ToBase64String(_protector.Protect(Encoding.UTF8.GetBytes(account.Token))),
             Profile = account.Profile,
             LastSaveDay = account.LastSaveDay,
+            CloudChecked = account.CloudChecked,
         };
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         var temp = _path + ".tmp";

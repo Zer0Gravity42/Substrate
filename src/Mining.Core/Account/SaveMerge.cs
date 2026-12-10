@@ -27,6 +27,7 @@ public static class SaveMerge
         var ledger = MergeLedger(CloudSave.ParseArray(local.Ledger), CloudSave.ParseArray(cloud.Ledger));
         var stats = MergeTop(CloudSave.ParseObject(local.Stats), CloudSave.ParseObject(cloud.Stats), localOnly: "Share");
         var career = MergeTop(CloudSave.ParseObject(local.Career), CloudSave.ParseObject(cloud.Career), localOnly: null);
+        if (career is not null) RecountClusters(career);
         return new MergedState(ledger?.ToJsonString(Indented), stats?.ToJsonString(), career?.ToJsonString(Indented));
     }
 
@@ -103,6 +104,19 @@ public static class SaveMerge
             if (Find(local, key) is null && !Has(local, key))
                 merged[key] = value?.DeepClone();
         return merged;
+    }
+
+    // Clusters are also counted per day, and a day keeps the larger side's count, so two PCs that mined on different days add up:
+    // the total is at least the sum of the days. Other totals (rocks, survey XP) have no per-day record and keep the larger side.
+    private static void RecountClusters(JsonObject career)
+    {
+        if (Find(career, "counts") is not JsonObject counts || Find(counts, "clustersByDay") is not JsonObject days) return;
+        decimal sum = 0;
+        foreach (var (_, value) in days)
+            if (value is JsonValue v && v.GetValueKind() == JsonValueKind.Number) sum += Number(v);
+        var key = counts.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, "distinctClusters", StringComparison.OrdinalIgnoreCase)) ?? "distinctClusters";
+        var total = counts[key] is JsonValue t && t.GetValueKind() == JsonValueKind.Number ? Number(t) : 0;
+        if (sum > total) counts[key] = JsonValue.Create((long)sum);
     }
 
     // Members are matched without regard to case, as the files are read (career.json is read case-insensitively).

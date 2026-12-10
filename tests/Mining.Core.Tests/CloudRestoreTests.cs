@@ -132,4 +132,22 @@ public sealed class CloudRestoreTests : IDisposable
         Assert.Equal("{}", local.Stats);
         Assert.Null(local.Career);
     }
+
+    [Fact]
+    public void A_waiting_save_with_a_repeated_key_is_set_aside_not_thrown()
+    {
+        File.WriteAllText(_files.Pending, """{"version":1,"day":"2026-12-09","version":1}""");
+
+        Assert.Equal(CloudRestore.Outcome.Bad, CloudRestore.ApplyPending(_files));
+        Assert.True(File.Exists(_files.Pending + ".bad"));
+    }
+
+    [Fact]
+    public void The_sharing_buffer_in_stats_never_goes_into_a_save()
+    {
+        var save = CloudSave.Build(null, """{"version":1,"lifetime":{"rocksScanned":5},"share":{"pending":{"routes":["x"]}}}""", null, "2026-12-10");
+
+        Assert.DoesNotContain("routes", save);
+        Assert.Contains("rocksScanned", save);
+    }
 }

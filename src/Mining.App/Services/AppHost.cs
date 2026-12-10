@@ -238,6 +238,8 @@ public sealed class AppHost : IDisposable
                 ViewModel.Notify("Your online career was added to this PC. The old files were kept as .before-restore.");
             else if (restored == Mining.Core.Account.CloudRestore.Outcome.Bad)
                 ViewModel.AddReaderWarning("The online career saved for this PC could not be read, so it was set aside.");
+            else if (restored == Mining.Core.Account.CloudRestore.Outcome.Failed)
+                ViewModel.AddReaderWarning("Your online career couldn't be added: a career file was in use. It will try again next start.");
             if (account.SignedIn) _ = Task.Run(() => account.LoadAvatarAsync(CancellationToken.None));
         }
         if (_career.SaveProblem is { } careerSaveProblem)

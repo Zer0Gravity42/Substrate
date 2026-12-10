@@ -30,13 +30,25 @@ public static class CloudSave
         ArgumentException.ThrowIfNullOrWhiteSpace(day);
         var save = new JsonObject { ["version"] = Version, ["day"] = day };
         if (ParseArray(ledgerJson) is { } ledger) save["ledger"] = ledger;
-        if (ParseObject(statsJson) is { } stats) save["stats"] = stats;
+        if (ParseObject(statsJson) is { } stats)
+        {
+            // The sharing buffer (routes, rock records waiting for the anonymous summary) is this PC's own and is never saved online.
+            foreach (var key in stats.Select(p => p.Key).Where(k => string.Equals(k, "share", StringComparison.OrdinalIgnoreCase)).ToList())
+                stats.Remove(key);
+            save["stats"] = stats;
+        }
         if (ParseObject(careerJson) is { } career) save["career"] = career;
         return save.ToJsonString();
     }
 
     /// <summary>A save from the Worker, or null when it is not one this build can use (not JSON, another version, no day).</summary>
     public static CloudState? Parse(string json)
+    {
+        try { return ParseSave(json); }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or FormatException) { return null; } // a repeated key, a wrong type
+    }
+
+    private static CloudState? ParseSave(string json)
     {
         if (ParseObject(json) is not { } save) return null;
         if (save["version"] is not JsonValue v || !v.TryGetValue<int>(out var version) || version != Version) return null;

@@ -305,4 +305,47 @@ public sealed class AccountServiceTests : IDisposable
         Assert.Equal(AccountService.Upload.SignedOut, await Make().SaveNowAsync(CancellationToken.None));
         Assert.Empty(_api.Calls);
     }
+
+    [Fact]
+    public async Task An_online_save_this_build_cannot_read_is_never_sent_over()
+    {
+        var svc = Make();
+        await svc.SignInAsync(CancellationToken.None);
+        _api.Puts.Clear();
+        _api.Save = new ApiReply<string>(ApiResult.Ok, """{"version":2,"day":"2026-12-10","ledger":[]}""");
+        File.WriteAllText(_files.Ledger, """[{"id":"changed:a"}]""");
+
+        Assert.Equal(AccountService.Upload.Failed, await svc.SaveNowAsync(CancellationToken.None));
+        Assert.Empty(_api.Puts);
+    }
+
+    [Fact]
+    public async Task If_the_online_check_at_sign_in_failed_it_is_tried_again_before_the_first_upload()
+    {
+        _api.Save = new ApiReply<string>(ApiResult.Retry);
+        var svc = Make();
+        await svc.SignInAsync(CancellationToken.None);
+        Assert.Empty(_api.Puts);
+        Assert.False(svc.RestoreWaiting);
+
+        _api.Save = new ApiReply<string>(ApiResult.Ok, CloudSave.Build("""[{"id":"cloud-1:a"}]""", null, null, "2026-12-01"));
+        File.WriteAllText(_files.Ledger, """[{"id":"local-1:a"}]""");
+        var after = Make();
+
+        Assert.Equal(AccountService.Upload.WaitingForRestart, await after.SaveNowAsync(CancellationToken.None));
+        Assert.True(after.RestoreWaiting);
+        Assert.Empty(_api.Puts);
+    }
+
+    [Fact]
+    public async Task Once_a_restore_was_staged_and_applied_the_next_start_uploads()
+    {
+        _api.Save = new ApiReply<string>(ApiResult.Ok, CloudSave.Build("""[{"id":"cloud-1:a"}]""", null, null, "2026-12-01"));
+        await Make().SignInAsync(CancellationToken.None);
+        Assert.Equal(CloudRestore.Outcome.Applied, CloudRestore.ApplyPending(_files));
+
+        var next = Make();
+        Assert.Equal(AccountService.Upload.Sent, await next.SaveNowAsync(CancellationToken.None));
+        Assert.Contains("cloud-1:a", _api.Puts.Single());
+    }
 }
