@@ -159,10 +159,10 @@
                     </Grid>
                 </Border>
 
-                <!-- Ingredients: each one with the quality it is typed at. -->
+                <!-- Crafting: the ingredients, each with the quality it is typed at, and what that does. -->
                 <Border Style="{StaticResource CardBorder}" Visibility="{Binding HasChosen, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                     <StackPanel>
-                        <TextBlock Text="INGREDIENTS" Style="{StaticResource Label}" />
+                        <TextBlock Text="CRAFTING" Style="{StaticResource Label}" />
                         <TextBlock Text="Quality is 0 to 1000. Each ingredient's effect adds to the others when they change the same thing." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6" />
                         <ItemsControl ItemsSource="{Binding Slots}">
                             <ItemsControl.ItemTemplate>
@@ -190,12 +190,8 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </StackPanel>
-                </Border>
-
-                <!-- What the blueprint does at those qualities. -->
-                <Border Style="{StaticResource CardBorder}" Visibility="{Binding HasChosen, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
-                    <StackPanel>
+                        <!-- What the blueprint does at those qualities, in the same card. -->
+                        <Separator Margin="0,12,0,10" Background="{DynamicResource Raised}" />
                         <TextBlock Text="WHAT IT DOES" Style="{StaticResource Label}" />
                         <ItemsControl ItemsSource="{Binding Results}">
                             <ItemsControl.ItemTemplate>
@@ -225,6 +221,8 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
+
+
 
                 <TextBlock Text="Pick a blueprint on the left to see what it takes." Margin="2,8,2,0">
                     <TextBlock.Style>
