@@ -56,7 +56,9 @@ public static class BreakCalc
 
     private const int MaxHeads = 12;
 
-    public static BreakResult? Evaluate(double massKg, double resistancePct, IReadOnlyList<HeadSetup> heads, Gadget? gadget = null)
+    /// <param name="metres">How far the heads stand from the rock. Null, or inside a head's optimal range, is full power; past it each
+    /// head puts out its share by its own ranges (<see cref="RangeFalloff"/>).</param>
+    public static BreakResult? Evaluate(double massKg, double resistancePct, IReadOnlyList<HeadSetup> heads, Gadget? gadget = null, double? metres = null)
     {
         ArgumentNullException.ThrowIfNull(heads);
         if (heads.Count == 0 || !double.IsFinite(massKg) || massKg <= 0 || !double.IsFinite(resistancePct))
@@ -64,8 +66,9 @@ public static class BreakCalc
 
         var rock = Math.Clamp(resistancePct, 0, 100) / 100.0 * (1 + (gadget?.ResistancePct ?? 0) / 100.0);
         var drain = DrainPerMass * massKg;
+        double PowerOf(HeadSetup h) => metres is { } m ? h.Power * RangeFalloff.Share(h.Head, m) : h.Power;
 
-        var results = heads.Select(h => new HeadResult(h.Head.Name, h.Power, h.ResistanceFactor, Through(h.Power, rock, h.ResistanceFactor))).ToList();
+        var results = heads.Select(h => new HeadResult(h.Head.Name, PowerOf(h), h.ResistanceFactor, Through(PowerOf(h), rock, h.ResistanceFactor))).ToList();
         var through = results.Sum(r => r.PowerThrough);
         var b = through >= drain;
 
@@ -73,7 +76,7 @@ public static class BreakCalc
         var combined = heads.Aggregate(1.0, (f, h) => f * h.ResistanceFactor);
         var effective = Math.Clamp(rock * combined, 0, 1);
         var linearNeeded = effective >= 1 ? double.PositiveInfinity : drain / (1 - effective);
-        var linearAvailable = heads.Sum(h => h.Power);
+        var linearAvailable = heads.Sum(PowerOf);
         var linearOk = linearAvailable >= linearNeeded;
 
         var verdict = b == linearOk ? (b ? BreakVerdict.Yes : BreakVerdict.No) : BreakVerdict.Unsure;

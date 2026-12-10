@@ -403,7 +403,7 @@ public class LoadoutTests
         vm.RockMassText = "10000";
         vm.RockResistanceText = "30";
 
-        Assert.Contains("Hold the throttle near 60 % inside 15 m; further off it needs more, up to full power at about 26 m (estimated).", vm.VerdictLines);
+        Assert.Contains("Hold the throttle near 60 % inside 15 m; further off it needs more, up to full power at about 26 m. How power falls off with distance is an estimate.", vm.VerdictLines);
         Assert.Equal("Requires 60 % · to 26 m", Assert.Single(vm.HeadSummaries).RequiresText);
     }
 
@@ -416,7 +416,7 @@ public class LoadoutTests
         vm.RockResistanceText = "30";
 
         Assert.Contains("At full power it needs only 6 %, under this laser's 20 % minimum, so up close the charge climbs on its own. "
-            + "Back off to about 41 m and hold near 45 % (estimated).", vm.VerdictLines);
+            + "Back off to about 41 m and hold near 45 %. How power falls off with distance is an estimate.", vm.VerdictLines);
     }
 
     [Fact]
@@ -428,7 +428,7 @@ public class LoadoutTests
         vm.RockResistanceText = "30";
 
         Assert.Contains("At full power it needs only 3 %, under this laser's 20 % minimum, so up close the charge climbs on its own, "
-            + "and only the last metres of its reach would bring it down.", vm.VerdictLines);
+            + "and only the last metres of its reach would bring it down. How power falls off with distance is an estimate.", vm.VerdictLines);
     }
 
     [Fact]
