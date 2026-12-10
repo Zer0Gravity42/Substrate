@@ -345,7 +345,7 @@ def read_slot(slot: ET.Element, path: Path, index: dict[str, EntityRef], strings
         ingredient = entity_name(strings, index.get(ref))
         if ingredient is None:
             entry = index.get(ref)
-            ingredient = (entry.path.stem if entry else ref).replace("_", " ")
+            ingredient = display_from_file((entry.path.stem if entry else ref).replace("_", " "))
             NAME_FALLBACKS.append(ref)
         quantity = float(option.attrib.get("quantity", 1))
         is_ore = False
@@ -375,6 +375,21 @@ def read_slot(slot: ET.Element, path: Path, index: dict[str, EntityRef], strings
         "minQuality": min_quality,
         "effects": effects,
     }
+
+
+HARVESTABLE = re.compile(r"^harvestable (?:mineral|ore|trophy) 1h (.+)$")
+
+
+def display_from_file(stem: str) -> str:
+    """A name from a file, for items the game gives no name: "harvestable mineral 1h sadaryx" reads "Sadaryx", and
+    "harvestable ore 1h saldyniumore" reads "Saldynium ore". Only the prefix and the ore suffix are changed."""
+    m = HARVESTABLE.match(stem.strip().lower())
+    if not m:
+        return stem
+    rest = m.group(1)
+    if rest.endswith("ore") and len(rest) > 3:
+        return rest[:-3].capitalize() + " ore"
+    return rest[:1].upper() + rest[1:]
 
 
 def main() -> int:

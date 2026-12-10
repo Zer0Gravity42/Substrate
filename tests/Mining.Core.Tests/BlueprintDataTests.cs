@@ -18,6 +18,18 @@ public class BlueprintDataTests
     }
 
     [Fact]
+    public void No_ingredient_shows_a_raw_file_name()
+    {
+        // Items the game names nothing for fall back to their file name; those must be tidied before they reach the page.
+        var raw = Shipped.All.SelectMany(b => b.Slots).Select(s => s.Ingredient)
+            .Where(i => i.StartsWith("harvestable ", StringComparison.OrdinalIgnoreCase) || i.Contains('_') || i != i.Trim())
+            .Distinct().ToList();
+        Assert.Empty(raw);
+        Assert.Contains("Sadaryx", Shipped.All.SelectMany(b => b.Slots).Select(s => s.Ingredient));
+        Assert.Contains("Saldynium ore", Shipped.All.SelectMany(b => b.Slots).Select(s => s.Ingredient));
+    }
+
+    [Fact]
     public void Aves_Arms_is_mission_linked_and_its_curve_runs_0_9_to_1_1()
     {
         var aves = Named("Aves Arms");

@@ -59573,7 +59573,7 @@
     },
     {
      "name": "Filter",
-     "ingredient": "harvestable ore 1h saldyniumore",
+     "ingredient": "Saldynium ore",
      "isOre": false,
      "quantity": 5.0,
      "minQuality": 0,
@@ -59663,7 +59663,7 @@
     },
     {
      "name": "Filter",
-     "ingredient": "harvestable ore 1h saldyniumore",
+     "ingredient": "Saldynium ore",
      "isOre": false,
      "quantity": 5.0,
      "minQuality": 0,
@@ -59751,7 +59751,7 @@
     },
     {
      "name": "Filter",
-     "ingredient": "harvestable ore 1h saldyniumore",
+     "ingredient": "Saldynium ore",
      "isOre": false,
      "quantity": 5.0,
      "minQuality": 0,
@@ -68651,7 +68651,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -68751,7 +68751,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -68991,7 +68991,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -69093,7 +69093,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -69195,7 +69195,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -69297,7 +69297,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -71441,7 +71441,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 0,
@@ -71543,7 +71543,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 0,
@@ -71645,7 +71645,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 0,
@@ -71747,7 +71747,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 0,
@@ -71847,7 +71847,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 0,
@@ -71949,7 +71949,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 0,
@@ -72051,7 +72051,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 0,
@@ -72153,7 +72153,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 0,
@@ -72941,7 +72941,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 0,
@@ -73041,7 +73041,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 0,
@@ -73143,7 +73143,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 0,
@@ -73245,7 +73245,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 0,
@@ -73486,7 +73486,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -73589,7 +73589,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -73692,7 +73692,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -75433,7 +75433,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -75533,7 +75533,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -75633,7 +75633,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -75733,7 +75733,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -75833,7 +75833,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -75933,7 +75933,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -76033,7 +76033,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -76133,7 +76133,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -76235,7 +76235,7 @@
     },
     {
      "name": "Stabilizer",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 3.0,
      "minQuality": 0,
@@ -76337,7 +76337,7 @@
     },
     {
      "name": "Stabilizer",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 3.0,
      "minQuality": 0,
@@ -76439,7 +76439,7 @@
     },
     {
      "name": "Stabilizer",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 3.0,
      "minQuality": 0,
@@ -76541,7 +76541,7 @@
     },
     {
      "name": "Stabilizer",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 3.0,
      "minQuality": 0,
@@ -76643,7 +76643,7 @@
     },
     {
      "name": "Stabilizer",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 3.0,
      "minQuality": 0,
@@ -76743,7 +76743,7 @@
     },
     {
      "name": "Stabilizer",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 3.0,
      "minQuality": 0,
@@ -76845,7 +76845,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -77223,7 +77223,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h carinite",
+     "ingredient": "Carinite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -77325,7 +77325,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h carinite",
+     "ingredient": "Carinite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -77427,7 +77427,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h carinite",
+     "ingredient": "Carinite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -77529,7 +77529,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h carinite",
+     "ingredient": "Carinite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -78872,7 +78872,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -78974,7 +78974,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -79074,7 +79074,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -79174,7 +79174,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -79274,7 +79274,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -79374,7 +79374,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -79476,7 +79476,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -79576,7 +79576,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -79676,7 +79676,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -79776,7 +79776,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -80016,7 +80016,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -80118,7 +80118,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -80220,7 +80220,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -80322,7 +80322,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -82060,7 +82060,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -82160,7 +82160,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -82260,7 +82260,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -82362,7 +82362,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -82464,7 +82464,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -82564,7 +82564,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -82664,7 +82664,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -82766,7 +82766,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -82866,7 +82866,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -82966,7 +82966,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -83066,7 +83066,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -83166,7 +83166,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -83266,7 +83266,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -83368,7 +83368,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -83471,7 +83471,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h carinite",
+     "ingredient": "Carinite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -83574,7 +83574,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h carinite",
+     "ingredient": "Carinite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -83677,7 +83677,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h carinite",
+     "ingredient": "Carinite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -83780,7 +83780,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h carinite",
+     "ingredient": "Carinite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -83927,7 +83927,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -84072,7 +84072,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -84217,7 +84217,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -84362,7 +84362,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -84509,7 +84509,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -84654,7 +84654,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -84799,7 +84799,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -84944,7 +84944,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -85089,7 +85089,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -85191,7 +85191,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -85212,7 +85212,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -85312,7 +85312,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -85333,7 +85333,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -85433,7 +85433,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -85454,7 +85454,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -85554,7 +85554,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -85575,7 +85575,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -85675,7 +85675,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -85696,7 +85696,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -85796,7 +85796,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -85817,7 +85817,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -85917,7 +85917,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -85938,7 +85938,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -86038,7 +86038,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -86059,7 +86059,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -86159,7 +86159,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -86180,7 +86180,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -86280,7 +86280,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -86301,7 +86301,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -86448,7 +86448,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -86593,7 +86593,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -86695,7 +86695,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -86716,7 +86716,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -86816,7 +86816,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -86837,7 +86837,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -86939,7 +86939,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -86960,7 +86960,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -87062,7 +87062,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -87083,7 +87083,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -87183,7 +87183,7 @@
     },
     {
      "name": "Lenses",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 2.0,
      "minQuality": 0,
@@ -87204,7 +87204,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -87306,7 +87306,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -87327,7 +87327,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -87427,7 +87427,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -87448,7 +87448,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -87550,7 +87550,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -87571,7 +87571,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -87673,7 +87673,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -87694,7 +87694,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -87796,7 +87796,7 @@
     },
     {
      "name": "Power Regulator",
-     "ingredient": "harvestable mineral 1h janalite",
+     "ingredient": "Janalite",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -87817,7 +87817,7 @@
     },
     {
      "name": "Precision Parts",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 1.0,
      "minQuality": 0,
@@ -87869,7 +87869,7 @@
     },
     {
      "name": "Filament Coating",
-     "ingredient": "harvestable trophy 1h yormandi eye",
+     "ingredient": "Yormandi eye",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 0,
@@ -95397,7 +95397,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -95475,7 +95475,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 1,
@@ -95554,7 +95554,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -95632,7 +95632,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -95710,7 +95710,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -95788,7 +95788,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -95867,7 +95867,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 1,
@@ -95946,7 +95946,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -96024,7 +96024,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -96103,7 +96103,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 1,
@@ -96182,7 +96182,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -96260,7 +96260,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -96339,7 +96339,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 1,
@@ -96418,7 +96418,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -96496,7 +96496,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -96575,7 +96575,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -96653,7 +96653,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -117174,7 +117174,7 @@
     },
     {
      "name": "Ocular Enhancer",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 6.0,
      "minQuality": 1,
@@ -117301,7 +117301,7 @@
     },
     {
      "name": "Ocular Enhancer",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 1,
@@ -117428,7 +117428,7 @@
     },
     {
      "name": "Ocular Enhancer",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 4.0,
      "minQuality": 1,
@@ -117555,7 +117555,7 @@
     },
     {
      "name": "Ocular Enhancer",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 3.0,
      "minQuality": 1,
@@ -117682,7 +117682,7 @@
     },
     {
      "name": "Ocular Enhancer",
-     "ingredient": "harvestable mineral 1h sadaryx",
+     "ingredient": "Sadaryx",
      "isOre": false,
      "quantity": 3.0,
      "minQuality": 1,
@@ -117782,7 +117782,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 495.0,
      "minQuality": 1,
@@ -117876,7 +117876,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -117972,7 +117972,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h feynmaline",
+     "ingredient": "Feynmaline",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -118068,7 +118068,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -118164,7 +118164,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -118260,7 +118260,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -118356,7 +118356,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -118450,7 +118450,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -118546,7 +118546,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h feynmaline",
+     "ingredient": "Feynmaline",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -118640,7 +118640,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -118734,7 +118734,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -118830,7 +118830,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -118926,7 +118926,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -119020,7 +119020,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -119114,7 +119114,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -119208,7 +119208,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -119304,7 +119304,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -119400,7 +119400,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -119496,7 +119496,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -119592,7 +119592,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -119686,7 +119686,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -119780,7 +119780,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -119876,7 +119876,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -119972,7 +119972,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -120068,7 +120068,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -120164,7 +120164,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -120260,7 +120260,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -120356,7 +120356,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -120452,7 +120452,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -120548,7 +120548,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -120644,7 +120644,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -120738,7 +120738,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -120834,7 +120834,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h feynmaline",
+     "ingredient": "Feynmaline",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -120928,7 +120928,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h feynmaline",
+     "ingredient": "Feynmaline",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -121022,7 +121022,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -121118,7 +121118,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h feynmaline",
+     "ingredient": "Feynmaline",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -121212,7 +121212,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h feynmaline",
+     "ingredient": "Feynmaline",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -121306,7 +121306,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -121400,7 +121400,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -121496,7 +121496,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h feynmaline",
+     "ingredient": "Feynmaline",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -121592,7 +121592,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h feynmaline",
+     "ingredient": "Feynmaline",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -121686,7 +121686,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -121780,7 +121780,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -121874,7 +121874,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h feynmaline",
+     "ingredient": "Feynmaline",
      "isOre": false,
      "quantity": 495.0,
      "minQuality": 1,
@@ -121968,7 +121968,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 495.0,
      "minQuality": 1,
@@ -122062,7 +122062,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 495.0,
      "minQuality": 1,
@@ -122158,7 +122158,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -122254,7 +122254,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -122350,7 +122350,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -122446,7 +122446,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -122542,7 +122542,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -122638,7 +122638,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -122734,7 +122734,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -122830,7 +122830,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -122926,7 +122926,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -123022,7 +123022,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 170.0,
      "minQuality": 1,
@@ -123116,7 +123116,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -123210,7 +123210,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -123304,7 +123304,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 20.0,
      "minQuality": 1,
@@ -123398,7 +123398,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -123492,7 +123492,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h beradom",
+     "ingredient": "Beradom",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -123586,7 +123586,7 @@
     },
     {
      "name": "Frequency Controller",
-     "ingredient": "harvestable mineral 1h glacosite",
+     "ingredient": "Glacosite",
      "isOre": false,
      "quantity": 58.0,
      "minQuality": 1,
@@ -123704,7 +123704,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -123828,7 +123828,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -123952,7 +123952,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -124076,7 +124076,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -124200,7 +124200,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -124324,7 +124324,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -124448,7 +124448,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -124572,7 +124572,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -124696,7 +124696,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -124820,7 +124820,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -124944,7 +124944,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -125068,7 +125068,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -125852,7 +125852,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -127722,7 +127722,7 @@
     },
     {
      "name": "Magnetizer",
-     "ingredient": "harvestable ore 1h saldyniumore",
+     "ingredient": "Saldynium ore",
      "isOre": false,
      "quantity": 22.0,
      "minQuality": 1,
@@ -127800,7 +127800,7 @@
     },
     {
      "name": "Magnetizer",
-     "ingredient": "harvestable ore 1h saldyniumore",
+     "ingredient": "Saldynium ore",
      "isOre": false,
      "quantity": 12.0,
      "minQuality": 1,
@@ -127878,7 +127878,7 @@
     },
     {
      "name": "Magnetizer",
-     "ingredient": "harvestable ore 1h saldyniumore",
+     "ingredient": "Saldynium ore",
      "isOre": false,
      "quantity": 22.0,
      "minQuality": 1,
@@ -127956,7 +127956,7 @@
     },
     {
      "name": "Magnetizer",
-     "ingredient": "harvestable ore 1h saldyniumore",
+     "ingredient": "Saldynium ore",
      "isOre": false,
      "quantity": 40.0,
      "minQuality": 1,
@@ -128576,7 +128576,7 @@
     },
     {
      "name": "Distorter Unit",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 16.0,
      "minQuality": 1,
@@ -128654,7 +128654,7 @@
     },
     {
      "name": "Distorter Unit",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 9.0,
      "minQuality": 1,
@@ -128732,7 +128732,7 @@
     },
     {
      "name": "Distorter Unit",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 16.0,
      "minQuality": 1,
@@ -128810,7 +128810,7 @@
     },
     {
      "name": "Distorter Unit",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 29.0,
      "minQuality": 1,
@@ -128888,7 +128888,7 @@
     },
     {
      "name": "Distorter Unit",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 9.0,
      "minQuality": 1,
@@ -128966,7 +128966,7 @@
     },
     {
      "name": "Distorter Unit",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 16.0,
      "minQuality": 1,
@@ -129044,7 +129044,7 @@
     },
     {
      "name": "Distorter Unit",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 29.0,
      "minQuality": 1,
@@ -129120,7 +129120,7 @@
     },
     {
      "name": "Distorter Unit",
-     "ingredient": "harvestable mineral 1h aphorite",
+     "ingredient": "Aphorite",
      "isOre": false,
      "quantity": 16.0,
      "minQuality": 1,
@@ -129177,7 +129177,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -129198,7 +129198,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -129255,7 +129255,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -129276,7 +129276,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -129333,7 +129333,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -129354,7 +129354,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -129411,7 +129411,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 41.0,
      "minQuality": 1,
@@ -129432,7 +129432,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 41.0,
      "minQuality": 1,
@@ -129489,7 +129489,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 75.0,
      "minQuality": 1,
@@ -129510,7 +129510,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 75.0,
      "minQuality": 1,
@@ -129567,7 +129567,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 135.0,
      "minQuality": 1,
@@ -129588,7 +129588,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 135.0,
      "minQuality": 1,
@@ -129645,7 +129645,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -129666,7 +129666,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -129723,7 +129723,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -129744,7 +129744,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -129801,7 +129801,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -129822,7 +129822,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -129879,7 +129879,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -129900,7 +129900,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -129957,7 +129957,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -129978,7 +129978,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -130035,7 +130035,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -130056,7 +130056,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -130113,7 +130113,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 41.0,
      "minQuality": 1,
@@ -130134,7 +130134,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 41.0,
      "minQuality": 1,
@@ -130191,7 +130191,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 75.0,
      "minQuality": 1,
@@ -130212,7 +130212,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 75.0,
      "minQuality": 1,
@@ -130269,7 +130269,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 135.0,
      "minQuality": 1,
@@ -130290,7 +130290,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 135.0,
      "minQuality": 1,
@@ -130345,7 +130345,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -130366,7 +130366,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -130423,7 +130423,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -130444,7 +130444,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -130501,7 +130501,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -130522,7 +130522,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -130579,7 +130579,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -130600,7 +130600,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -130657,7 +130657,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 41.0,
      "minQuality": 1,
@@ -130678,7 +130678,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 41.0,
      "minQuality": 1,
@@ -130735,7 +130735,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 75.0,
      "minQuality": 1,
@@ -130756,7 +130756,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 75.0,
      "minQuality": 1,
@@ -130813,7 +130813,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 135.0,
      "minQuality": 1,
@@ -130834,7 +130834,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 135.0,
      "minQuality": 1,
@@ -130891,7 +130891,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -130912,7 +130912,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -130969,7 +130969,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -130990,7 +130990,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -131047,7 +131047,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -131068,7 +131068,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -131125,7 +131125,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -131146,7 +131146,7 @@
     },
     {
      "name": "Aperture Iris",
-     "ingredient": "harvestable mineral 1h dolivine",
+     "ingredient": "Dolivine",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -131201,7 +131201,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -131279,7 +131279,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -131357,7 +131357,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -131435,7 +131435,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -131513,7 +131513,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 42.0,
      "minQuality": 1,
@@ -131591,7 +131591,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 75.0,
      "minQuality": 1,
@@ -131669,7 +131669,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 135.0,
      "minQuality": 1,
@@ -131745,7 +131745,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -131823,7 +131823,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -131901,7 +131901,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 7.0,
      "minQuality": 1,
@@ -131979,7 +131979,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -132057,7 +132057,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 13.0,
      "minQuality": 1,
@@ -132135,7 +132135,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -132213,7 +132213,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 23.0,
      "minQuality": 1,
@@ -132291,7 +132291,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 42.0,
      "minQuality": 1,
@@ -132369,7 +132369,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 75.0,
      "minQuality": 1,
@@ -132447,7 +132447,7 @@
     },
     {
      "name": "Emitter",
-     "ingredient": "harvestable mineral 1h hadanite",
+     "ingredient": "Hadanite",
      "isOre": false,
      "quantity": 135.0,
      "minQuality": 1,
