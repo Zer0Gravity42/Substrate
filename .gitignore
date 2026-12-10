@@ -40,3 +40,4 @@ ml/venv/
 # release packaging output (scripts/Package-Release.ps1)
 artifacts/
 dist/
+src/Mining.Core/Data/blueprints.local.json

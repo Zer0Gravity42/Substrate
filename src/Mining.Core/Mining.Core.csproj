@@ -14,6 +14,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Data\ores.json" LogicalName="Mining.Core.Data.ores.json" />
     <EmbeddedResource Include="Data\ore-atlas.json" LogicalName="Mining.Core.Data.ore-atlas.json" />
+    <EmbeddedResource Include="Data\blueprints.json" LogicalName="Mining.Core.Data.blueprints.json" />
+    <EmbeddedResource Include="Data\blueprints.local.json" LogicalName="Mining.Core.Data.blueprints.local.json" Condition="Exists('Data\blueprints.local.json')" />
     <!-- A local atlas (git-ignored) replaces the committed one: embedded only where the file exists. -->
     <EmbeddedResource Include="Data\ore-atlas.local.json" LogicalName="Mining.Core.Data.ore-atlas.local.json" Condition="Exists('Data\ore-atlas.local.json')" />
     <EmbeddedResource Include="Data\ore-quality.json" LogicalName="Mining.Core.Data.ore-quality.json" />
