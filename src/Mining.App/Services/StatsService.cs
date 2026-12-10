@@ -8,8 +8,10 @@ namespace Mining.App.Services;
 /// Sends the shared mining stats summary to the upload Worker (the same address frames go to), on its own background task.
 /// Every <see cref="Interval"/> it checks that sharing is on with the current consent; then, at most once per
 /// <see cref="StatsPolicy.Interval"/> and only when something new was gathered, it makes a summary into the outbox and
-/// sends what waits there. A summary that did not go stays (up to <see cref="StatsPolicy.MaxQueued"/>) and is tried again
-/// after a backoff (5 minutes, doubling to 6 hours). With sharing off it sends nothing and deletes what waits.
+/// sends what waits there. The first pass runs at start-up, so what waited since the last run goes at once. Closing the app
+/// sends what is new straight away (<see cref="FlushOnClose"/>). A summary that did not go stays (up to
+/// <see cref="StatsPolicy.MaxQueued"/>) and is tried again after a backoff (5 minutes, doubling to 6 hours), or at the next
+/// start. With sharing off it sends nothing and deletes what waits.
 /// </summary>
 public sealed class StatsService : IDisposable
 {
@@ -182,6 +184,48 @@ public sealed class StatsService : IDisposable
                 _backoff = TimeSpan.FromTicks(Math.Min(_backoff.Ticks * 2, MaxBackoff.Ticks));
                 Status = "No answer from the server. Trying again later.";
                 break;
+        }
+    }
+
+    /// <summary>
+    /// At a normal close: makes a summary of what is new (whatever the interval) and sends what waits, giving up after
+    /// <paramref name="timeout"/> so closing is never held up for long. What did not go is already in the outbox and goes at
+    /// the next start. Blocks the caller; never throws.
+    /// </summary>
+    public void FlushOnClose(TimeSpan timeout)
+    {
+        using var limit = new CancellationTokenSource(timeout);
+        try
+        {
+            Task.Run(() => CloseAsync(limit.Token)).Wait(timeout);
+        }
+        catch (Exception ex) when (ex is AggregateException or OperationCanceledException or ObjectDisposedException)
+        {
+            // Timed out or the network failed: the summary waits in the outbox for the next start.
+        }
+    }
+
+    /// <summary>The close pass. Internal so a test can drive it.</summary>
+    internal async Task CloseAsync(CancellationToken ct)
+    {
+        await _pass.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (!Sharing()) return;
+            var now = _clock();
+            if (_stats.TakePending(now) is { } taken)
+            {
+                var s = _settings();
+                _outbox.Add(StatsSummary.Build(taken, _environment(s), s.StatsInstallId, now), now);
+            }
+            _stats.SaveIfChanged();
+            if (now < _retryAt || _outbox.Pending().Count == 0) return; // paused or rate-limited: leave it for the next start
+            var result = await StatsSender.SendAsync(_outbox, _transport, Sharing, ct).ConfigureAwait(false);
+            if (result.Sent > 0) Status = $"Sent a summary at {now.ToLocalTime():HH:mm}";
+        }
+        finally
+        {
+            _pass.Release();
         }
     }
 

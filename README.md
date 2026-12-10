@@ -52,8 +52,8 @@ It fetches public prices and refinery data from [UEX](https://uexcorp.space); no
 It also checks GitHub for updates (see Updates below). It sends the developer cut-outs of the scan panels, pings and
 refinery terminals it reads, so the reader can learn from them. This is on by default. Untick "Send mining data to the
 developer" on the Scan page to stop it (see "Sending frames" in [docs/usage.md](docs/usage.md)). Anonymous mining
-stats are a separate switch. They are on by default and send a short summary once a day under a random
-ID. Settings turns them off (see "Sharing stats" below).
+stats are a separate switch. They are on by default and send a short summary about once an hour, and when the app
+closes, under a random ID. Settings turns them off (see "Sharing stats" below).
 
 ## Status
 
@@ -100,10 +100,10 @@ To make a release, see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Sharing stats (on by default, anonymous)
 
-Substrate sends the developer a short summary at most once a day, under a random ID made on your PC. The first time you
-open a version that does this, a notice says so. OK keeps it on, Turn off stops it, and See what's sent shows the next
-summary exactly as it would go. The switch is Share anonymous mining stats in Settings, on the Training tab, and it is
-separate from sending frames.
+Substrate sends the developer a short summary of what is new about once an hour while it runs and when you close it,
+under a random ID made on your PC. The first time you open a version that does this, a notice says so. OK keeps it on,
+Turn off stops it, and See what's sent shows the next summary exactly as it would go. The switch is Share anonymous
+mining stats in Settings, on the Training tab, and it is separate from sending frames.
 
 The summary holds:
 

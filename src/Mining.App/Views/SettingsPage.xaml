@@ -298,7 +298,7 @@
                     <Border Style="{StaticResource CardBorder}">
                         <StackPanel>
                             <TextBlock Text="SHARE MINING STATS" Style="{StaticResource Label}" />
-                            <TextBlock Text="Once a day, send the developer a short summary of what you scan and refine, the places you fly to, your ships and loadout, how you use the app, and how well the reader did. It goes under a random ID and helps fix the reader." TextWrapping="Wrap" />
+                            <TextBlock Text="About once an hour, and when you close the app, send the developer a short summary of what you scan and refine, the places you fly to, your ships and loadout, how you use the app, and how well the reader did. It goes under a random ID and helps fix the reader." TextWrapping="Wrap" />
                             <CheckBox Content="Share anonymous mining stats" IsChecked="{Binding ShareStats}" Margin="0,8,0,0" />
                             <TextBlock Text="On by default and separate from sending frames. It never includes screenshots, your player name, chat, coordinates or exact times. Places are the quantum destinations and jurisdictions Game.log names." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="26,0,0,0" />
                             <WrapPanel Margin="0,8,0,0">

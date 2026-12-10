@@ -56,7 +56,7 @@ public class StatsServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task A_summary_goes_at_most_once_a_day_and_only_when_something_is_new()
+    public async Task A_summary_goes_at_most_once_an_hour_and_only_when_something_is_new()
     {
         var (service, stats, transport) = Make();
         await service.PassAsync(default);
@@ -70,14 +70,96 @@ public class StatsServiceTests : IDisposable
         Assert.StartsWith("Sent a summary at ", service.Status, StringComparison.Ordinal);
 
         stats.RefineryOrderAdded();
-        _now = _now.AddHours(23);
+        _now = _now.AddMinutes(59);
         await service.PassAsync(default);
         Assert.Single(transport.Sent);
 
-        _now = _now.AddHours(1);
+        _now = _now.AddMinutes(1);
         await service.PassAsync(default);
         Assert.Equal(2, transport.Sent.Count);
         Assert.Empty(new StatsOutbox(Outbox).Pending());
+    }
+
+    [Fact]
+    public async Task A_start_after_days_away_sends_what_waited_at_once()
+    {
+        var (service, stats, transport) = Make();
+        stats.RefineryOrderAdded();
+        await service.PassAsync(default); // sent
+        stats.RefineryOrderAdded();       // gathered, then the app was closed hard (no close send)
+        stats.SaveIfChanged();            // the app saves stats.json now and then
+
+        var (later, _, laterTransport) = Make(); // the next start, three days on
+        _now = _now.AddDays(3);
+        await later.PassAsync(default);
+
+        Assert.Single(transport.Sent);
+        Assert.Single(laterTransport.Sent);
+    }
+
+    [Fact]
+    public async Task Closing_sends_what_is_new_without_waiting_for_the_hour()
+    {
+        var (service, stats, transport) = Make();
+        stats.RefineryOrderAdded();
+        await service.PassAsync(default);
+        Assert.Single(transport.Sent);
+
+        stats.RefineryOrderCompleted();
+        _now = _now.AddMinutes(5);
+        await service.CloseAsync(default);
+
+        Assert.Equal(2, transport.Sent.Count);
+        Assert.Empty(new StatsOutbox(Outbox).Pending());
+    }
+
+    [Fact]
+    public async Task Closing_with_nothing_new_sends_nothing()
+    {
+        var (service, stats, transport) = Make();
+        stats.RefineryOrderAdded();
+        await service.PassAsync(default);
+
+        await service.CloseAsync(default);
+
+        Assert.Single(transport.Sent);
+    }
+
+    [Fact]
+    public async Task Closing_with_sharing_off_sends_nothing()
+    {
+        _settings.ShareStats = false;
+        var (service, stats, transport) = Make();
+        stats.RefineryOrderAdded();
+
+        await service.CloseAsync(default);
+
+        Assert.Empty(transport.Sent);
+    }
+
+    private sealed class HangingTransport : IStatsTransport
+    {
+        public async Task<UploadResult> PostAsync(string json, CancellationToken cancel)
+        {
+            await Task.Delay(Timeout.Infinite, cancel);
+            return new UploadResult(UploadOutcome.Accepted, "");
+        }
+    }
+
+    [Fact]
+    public void A_close_with_no_answer_gives_up_quickly_and_leaves_the_summary_for_the_next_start()
+    {
+        var stats = MiningStats.Load(Path.Combine(_dir.Path, "stats.json"), OreCatalog.Default);
+        stats.SetSharing(true);
+        var service = new StatsService(() => _settings, stats, Outbox, new HangingTransport(),
+            s => StatsEnvironment.From(s, "1.0.0", "10.0.26300", 1, 1.0), () => _now);
+        stats.RefineryOrderAdded();
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        service.FlushOnClose(TimeSpan.FromMilliseconds(300));
+
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(3), $"close took {clock.Elapsed}");
+        Assert.Single(new StatsOutbox(Outbox).Pending());
     }
 
     [Fact]

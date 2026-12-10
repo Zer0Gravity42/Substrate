@@ -37,7 +37,7 @@ public sealed class BootUploader(HttpClient http, Uri baseUri) : IBootTransport
 }
 
 /// <summary>
-/// The small ping the app sends each time it starts, so boots can be counted at once instead of waiting for the daily summary.
+/// The small ping the app sends each time it starts, so boots can be counted at once instead of waiting for the next summary.
 /// It holds the random install ID, the app version and the UTC day, and nothing else (no clock time). It is sent only while
 /// sharing is on, once per start, with a short timeout and no retry; a failure is ignored.
 /// </summary>

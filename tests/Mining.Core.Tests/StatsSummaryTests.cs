@@ -124,12 +124,12 @@ public class StatsSummaryTests
     }
 
     [Fact]
-    public void A_summary_is_due_once_a_day_when_something_is_new()
+    public void A_summary_is_due_once_an_hour_when_something_is_new()
     {
         Assert.True(StatsPolicy.SummaryDue(null, Now, hasNew: true));
         Assert.False(StatsPolicy.SummaryDue(null, Now, hasNew: false));
-        Assert.False(StatsPolicy.SummaryDue(Now.AddHours(-23), Now, hasNew: true));
-        Assert.True(StatsPolicy.SummaryDue(Now.AddHours(-24), Now, hasNew: true));
+        Assert.False(StatsPolicy.SummaryDue(Now.AddMinutes(-59), Now, hasNew: true));
+        Assert.True(StatsPolicy.SummaryDue(Now.AddHours(-1), Now, hasNew: true));
         Assert.True(StatsPolicy.SummaryDue(Now.AddDays(2), Now, hasNew: true)); // a clock set back does not block it for good
     }
 }

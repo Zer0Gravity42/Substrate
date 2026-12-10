@@ -299,7 +299,7 @@ public enum SharingState { Off, NeedsNotice, On }
 public static class StatsPolicy
 {
     /// <summary>Version of the sharing text (the first-run notice and the consent window). Bump it when the text changes, so everyone is shown it again.</summary>
-    public const int ConsentVersion = 2;
+    public const int ConsentVersion = 3;
 
     /// <summary>
     /// Sharing is on by default after a first-run notice, and the player can turn it off. A player who said No or Never before
@@ -314,8 +314,11 @@ public static class StatsPolicy
         return s.ShareStats ? SharingState.On : SharingState.Off;
     }
 
-    /// <summary>At most one new summary per this long.</summary>
-    public static readonly TimeSpan Interval = TimeSpan.FromHours(24);
+    /// <summary>
+    /// While the app runs, at most one new summary per this long. A pass at start-up sends what waited (anything gathered more
+    /// than this long ago goes then), and closing the app sends what is new at once (<c>StatsService.FlushOnClose</c>).
+    /// </summary>
+    public static readonly TimeSpan Interval = TimeSpan.FromHours(1);
 
     /// <summary>Summaries that may wait on this PC for the server; the oldest go first when there are more.</summary>
     public const int MaxQueued = 10;

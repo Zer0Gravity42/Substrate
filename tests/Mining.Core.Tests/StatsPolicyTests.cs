@@ -9,9 +9,20 @@ public class StatsPolicyTests
         new() { ShareStats = share, ShareStatsConsentVersion = consent, StatsNoticeAtRocks = noticeAtRocks };
 
     [Fact]
-    public void The_consent_version_is_2_so_everyone_sees_the_new_notice()
+    public void The_consent_version_is_3_so_everyone_sees_the_hourly_notice()
     {
-        Assert.Equal(2, StatsPolicy.ConsentVersion);
+        Assert.Equal(3, StatsPolicy.ConsentVersion);
+    }
+
+    [Fact]
+    public void A_new_summary_is_due_an_hour_after_the_last_and_only_with_something_new()
+    {
+        var last = new DateTime(2026, 12, 9, 6, 55, 0, DateTimeKind.Utc);
+        Assert.Equal(TimeSpan.FromHours(1), StatsPolicy.Interval);
+        Assert.False(StatsPolicy.SummaryDue(last, last.AddMinutes(59), hasNew: true));
+        Assert.True(StatsPolicy.SummaryDue(last, last.AddHours(1), hasNew: true));
+        Assert.False(StatsPolicy.SummaryDue(last, last.AddDays(3), hasNew: false)); // an idle app sends nothing
+        Assert.True(StatsPolicy.SummaryDue(null, last, hasNew: true)); // a first summary goes at once
     }
 
     [Fact]

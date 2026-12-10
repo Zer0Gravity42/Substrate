@@ -205,10 +205,10 @@ hashing your PC and Windows user names, so the developer cannot read those names
 
 ## Sharing stats (on by default, anonymous)
 
-Substrate sends the developer a short summary at most once a day, under a random ID made on your PC. The first time you
-open a version that does this, a notice says so. OK keeps it on, Turn off stops it, and See what's sent shows the next
-summary exactly as it would go. The switch is Share anonymous mining stats in Settings, on the Training tab, and it is
-separate from sending frames.
+Substrate sends the developer a short summary of what is new about once an hour while it runs and when you close it,
+under a random ID made on your PC. The first time you open a version that does this, a notice says so. OK keeps it on,
+Turn off stops it, and See what's sent shows the next summary exactly as it would go. The switch is Share anonymous
+mining stats in Settings, on the Training tab, and it is separate from sending frames.
 
 The summary holds:
 

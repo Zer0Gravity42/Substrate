@@ -12,7 +12,7 @@
 // GET  /v1/owner/stats/totals        owner key: refined SCU per material, rows per station, places, ship minutes (last 13 weeks)
 
 export const MAX_STATS_BYTES = 256 * 1024;
-const DEFAULT_PER_DAY = 4;
+const DEFAULT_PER_DAY = 48; // about one an hour while the app runs, plus one at each start and close
 const DEFAULT_STATS_DAILY_BYTES = 200_000_000;
 const MAX_WEEKS_KEPT = 13;
 

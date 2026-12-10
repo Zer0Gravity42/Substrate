@@ -306,12 +306,12 @@ test("a summary over 256 KB is refused", async () => {
   assert.equal(f.stats.size, 0);
 });
 
-test("each install may send four summaries a day, and the global byte cap holds", async () => {
+test("each install may send 48 summaries a day (hourly, plus start and close), and the global byte cap holds", async () => {
   const f = fakeEnv();
-  for (let i = 0; i < 4; i++) assert.equal((await handle(postStats(summary()), f.env, DAY)).status, 201);
-  const fifth = await handle(postStats(summary()), f.env, DAY);
-  assert.equal(fifth.status, 429);
-  assert.ok(Number(fifth.headers.get("retry-after")) > 0);
+  for (let i = 0; i < 48; i++) assert.equal((await handle(postStats(summary()), f.env, DAY)).status, 201);
+  const over = await handle(postStats(summary()), f.env, DAY);
+  assert.equal(over.status, 429);
+  assert.ok(Number(over.headers.get("retry-after")) > 0);
   // Another install still gets through, until the day's byte cap is used up.
   const other = summary({ installId: "f".repeat(32) });
   assert.equal((await handle(postStats(other), f.env, DAY)).status, 201);

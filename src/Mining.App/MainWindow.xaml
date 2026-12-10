@@ -138,7 +138,7 @@
                         <Button Content="Turn off" Command="{Binding StatsBannerOffCommand}" Margin="0,0,6,0" />
                         <Button Content="See what's sent" Command="{Binding ShowStatsPreviewCommand}" />
                     </StackPanel>
-                    <TextBlock Text="Once a day, Substrate sends a short summary of what you mine and refine, your ships, the places you fly to, how you use the app, and any errors. It goes under a random ID with no name and no exact times. Turn it off here or in Settings." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Text="About once an hour while it runs, and when you close it, Substrate sends a short summary of what you mine and refine, your ships, the places you fly to, how you use the app, and any errors. It goes under a random ID with no name and no exact times. Turn it off here or in Settings." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             </StackPanel>

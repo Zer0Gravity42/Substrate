@@ -853,6 +853,10 @@ public sealed class AppHost : IDisposable
     public void Dispose()
     {
         _upload.Dispose();
+        // A normal close sends what is new: first count this session's minutes, then one short try (3 seconds at most). What
+        // does not go waits in the outbox for the next start.
+        _stats?.Checkpoint(DateTime.UtcNow);
+        _statsService?.FlushOnClose(TimeSpan.FromSeconds(3));
         _statsService?.Dispose();
         _tickTimer.Stop();
         _priceTimer.Stop();
