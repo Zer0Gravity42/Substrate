@@ -146,6 +146,41 @@ public class BlueprintsViewModelTests
     }
 
     [Fact]
+    public void Every_blueprint_says_where_it_comes_from()
+    {
+        var h = Make();
+        Assert.All(h.Vm.Rows, r => Assert.False(string.IsNullOrWhiteSpace(r.SourceText)));
+        h.Vm.ChosenId = AvesArms.Id;
+        Assert.Equal("Obtained from The Council", h.Vm.Card!.SourceText);
+    }
+
+    [Fact]
+    public void A_blueprint_with_no_known_source_says_so_and_one_in_a_pool_without_a_giver_says_that()
+    {
+        var h = Make();
+        var none = Shipped.All.First(b => b.NoKnownSource && b.GivenBy.Count == 0);
+        h.Vm.ChosenId = none.Id;
+        Assert.StartsWith("No known source", h.Vm.Card!.SourceText);
+
+        var book = BlueprintBook.Load(new MemoryStream(Encoding.UTF8.GetBytes("""
+            { "blueprints": [ { "id": "pool-1", "name": "Pooled", "noKnownSource": false, "sources": [] } ] }
+            """)));
+        Assert.Equal("In a reward pool, but the game files do not name who gives it.", BlueprintsViewModel.SourceText(book.Find("pool-1")!));
+    }
+
+    [Fact]
+    public void A_blueprint_given_by_several_givers_names_them_all_in_the_card_and_the_first_in_the_list()
+    {
+        var book = BlueprintBook.Load(new MemoryStream(Encoding.UTF8.GetBytes("""
+            { "blueprints": [ { "id": "multi", "name": "Multi", "sources": [ "The Council", "The Collector" ] } ] }
+            """)));
+        var h = Make(book);
+        h.Vm.ChosenId = "multi";
+        Assert.Equal("Obtained from The Council and The Collector", h.Vm.Card!.SourceText);
+        Assert.Equal("The Council +1", h.Vm.Rows.Single().SourceText);
+    }
+
+    [Fact]
     public void Owned_only_keeps_blueprints_the_game_log_gave_you()
     {
         var h = Make();
@@ -238,6 +273,21 @@ public class BlueprintsViewModelTests
         Assert.Equal(CraftMaths.NeutralQuality, slot.Quality);
         slot.QualityText = "700";
         Assert.Equal(700, slot.Quality);
+    }
+
+    [Fact]
+    public void The_slider_and_the_typed_box_are_one_quality()
+    {
+        var slot = new BlueprintSlotRow("Casing", "Laranite", true, 0.03, 0, false, 500, () => { });
+        slot.QualityValue = 812.4;
+        Assert.Equal(812, slot.Quality);
+        Assert.Equal("812", slot.QualityText);
+        slot.QualityText = "300";
+        Assert.Equal(300, slot.QualityValue, 6);
+        slot.QualityValue = 5000;
+        Assert.Equal(1000, slot.Quality);
+        slot.QualityValue = double.NaN;
+        Assert.Equal(500, slot.Quality);
     }
 
     [Fact]

@@ -10,7 +10,8 @@ namespace Mining.App.ViewModels;
 
 /// <summary>One blueprint in the list: its name and kind, what it takes, and its marks.</summary>
 public sealed record BlueprintRow(
-    string Id, string Name, string KindText, string MakerText, string IngredientsText, bool IsOwned, bool IsFavourite, bool NoKnownSource)
+    string Id, string Name, string KindText, string MakerText, string IngredientsText, bool IsOwned, bool IsFavourite, bool NoKnownSource,
+    string SourceText = "")
 {
     /// <summary>The same rule and wording as the Ore Finder: in the game, but no mission gives it. An owned blueprint is never greyed.</summary>
     public bool IsUnobtainable => NoKnownSource && !IsOwned;
@@ -53,6 +54,14 @@ public sealed class BlueprintSlotRow : ObservableObject
 
     public int Quality => _quality;
 
+    /// <summary>The slider's value: the same quality as the box, as a number (0..1000, whole steps).</summary>
+    public double QualityValue
+    {
+        get => _quality;
+        set => QualityText = Math.Round(Math.Clamp(double.IsNaN(value) ? CraftMaths.NeutralQuality : value, 0, 1000))
+            .ToString(CultureInfo.InvariantCulture);
+    }
+
     public string QualityText
     {
         get => _qualityText;
@@ -66,7 +75,7 @@ public sealed class BlueprintSlotRow : ObservableObject
             }
             _qualityText = q.ToString(CultureInfo.InvariantCulture);
             _quality = q;
-            Raise(nameof(QualityText), nameof(Quality));
+            Raise(nameof(QualityText), nameof(Quality), nameof(QualityValue));
             _changed();
         }
     }
@@ -173,13 +182,24 @@ public sealed class BlueprintsViewModel : ObservableObject
                 .Select(x => new BlueprintRow(
                     x.B.Id, x.B.Name, BlueprintKinds.Label(x.B.Type, x.B.Subtype), x.B.Maker ?? "",
                     string.Join(", ", x.B.Slots.Select(s => s.Ingredient).Distinct(StringComparer.OrdinalIgnoreCase)),
-                    x.Owned, x.Fav, x.B.NoKnownSource))
+                    x.Owned, x.Fav, x.B.NoKnownSource, SourceSummary(x.B)))
                 .ToList();
         }
     }
 
     public string CountText =>
         $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} of {_book.All.Count.ToString("N0", CultureInfo.InvariantCulture)}";
+
+    /// <summary>Where it comes from, in a line: the givers, or that the game files name none, or that it has no known source.</summary>
+    public static string SourceText(Blueprint b) =>
+        b.GivenBy.Count > 0 ? "Obtained from " + JoinNames(b.GivenBy)
+        : b.NoKnownSource ? "No known source: no mission reward gives it in the game files."
+        : "In a reward pool, but the game files do not name who gives it.";
+
+    /// <summary>The short form for a list row: the first giver, or the note for no source.</summary>
+    private static string SourceSummary(Blueprint b) =>
+        b.GivenBy.Count > 0 ? b.GivenBy[0] + (b.GivenBy.Count > 1 ? " +" + (b.GivenBy.Count - 1) : "")
+        : b.NoKnownSource ? "No known source" : "In a reward pool";
 
     private readonly Dictionary<string, string> _haystacks = new(StringComparer.OrdinalIgnoreCase);
 
@@ -260,7 +280,7 @@ public sealed class BlueprintsViewModel : ObservableObject
                 b.Id, b.Name, BlueprintKinds.Label(b.Type, b.Subtype), meta,
                 owned, fav, b.NoKnownSource && !owned, b.NoKnownSource && !owned ? UnobtainableNote : null,
                 targetText, missing.Count > 0,
-                targets.Count == 0 ? "" : string.Join(", ", targets), WikiUrl(b.Name));
+                targets.Count == 0 ? "" : string.Join(", ", targets), WikiUrl(b.Name), SourceText(b));
         }
     }
 
@@ -366,4 +386,4 @@ public sealed class BlueprintsViewModel : ObservableObject
 /// <summary>The open blueprint's header.</summary>
 public sealed record BlueprintCard(
     string Id, string Name, string KindText, string MetaText, bool IsOwned, bool IsFavourite,
-    bool IsUnobtainable, string? UnobtainableText, string TargetText, bool CanTarget, string TargetOresText, string WikiUrl);
+    bool IsUnobtainable, string? UnobtainableText, string TargetText, bool CanTarget, string TargetOresText, string WikiUrl, string SourceText);

@@ -51,6 +51,18 @@ KINDS = [
     ("ships/fuelnozzle", "Fuel nozzle"),
 ]
 
+# Who gives a mission reward, by the folder or file under contracts/contractgenerator. Anything not listed is shown as its folder name.
+GIVERS = {
+    "mercenary_guild": "Mercenary guild",
+    "thecouncil_guild": "The Council",
+    "unitedresourceworkers_guild": "United Resource Workers",
+    "academyofsciences_guild": "Academy of Sciences",
+    "interstellartransport_guild": "Interstellar Transport",
+    "missionproviders": "Mission providers",
+    "thebackpocket": "The Backpocket",
+    "thecollector": "The Collector",
+}
+
 SIZED_KINDS = {"Shield", "Cooler", "Radar", "Quantum drive", "Power plant", "Mining laser"}
 
 
@@ -166,8 +178,36 @@ def modifiers_of(context: ET.Element | None) -> list[ET.Element]:
     return [m for m in context.iter() if strip_ns(m.tag) == "CraftingGameplayPropertyModifierCommon"]
 
 
+def giver_of(rel: str) -> str:
+    """The name of who gives a contract, from its path under contracts/ (contractgenerator/<guild>/... or contractgenerator/<file>.xml)."""
+    parts = rel.split("/")
+    if len(parts) >= 2 and parts[0] == "contractgenerator":
+        key = parts[1] if len(parts) > 2 else parts[1].removesuffix(".xml")
+    else:
+        key = parts[0]
+    return GIVERS.get(key, key.replace("_", " ").capitalize())
+
+
+def pool_givers(records: Path) -> dict[str, set[str]]:
+    """Reward pool id -> the givers whose contract files name that pool."""
+    out: dict[str, set[str]] = {}
+    contracts = records / "contracts"
+    if not contracts.exists():
+        return out
+    for path in contracts.rglob("*.xml"):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        pools = set(re.findall(r'blueprintPool="([0-9a-f-]{36})"', text))
+        if not pools:
+            continue
+        giver = giver_of(path.relative_to(contracts).as_posix())
+        for pool in pools:
+            out.setdefault(pool, set()).add(giver)
+    return out
+
+
 def build(records: Path, strings: dict[str, str], build_id: str) -> dict:
     index = index_records(records)
+    givers = pool_givers(records)
 
     # Resource types: ore ids -> display names.
     resource_names: dict[str, str] = {}
@@ -196,9 +236,16 @@ def build(records: Path, strings: dict[str, str], build_id: str) -> dict:
 
     # Reward pools: every blueprint record named in any pool has a known source.
     rewarded: set[str] = set()
+    sources: dict[str, set[str]] = {}
     for folder in ("blueprintrewards", "blueprintmissionpools"):
         for path in (records / "crafting" / folder).rglob("*.xml"):
-            rewarded.update(re.findall(r'blueprintRecord="([0-9a-f-]{36})"', path.read_text(encoding="utf-8", errors="ignore")))
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            pool_ids = re.findall(r'__ref="([0-9a-f-]{36})" __path="[^"]*" __team="[^"]*"', text)
+            blueprint_ids = re.findall(r'blueprintRecord="([0-9a-f-]{36})"', text)
+            rewarded.update(blueprint_ids)
+            for pool in pool_ids[:1]:
+                for bp in blueprint_ids:
+                    sources.setdefault(bp.lower(), set()).update(givers.get(pool, set()))
 
     used_properties: dict[str, dict] = {}
     blueprints: list[dict] = []
@@ -250,6 +297,7 @@ def build(records: Path, strings: dict[str, str], build_id: str) -> dict:
                 "seconds": seconds,
                 "noKnownSource": bp_id.lower() not in {r.lower() for r in rewarded},
                 "isDefault": False,
+                "sources": sorted(sources.get(bp_id.lower(), set())),
                 "slots": slots,
             })
 

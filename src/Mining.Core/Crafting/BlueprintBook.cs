@@ -77,7 +77,8 @@ public sealed class BlueprintBook
                         .Select(e => new QualityEffect(e!.Property!, (e.Bands ?? []).Where(x => x is not null).Select(x => new QualityBand(x!.Start, x.End, x.AtStart, x.AtEnd)).ToList(), e.Additive))
                         .ToList()))
                 .ToList();
-            all.Add(new Blueprint(b.Id.Trim().ToLowerInvariant(), b.Name.Trim(), b.Type ?? "", b.Subtype, b.Maker, b.Seconds, b.NoKnownSource, b.IsDefault, slots));
+            var givers = (b.Sources ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            all.Add(new Blueprint(b.Id.Trim().ToLowerInvariant(), b.Name.Trim(), b.Type ?? "", b.Subtype, b.Maker, b.Seconds, b.NoKnownSource, b.IsDefault, slots, givers));
         }
         return new BlueprintBook(all, properties, dto.Source);
     }
@@ -113,6 +114,7 @@ public sealed class BlueprintBook
         public int Seconds { get; set; }
         public bool NoKnownSource { get; set; }
         public bool IsDefault { get; set; }
+        public List<string>? Sources { get; set; }
         public List<SlotDto?>? Slots { get; set; }
     }
 
