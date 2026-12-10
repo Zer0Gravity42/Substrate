@@ -27,6 +27,39 @@ public sealed partial class MainViewModel
     /// <summary>Asks before unlinking; the window sets it to a yes/no box. Without one, nothing is deleted.</summary>
     public Func<bool>? ConfirmUnlink { get; set; }
 
+    /// <summary>Raised (UI thread) when the player switches the profile card on or off; the host starts or clears it.</summary>
+    public event Action? DiscordPresenceChanged;
+
+    /// <summary>Show "Mining in Stanton" and the rank on the player's Discord profile while the game runs. Off by default.</summary>
+    public bool DiscordPresence
+    {
+        get => _get().DiscordPresence;
+        set
+        {
+            if (value == _get().DiscordPresence) return;
+            Change(s => s.DiscordPresence = value);
+            Raise(nameof(DiscordPresence));
+            DiscordPresenceChanged?.Invoke();
+        }
+    }
+
+    /// <summary>Whether this build has a Discord application ID for the profile card (set by the host).</summary>
+    public bool DiscordPresenceAvailable
+    {
+        get => _presenceAvailable;
+        set { _presenceAvailable = value; Raise(nameof(DiscordPresenceAvailable)); }
+    }
+
+    private bool _presenceAvailable;
+    private string _presenceStatus = "Off";
+
+    /// <summary>The service's line for the Settings card ("Showing on your Discord profile.", "Discord isn't running.").</summary>
+    public string DiscordPresenceStatus
+    {
+        get => _presenceStatus;
+        set { _presenceStatus = value ?? ""; Raise(nameof(DiscordPresenceStatus)); }
+    }
+
     public bool DiscordAvailable => _account?.Available == true;
 
     public bool DiscordSignedIn => _account?.SignedIn == true;
@@ -55,6 +88,11 @@ public sealed partial class MainViewModel
         : "Discord sign-in isn't set up in this build. Your career is kept on this PC.";
 
     public string DiscordStatus => _account?.Status ?? "";
+
+    /// <summary>The sign-in button's tooltip: what it does, or why it is grey.</summary>
+    public string DiscordSignInTip => DiscordAvailable
+        ? "Keep your career online, so it comes back on another PC"
+        : "Discord sign-in isn't set up in this build yet";
 
     /// <summary>The line under "Your career" in the career panel.</summary>
     public string DiscordPanelLine => DiscordSignedIn ? $"Signed in as {DiscordName}"
@@ -99,6 +137,7 @@ public sealed partial class MainViewModel
         Raise(nameof(DiscordStatus));
         Raise(nameof(DiscordSavedLine));
         Raise(nameof(DiscordPanelLine));
+        Raise(nameof(DiscordSignInTip));
     }
 
     private async Task RunAccount(Func<AccountService, Task> action)

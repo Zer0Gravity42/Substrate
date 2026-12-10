@@ -168,7 +168,7 @@
                             </Button.Template>
                         </Button>
                         <Button DockPanel.Dock="Right" Content="Sign in with Discord" Command="{Binding SignInDiscordCommand}" VerticalAlignment="Center"
-                                IsEnabled="{Binding DiscordAvailable}" ToolTip="Keep your career online, so it comes back on another PC" ToolTipService.ShowOnDisabled="True">
+                                IsEnabled="{Binding DiscordAvailable}" ToolTip="{Binding DiscordSignInTip}" ToolTipService.ShowOnDisabled="True">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                     <Style.Triggers>

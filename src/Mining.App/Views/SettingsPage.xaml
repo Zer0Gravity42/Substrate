@@ -143,6 +143,9 @@
                                         Visibility="{Binding DiscordSignedIn, Converter={StaticResource BoolToVisible}}" />
                             </WrapPanel>
                             <TextBlock Text="{Binding DiscordStatus}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <CheckBox Content="Show what I'm doing on my Discord profile" IsChecked="{Binding DiscordPresence}" IsEnabled="{Binding DiscordPresenceAvailable}" Margin="0,12,0,0" />
+                            <TextBlock Text="While Star Citizen is running, your profile says &quot;Mining in Stanton&quot; and your career rank, with a timer. It only goes to the Discord app on this PC. It needs no sign-in, and nothing is sent to the developer." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="26,0,0,0" />
+                            <TextBlock Text="{Binding DiscordPresenceStatus}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="26,2,0,0" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource CardBorder}">

@@ -63,6 +63,16 @@ public sealed class DiscordViewModelTests : IDisposable
     }
 
     [Fact]
+    public void The_grey_sign_in_button_says_why()
+    {
+        var vm = Vm();
+        Assert.Contains("isn't set up", vm.DiscordSignInTip);
+
+        vm.Account = Service(signedIn: false);
+        Assert.DoesNotContain("isn't set up", vm.DiscordSignInTip);
+    }
+
+    [Fact]
     public void Signed_out_with_a_client_id_offers_sign_in()
     {
         var vm = Vm();
@@ -111,6 +121,39 @@ public sealed class DiscordViewModelTests : IDisposable
 
         Assert.Empty(_api.Calls);
         Assert.True(vm.DiscordSignedIn);
+    }
+
+    [Fact]
+    public void The_profile_card_is_off_until_switched_on_and_the_switch_is_saved_and_announced()
+    {
+        var saved = new List<Settings>();
+        var s = new Settings();
+        var vm = new MainViewModel(() => s, x => saved.Add(x), OreCatalog.Default);
+        var announced = 0;
+        vm.DiscordPresenceChanged += () => announced++;
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        Assert.False(vm.DiscordPresence);
+        vm.DiscordPresence = true;
+
+        Assert.True(s.DiscordPresence);
+        Assert.NotEmpty(saved);
+        Assert.Equal(1, announced);
+        Assert.Contains(nameof(MainViewModel.DiscordPresence), raised);
+
+        vm.DiscordPresence = true;
+        Assert.Equal(1, announced);
+    }
+
+    [Fact]
+    public void The_profile_card_status_follows_the_service_text()
+    {
+        var vm = Vm();
+
+        vm.DiscordPresenceStatus = "Showing on your Discord profile.";
+
+        Assert.Equal("Showing on your Discord profile.", vm.DiscordPresenceStatus);
     }
 
     [Fact]

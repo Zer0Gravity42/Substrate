@@ -244,6 +244,7 @@ public class SettingsHubTests
             ShareStatsConsentVersion = 1,
             StatsInstallId = "0123456789abcdef0123456789abcdef",
             StatsNoticeAtRocks = 55,
+            DiscordPresence = true,
         };
         s.TargetOres.Add("Gold");
         s.QualityOverrides["Gold"] = 500;
