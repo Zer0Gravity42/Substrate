@@ -11,7 +11,7 @@ public class StatsPolicyTests
     [Fact]
     public void The_consent_version_is_3_so_everyone_sees_the_hourly_notice()
     {
-        Assert.Equal(3, StatsPolicy.ConsentVersion);
+        Assert.Equal(4, StatsPolicy.ConsentVersion);
     }
 
     [Fact]

@@ -315,7 +315,7 @@ public enum SharingState { Off, NeedsNotice, On }
 public static class StatsPolicy
 {
     /// <summary>Version of the sharing text (the first-run notice and the consent window). Bump it when the text changes, so everyone is shown it again.</summary>
-    public const int ConsentVersion = 3;
+    public const int ConsentVersion = 4;
 
     /// <summary>
     /// Sharing is on by default after a first-run notice, and the player can turn it off. A player who said No or Never before
