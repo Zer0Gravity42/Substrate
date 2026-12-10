@@ -82,6 +82,7 @@ public static class OverlayPlanner
         }
 
         stabilizer?.BeginTick(frameWidth, frameHeight);
+        stabilizer?.NoteTags(state.Pings.Where(p => p?.Result is not null).Select(p => p.Result.Bounds).ToList());
         PixelRect? Clamp(PixelRect r) => OverlayMath.ClampToFrame(r, frameWidth, frameHeight);
 
         // One pop-up: the first ping with a drawn tag (nearest the centre), on it; its look comes from this read

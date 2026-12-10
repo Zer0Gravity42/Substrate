@@ -201,6 +201,28 @@ public class AnchorStabilizerTests
         }
     }
 
+    private static readonly PixelRect TagB = new(1400, 700, 60, 20);
+
+    [Fact]
+    public void A_head_turn_that_moves_every_tag_together_keeps_the_lock()
+    {
+        var (s, c) = Make();
+        PlanAt(s, c, Active([Number(3200, "Gold", TagA), Unclear(TagB)]));
+        // Both tags jump 300 px right in one look (more than a tag may move alone), the locked one unread.
+        var moved = Active([Unclear(TagA with { X = TagA.X + 300 }), Unclear(TagB with { X = TagB.X + 300 })]);
+        Assert.Equal("Gold", Assert.IsType<FarTagItem>(Assert.Single(PlanAt(s, c, moved))).Style.Text);
+    }
+
+    [Fact]
+    public void A_lone_tag_that_jumps_far_is_not_taken_for_the_locked_one()
+    {
+        var (s, c) = Make();
+        PlanAt(s, c, Active([Number(3200, "Gold", TagA), Unclear(TagB)]));
+        // Only one tag moved 300 px; the other stayed: no shared shift, so the unread tag is something else.
+        var moved = Active([Unclear(TagA with { X = TagA.X + 300 }), Unclear(TagB)]);
+        Assert.Equal("Reading…", Assert.IsType<FarTagItem>(Assert.Single(PlanAt(s, c, moved))).Style.Text);
+    }
+
     [Fact]
     public void A_different_read_number_replaces_the_value_at_once()
     {

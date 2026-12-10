@@ -55,6 +55,30 @@ public sealed class AnchorStabilizer
     private readonly Group _tag = new();
     private readonly Group _panel = new();
     private Value? _value;
+    private IReadOnlyList<PixelRect> _lastTags = [];
+    private (int X, int Y)? _shift;
+
+    /// <summary>
+    /// All the tags this read found. Pings are pinned to rocks, so a head turn or the ship's sway moves every tag by about
+    /// the same amount: when at least two tags each moved by nearly the same offset from their nearest place last read,
+    /// that offset is this read's camera shift, and a locked tag is looked for where the shift put it.
+    /// </summary>
+    public void NoteTags(IReadOnlyList<PixelRect> tags)
+    {
+        _shift = null;
+        if (tags.Count >= 2 && _lastTags.Count >= 2)
+        {
+            var moves = tags.Select(t => _lastTags.MinBy(l => ReadConfirmer.CentreDistanceSquared(l, t)))
+                .Zip(tags, (l, t) => (X: t.X + t.Width / 2 - (l.X + l.Width / 2), Y: t.Y + t.Height / 2 - (l.Y + l.Height / 2)))
+                .ToList();
+            var mx = moves.Select(m => m.X).Order().ElementAt(moves.Count / 2);
+            var my = moves.Select(m => m.Y).Order().ElementAt(moves.Count / 2);
+            var spread = tags.Max(t => t.Height);
+            if (moves.All(m => Math.Abs(m.X - mx) <= spread && Math.Abs(m.Y - my) <= spread))
+                _shift = (mx, my);
+        }
+        _lastTags = tags;
+    }
     private DateTime _now;
     private (int W, int H) _frame;
 
@@ -92,6 +116,8 @@ public sealed class AnchorStabilizer
         _tag.Drawn = [];
         _panel.Drawn = [];
         _value = null;
+        _lastTags = [];
+        _shift = null;
     }
 
     /// <summary>
@@ -119,7 +145,8 @@ public sealed class AnchorStabilizer
             return [drawn];
         }
 
-        if (ping.Tag?.Kind == TagKind.Unsure && _value is { } value && ReadConfirmer.Near(value.Bounds, ping.Result.Bounds)
+        if (ping.Tag?.Kind == TagKind.Unsure && _value is { } value && (ReadConfirmer.Near(value.Bounds, ping.Result.Bounds)
+                || _shift is { } sh && ReadConfirmer.Near(value.Bounds with { X = value.Bounds.X + sh.X, Y = value.Bounds.Y + sh.Y }, ping.Result.Bounds))
             && _now - value.Read <= FarTagHold)
         {
             // The value stays, drawn where the ping is now placed (live placement: the ping may have moved).
