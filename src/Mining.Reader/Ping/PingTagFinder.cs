@@ -122,6 +122,44 @@ public static class PingTagFinder
         var mask = new bool[w * h];
         for (var i = 0; i < w * h; i++)
             mask[i] = IsText(px[i * 4 + 2], px[i * 4 + 1], px[i * 4]);
+        return AnalyseMask(f, mask);
+    }
+
+    /// <summary>
+    /// Like <see cref="Analyse"/>, but the text is whatever stands out as small bright shapes in this frame (a top-hat of the
+    /// pixels' whiteness cut at a level learnt from the frame, see <see cref="MarkerMask"/>), not what passes a fixed light
+    /// colour: it finds tags in any HUD colour.
+    /// </summary>
+    public static Analysis AnalyseLearned(Frame f)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        var mask = MarkerMask.Build(f.Bgra, f.Width, f.Height, out var tophat);
+        var welded = new List<List<int>>();
+        var analysis = AnalyseMask(f, mask, welded);
+
+        // A tag's plate can come out as bright as its digits against a dark sky, and weld them into one lump too big for a
+        // glyph. The cut is learnt a second time inside such lumps alone, which falls between plate and digits.
+        if (welded.Count > 0)
+        {
+            var histogram = new long[256];
+            foreach (var lump in welded)
+                foreach (var p in lump) histogram[tophat[p]]++;
+            var level = MarkerMask.OtsuLevel(histogram);
+            var peeled = new bool[f.Width * f.Height];
+            foreach (var lump in welded)
+                foreach (var p in lump) peeled[p] = tophat[p] > level;
+            analysis.Components.AddRange(AnalyseMask(f, peeled, null).Components);
+        }
+        return analysis;
+    }
+
+    /// <summary>The widest and tallest lump that may be a tag's plate welded to its digits (see <see cref="AnalyseLearned"/>).</summary>
+    private const int MaxWeldedWidth = 400, MaxWeldedHeight = 64;
+
+    private static Analysis AnalyseMask(Frame f, bool[] mask, List<List<int>>? welded = null)
+    {
+        var w = f.Width;
+        var h = f.Height;
 
         var components = new List<Component>();
         var stack = new Stack<int>();
@@ -157,6 +195,8 @@ public static class PingTagFinder
             }
             if (right - left < MaxComponentSide && bottom - top < MaxComponentSide)
                 components.Add(new Component(left, top, right, bottom, pixels));
+            else if (welded is not null && right - left < MaxWeldedWidth && bottom - top < MaxWeldedHeight)
+                welded.Add(pixels);
         }
         return new Analysis(f, components);
     }

@@ -163,15 +163,54 @@ public sealed partial class TemplatePingReader : IPingReader
     /// <summary>The ambiguity margin for a ladder step.</summary>
     public static double MarginFor(double factor) => factor == 1.0 ? AmbiguityMargin : LadderAmbiguityMargin;
 
+    /// <summary>How many looks in a row without a reading before the learned finder is tried (it costs about as much as the fixed one).</summary>
+    public const int LearnedEvery = 5;
+
+    /// <summary>How many looks the learned finder stays first in line after it read a tag (the fixed rule does not see this HUD).</summary>
+    internal const int LearnedStays = 200;
+
+    /// <summary>Looks without a reading between tries of the learned finder (1: every look, for evaluations of unrelated frames).</summary>
+    public int LearnedFinderEvery { get; set; } = LearnedEvery;
+
+    private int _looksSinceLearned = LearnedEvery - 1; // the first look tries it
+    private int _learnedStays;
+
+    /// <summary>True once the learned finder has read a tag the fixed one could not, and for <see cref="LearnedStays"/> looks after.</summary>
+    public bool LearnedFinderInUse => _learnedStays > 0;
+
     public IReadOnlyList<PingReading> Read(Frame f)
     {
         ArgumentNullException.ThrowIfNull(f);
         Scales.Observe(f.Height);
-        var analysis = PingTagFinder.Analyse(f);
         // Ladder steps mostly find the same glyph cells again, and a still scene shows the same cells frame after frame:
         // each distinct cell is matched once (TemplateSet.Best depends on the cell's pixels and the fixed set alone).
         var matches = KeepMatchesAcrossFrames ? _kept : new Matches();
         var ladder = Scales.Ladder();
+        try
+        {
+            // The fixed finder takes tags drawn in light, barely tinted digits (the Argo and Hyun HUDs). When it settles on a
+            // reading, that is the answer. When it does not (no tag, or none it could read), the learned finder looks for
+            // small bright shapes whatever their colour (any other HUD), at once while it has been the one reading lately and
+            // otherwise every few looks, so a view with no tag costs little.
+            var (reads, settled) = Pass(PingTagFinder.Analyse(f), ladder, matches);
+            if (_learnedStays > 0) _learnedStays--;
+            if (settled) { _looksSinceLearned = 0; return reads; }
+            if (_learnedStays == 0 && ++_looksSinceLearned < LearnedFinderEvery) return reads;
+            _looksSinceLearned = 0;
+            var (learnedReads, learnedSettled) = Pass(PingTagFinder.AnalyseLearned(f), ladder, matches);
+            if (!learnedSettled) return reads;
+            _learnedStays = LearnedStays;
+            return learnedReads;
+        }
+        finally
+        {
+            if (_kept.Count > MaxKeptMatches) _kept.Clear();
+        }
+    }
+
+    /// <summary>One run down the scale ladder over one analysis; <c>Settled</c> is false when no step gave a confident or refused reading.</summary>
+    private (IReadOnlyList<PingReading> Reads, bool Settled) Pass(PingTagFinder.Analysis analysis, IReadOnlyList<double> ladder, Matches matches)
+    {
         // A finder worker the previous frame did not need may still be running: it finishes first, so this reader never
         // has more than MaxThreads threads at work (it only ever lags by a few ms; the next read is a tick later).
         _lastWorker.Wait();
@@ -198,21 +237,20 @@ public sealed partial class TemplatePingReader : IPingReader
                 if (!besideHidden && reads.Any(r => r.Kind == PingReadKind.Number))
                     besideHidden = ladder.Skip(i + 1).Any(other => RockBesideHiddenIconAt(analysis, other, finder));
                 if (besideHidden)
-                    return RefuseNumbers(reads); // and the factor is not remembered: it read a refused frame
+                    return (RefuseNumbers(reads), true); // and the factor is not remembered: it read a refused frame
 
                 if (factor != Scales.Factor)
                 {
                     Scales.Remember(factor);
                     if (factor != 1.0) _health?.RecordScaleLadderHit(factor);
                 }
-                return reads;
+                return (reads, true);
             }
-            return first ?? [];
+            return (first ?? [], false);
         }
         finally
         {
             ExitThread();
-            if (_kept.Count > MaxKeptMatches) _kept.Clear();
         }
     }
 

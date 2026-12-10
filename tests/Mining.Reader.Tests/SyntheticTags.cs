@@ -20,6 +20,9 @@ internal sealed class SyntheticTags
     /// <summary>Gatac Hyun: indigo HUD, lavender-white text, indigo pin (approximate, from the reference shot).</summary>
     public static readonly Palette Indigo = new((0x05, 0x20, 0x30), (0x3a, 0x30, 0x9a), (0xe0, 0xc8, 0xff), (0x9c, 0x7c, 0xff), (0xff, 0x60, 0x40));
 
+    /// <summary>Anvil Gladiator: teal HUD, cyan text whose weakest channel is only about 0x7e (measured on a PTU capture).</summary>
+    public static readonly Palette Anvil = new((0x00, 0x15, 0x16), (0x04, 0x66, 0x5c), (0x7e, 0xfa, 0xff), (0x38, 0xff, 0xe9), (0x90, 0x60, 0xff));
+
     private readonly Palette _p;
 
     public static readonly IReadOnlyDictionary<char, string[]> Glyphs = new Dictionary<char, string[]>
