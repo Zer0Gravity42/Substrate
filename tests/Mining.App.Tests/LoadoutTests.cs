@@ -88,6 +88,19 @@ public class LoadoutTests
     }
 
     [Fact]
+    public void A_MOLE_rock_every_head_breaks_alone_is_judged_with_the_middle_head()
+    {
+        var vm = Vm();
+        vm.BreakSolo = true;
+        vm.LoadoutShip = "MOLE"; // three Arbor MH2 heads, all the same
+        vm.RockMassText = "5000";
+        vm.RockResistanceText = "10";
+
+        Assert.Equal("CAN BREAK", vm.VerdictText);
+        Assert.Equal("CAN BREAK SOLO · MIDDLE HEAD", vm.BreakHeadline);
+    }
+
+    [Fact]
     public void Numbered_head_seats_are_named_by_where_they_are()
     {
         var vm = Vm();
@@ -393,9 +406,10 @@ public class LoadoutTests
 
         var rows = vm.HeadSummaries;
 
-        Assert.StartsWith("Requires", rows[0].RequiresText, StringComparison.Ordinal);
+        // Three equal heads: the Middle one is the head the crew needs (a tie goes to the middle seat).
+        Assert.Equal("Not needed", rows[0].RequiresText);
         Assert.Equal("Not needed", rows[1].RequiresText);
-        Assert.Equal("Not needed", rows[2].RequiresText);
+        Assert.StartsWith("Requires", rows[2].RequiresText, StringComparison.Ordinal);
 
         vm.BreakSolo = true;
         Assert.All(vm.HeadSummaries, r => Assert.StartsWith("Requires", r.RequiresText, StringComparison.Ordinal));

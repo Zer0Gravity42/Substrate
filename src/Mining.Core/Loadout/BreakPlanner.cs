@@ -16,9 +16,10 @@ public sealed record BreakPlan(BreakMode Mode, BreakResult Result, IReadOnlyList
 }
 
 /// <summary>
-/// Picks the heads that break a rock. Solo: the one head that breaks it on its own, the hold closest to 60 % first. Crew: the
-/// heads added strongest first until the crew breaks it, or all of them when none does. Our own rule; the model itself is
-/// <see cref="BreakCalc"/>.
+/// Picks the heads that break a rock. Solo: of the heads that break it on their own, the one with the best mining zone, which is
+/// its optimal charge window weighed by how near its hold is to 60 %. Crew: the heads added strongest first until the crew breaks
+/// it, or all of them when none does; between heads as strong, the wider window first. On a tie the middle seat of a three-seat
+/// ship goes first, then seat order. The model itself is <see cref="BreakCalc"/>.
 /// </summary>
 public static class BreakPlanner
 {
@@ -45,15 +46,28 @@ public static class BreakPlanner
         return new BreakPlan(mode, result, seats, without, alone);
     }
 
+    /// <summary>
+    /// How good a head's mining zone is for a rock it holds alone: its optimal charge window, times a half for holding at all and up
+    /// to another half the nearer its hold is to <see cref="PreferredHold"/>. Higher is better.
+    /// </summary>
+    public static double ZoneScore(HeadSetup head, double holdPercent)
+    {
+        ArgumentNullException.ThrowIfNull(head);
+        var centred = Math.Max(0, 1 - Math.Abs(holdPercent - PreferredHold) / PreferredHold);
+        return head.WindowFactor * (0.5 + 0.5 * centred);
+    }
+
     private static (List<int> Seats, BreakResult Result) Solo(double massKg, double resistancePct, IReadOnlyList<HeadSetup> heads, Gadget? gadget)
     {
         var singles = Enumerable.Range(0, heads.Count)
             .Select(i => (Index: i, Result: BreakCalc.Evaluate(massKg, resistancePct, [heads[i]], gadget)!))
             .ToList();
+        var middle = SeatNames.Middle(heads.Count);
 
-        // A head that breaks the rock alone, the hold nearest the preferred one first; else an unsure one, else the most power through.
+        // A head that breaks the rock alone, the best mining zone first; else an unsure one, else the most power through.
         var breaking = singles.Where(c => c.Result.Verdict == BreakVerdict.Yes)
-            .OrderBy(c => Math.Abs((c.Result.HoldPercent ?? double.MaxValue) - PreferredHold)).ThenBy(c => c.Index)
+            .OrderByDescending(c => Level(ZoneScore(heads[c.Index], c.Result.HoldPercent ?? double.MaxValue)))
+            .ThenBy(c => c.Index == middle ? 0 : 1).ThenBy(c => c.Index)
             .ToList();
         var pick = breaking.Count > 0
             ? breaking[0]
@@ -63,8 +77,11 @@ public static class BreakPlanner
 
     private static (List<int> Seats, BreakResult Result) Crew(double massKg, double resistancePct, IReadOnlyList<HeadSetup> heads, Gadget? gadget)
     {
+        var middle = SeatNames.Middle(heads.Count);
         var strongest = Enumerable.Range(0, heads.Count)
-            .OrderByDescending(i => BreakCalc.Evaluate(massKg, resistancePct, [heads[i]], gadget)!.Through)
+            .OrderByDescending(i => Level(BreakCalc.Evaluate(massKg, resistancePct, [heads[i]], gadget)!.Through))
+            .ThenByDescending(i => Level(heads[i].WindowFactor))
+            .ThenBy(i => i == middle ? 0 : 1)
             .ThenBy(i => i)
             .ToList();
 
@@ -78,4 +95,7 @@ public static class BreakPlanner
         }
         throw new InvalidOperationException("Unreachable: the crew has at least one head.");
     }
+
+    /// <summary>A figure rounded so that two heads alike compare as equal however the sums fall.</summary>
+    private static double Level(double value) => Math.Round(value, 6);
 }
