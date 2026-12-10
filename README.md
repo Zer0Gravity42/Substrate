@@ -10,17 +10,55 @@
   <img alt="Status: early" src="https://img.shields.io/badge/status-early-FF6D00?style=flat-square&labelColor=121212">
 </p>
 
-## In the app
+## Description
+
+Substrate reads your screen while you mine in Star Citizen. It shows what each rock holds: the ores, the SCU, a rough
+sell value, and whether your ship can break it. It also tracks your refinery orders, shows where each ore can be found,
+which blueprints use it, and how far your mining career has got.
+
+## Basics
+
+### Screen pixels only
+
+Substrate reads the screen, the same picture you see. It never reads or changes game memory,
+never injects anything into the game and never sends it input.
+
+It fetches public prices and refinery data from [UEX](https://uexcorp.space); nothing about you is sent there.
+It also checks GitHub for updates (see Updates below). It sends the developer cut-outs of the scan panels, pings and
+refinery terminals it reads, so the reader can learn from them. This is on by default. Untick "Send mining data to the
+developer" on the Scan page to stop it (see "Sending frames" in [docs/usage.md](docs/usage.md)). Anonymous mining
+stats are a separate switch. They are on by default and send a short summary about once an hour, and when the app
+closes, under a random ID. Settings turns them off (see "Sharing stats" below).
+
+### Status
+
+Early and rough. Tested at 3840x2160 with the default FOV, 86.
+
+| Ship | Close-up scan panel reader | Tested at |
+|---|---|---|
+| Argo MOLE | Templates cut from screenshots | 3840x2160, FOV 86 |
+| Gatac Hyun | Small neural text recogniser (see [NOTICE.md](NOTICE.md)) | 3840x2160, FOV 86 |
+
+> [!WARNING]
+> Run the game in borderless windowed mode. Exclusive fullscreen cannot be captured.
+> If detection fails, use the game's default FOV, 86.
+
+### Install
+
+1. Download `MiningOverlay-<version>-win-x64.zip` from [Releases](https://github.com/Zer0Gravity42/Substrate/releases)
+   and unzip it into any folder.
+2. Install the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) if you don't
+   have it. The app won't start without it.
+3. Run `Mining.App.exe`. Windows may warn about an unknown publisher the first time.
+4. Set Star Citizen to borderless windowed.
+
+Later versions install from inside the app (see Updates).
 
 <p align="center">
   <img src="docs/readme/screenshots/ore-finder.png" alt="Ore Finder with Quantainium ticked, its locations and the blueprints that use it" width="100%">
 </p>
 
-<p align="center">
-  <img src="docs/readme/screenshots/refinery-orders.png" alt="Refinery page with two orders ready to collect and one still refining" width="100%">
-</p>
-
-## Features
+## More stuff
 
 <table>
   <tr>
@@ -65,43 +103,13 @@
   </tr>
 </table>
 
-## Screen pixels only
+<p align="center">
+  <img src="docs/readme/screenshots/refinery-orders.png" alt="Refinery page with two orders ready to collect and one still refining" width="100%">
+</p>
 
-Substrate reads the screen, the same picture you see. It never reads or changes game memory,
-never injects anything into the game and never sends it input.
+## Rest of info
 
-It fetches public prices and refinery data from [UEX](https://uexcorp.space); nothing about you is sent there.
-It also checks GitHub for updates (see Updates below). It sends the developer cut-outs of the scan panels, pings and
-refinery terminals it reads, so the reader can learn from them. This is on by default. Untick "Send mining data to the
-developer" on the Scan page to stop it (see "Sending frames" in [docs/usage.md](docs/usage.md)). Anonymous mining
-stats are a separate switch. They are on by default and send a short summary about once an hour, and when the app
-closes, under a random ID. Settings turns them off (see "Sharing stats" below).
-
-## Status
-
-Early and rough. Tested at 3840x2160 with the default FOV, 86.
-
-| Ship | Close-up scan panel reader | Tested at |
-|---|---|---|
-| Argo MOLE | Templates cut from screenshots | 3840x2160, FOV 86 |
-| Gatac Hyun | Small neural text recogniser (see [NOTICE.md](NOTICE.md)) | 3840x2160, FOV 86 |
-
-> [!WARNING]
-> Run the game in borderless windowed mode. Exclusive fullscreen cannot be captured.
-> If detection fails, use the game's default FOV, 86.
-
-## Install
-
-1. Download `MiningOverlay-<version>-win-x64.zip` from [Releases](https://github.com/Zer0Gravity42/Substrate/releases)
-   and unzip it into any folder.
-2. Install the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) if you don't
-   have it. The app won't start without it.
-3. Run `Mining.App.exe`. Windows may warn about an unknown publisher the first time.
-4. Set Star Citizen to borderless windowed.
-
-Later versions install from inside the app (see Updates).
-
-## Build
+### Build
 
 You need Windows 10 or 11 (64-bit) and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
@@ -114,13 +122,13 @@ dotnet test MiningOverlay.sln
 Tests that need screenshots, fonts or models skip themselves when those files are missing.
 Running, hotkeys, files and the readers are covered in [docs/usage.md](docs/usage.md).
 
-## Updates
+### Updates
 
 The app checks GitHub Releases for newer versions and shows a notice when one exists.
 **Download and restart** installs it after checking the SHA-256. Settings and data are kept.
 To make a release, see [docs/RELEASING.md](docs/RELEASING.md).
 
-## Discord (optional)
+### Discord (optional)
 
 Signing in with Discord is off unless you do it. It asks Discord who you are through your own browser, and Substrate keeps:
 
@@ -140,7 +148,7 @@ send your browser back.
 
 Discord is a trademark of Discord Inc. This is not made by or endorsed by Discord.
 
-## Sharing stats (on by default, anonymous)
+### Sharing stats (on by default, anonymous)
 
 Substrate sends the developer a short summary of what is new about once an hour while it runs and when you close it,
 under a random ID made on your PC. The first time you open a version that does this, a notice says so. OK keeps it on,
@@ -182,7 +190,7 @@ PC whether sharing is on or off.
 
 The short version of all this, with the Discord parts, is in [PRIVACY.md](PRIVACY.md).
 
-## Not in this repository
+### Not in this repository
 
 These stay out on purpose. Please do not commit them in a pull request.
 
@@ -195,7 +203,7 @@ These stay out on purpose. Please do not commit them in a pull request.
   see [NOTICE](NOTICE) for credits. UEX prices are fetched at run time, and blueprint pictures from the Star Citizen
   Wiki when you open one.
 
-## Licence
+### Licence
 
 GPL-3.0. See [LICENSE](LICENSE).
 
