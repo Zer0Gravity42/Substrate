@@ -2,7 +2,7 @@
 
 Original flat icons and logo for **Substrate**, the Star Citizen mining helper. Every icon is a single `<svg viewBox="0 0 24 24" fill="currentColor">` with plain path data (no strokes, filters, gradients, ids or text), drawn on a 24 x 24 grid with a 2-unit safe margin and 2-unit cut-outs. Open `sheet.html` to see them all at 16, 24 and 48 px.
 
-## Icons (35)
+## Icons (36)
 
 | File | Meaning | Where it is used | Design note |
 |---|---|---|---|
