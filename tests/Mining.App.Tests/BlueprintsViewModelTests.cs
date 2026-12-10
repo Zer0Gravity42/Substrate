@@ -146,18 +146,26 @@ public class BlueprintsViewModelTests
     }
 
     [Fact]
-    public void Clicking_the_picture_opens_the_cached_file_and_does_nothing_without_one()
+    public void Clicking_the_picture_shows_it_full_size_in_the_app_and_it_closes_again()
     {
         var h = Make();
         var opened = new List<string>();
         h.Vm.OpenUrl = opened.Add;
         h.Vm.ChosenId = AvesArms.Id;
-        h.Vm.OpenPictureCommand.Execute(null); // no picture yet: the command cannot run
-        Assert.Empty(opened);
-        Assert.False(h.Vm.OpenPictureCommand.CanExecute(null));
-        Assert.True(h.Vm.OpenPictureCommand.CanExecute("C:/cache/aves.png"));
+        Assert.False(h.Vm.OpenPictureCommand.CanExecute(null)); // no picture: nothing to show
+        Assert.False(h.Vm.IsPictureShown);
+
         h.Vm.OpenPictureCommand.Execute("C:/cache/aves.png");
-        Assert.Equal(["C:/cache/aves.png"], opened);
+        Assert.True(h.Vm.IsPictureShown);
+        Assert.Equal("C:/cache/aves.png", h.Vm.ShownPicture);
+        Assert.Empty(opened); // shown in the app, not handed to another program
+
+        h.Vm.ClosePictureCommand.Execute(null);
+        Assert.False(h.Vm.IsPictureShown);
+
+        h.Vm.OpenPictureCommand.Execute("C:/cache/aves.png");
+        h.Vm.ChosenId = Shipped.All.First(b => b.Name == "Aril Arms").Id; // another blueprint closes it
+        Assert.False(h.Vm.IsPictureShown);
     }
 
     [Fact]

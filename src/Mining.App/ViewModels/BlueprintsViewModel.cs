@@ -114,6 +114,7 @@ public sealed class BlueprintsViewModel : ObservableObject
     private readonly Func<string, string, CancellationToken, Task<string?>>? _pictures;
     private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
     private string? _picturePath;
+    private string? _shownPicture;
 
     private string _search = "";
     private bool _ownedOnly;
@@ -260,8 +261,24 @@ public sealed class BlueprintsViewModel : ObservableObject
         if (Chosen is { } b) OpenUrl(WikiUrl(b.Name));
     });
 
-    /// <summary>Opens the cached picture in the default image viewer. It can run only when there is a picture.</summary>
-    public ICommand OpenPictureCommand => new RelayCommand<string>(path => OpenUrl(path));
+    /// <summary>The picture shown full size over the page, or null when none is open.</summary>
+    public string? ShownPicture
+    {
+        get => _shownPicture;
+        private set
+        {
+            if (value == _shownPicture) return;
+            _shownPicture = value;
+            Raise(nameof(ShownPicture), nameof(IsPictureShown));
+        }
+    }
+
+    public bool IsPictureShown => _shownPicture is not null;
+
+    /// <summary>Shows the cached picture full size inside the app. It can run only when there is a picture.</summary>
+    public ICommand OpenPictureCommand => new RelayCommand<string>(path => ShownPicture = path);
+
+    public ICommand ClosePictureCommand => new RelayCommand(() => ShownPicture = null);
 
     /// <summary>The blueprint on the right, or null when none is open.</summary>
     public Blueprint? Chosen => _chosenId is null ? null : _book.Find(_chosenId);
@@ -275,6 +292,7 @@ public sealed class BlueprintsViewModel : ObservableObject
             _chosenId = value;
             _slots = BuildSlots(Chosen);
             _picturePath = null;
+            ShownPicture = null;
             Raise(nameof(ChosenId), nameof(Chosen), nameof(Card), nameof(Slots), nameof(Results), nameof(HasChosen));
             LoadPicture(Chosen);
         }

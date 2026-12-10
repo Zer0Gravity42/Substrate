@@ -811,6 +811,23 @@ public class UiRenderTests
                 Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, $"blueprints-{theme.Id}.png");
             }
             Mining.App.Themes.ThemeManager.Apply(Application.Current.Resources, null);
+
+            // The picture opened full size inside the app (a drawn stand-in: no wiki picture is kept in the repo).
+            var pic = Path.Combine(OutDir(), "sample-picture.png");
+            var dv = new System.Windows.Media.DrawingVisual();
+            using (var dc = dv.RenderOpen())
+            {
+                dc.DrawRectangle(System.Windows.Media.Brushes.SteelBlue, null, new Rect(0, 0, 600, 800));
+                dc.DrawEllipse(System.Windows.Media.Brushes.Gold, null, new Point(300, 400), 200, 300);
+            }
+            var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(600, 800, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            rtb.Render(dv);
+            var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+            using (var fs = File.Create(pic)) png.Save(fs);
+            vm.Blueprints.OpenPictureCommand.Execute(pic);
+            Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "window-blueprints-picture.png");
+            vm.Blueprints.ClosePictureCommand.Execute(null);
             window.Close();
             Assert.NotNull(vm.Blueprints.Card);
             Assert.True(new FileInfo(Path.Combine(OutDir(), "window-blueprints.png")).Length > 20000);
