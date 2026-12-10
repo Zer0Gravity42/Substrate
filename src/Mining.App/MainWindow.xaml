@@ -112,12 +112,14 @@
 
             <!-- A newer release: a quiet notice in this window only (never on the overlay, no sound); nothing installs without a click -->
             <StackPanel Grid.Row="1">
-            <Border Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10"
-                    BorderBrush="{DynamicResource Accent}"
-                    Visibility="{Binding UpdateNoticeVisible, Converter={StaticResource BoolToVisible}}">
+            <!-- The glow is drawn by an empty card behind: an effect on the card itself turns its text into a bitmap and blurs it. -->
+            <Grid Margin="0,0,0,10" Visibility="{Binding UpdateNoticeVisible, Converter={StaticResource BoolToVisible}}">
+            <Border Style="{StaticResource CardBorder}" BorderBrush="{DynamicResource Accent}" IsHitTestVisible="False">
                 <Border.Effect>
                     <DropShadowEffect Color="{DynamicResource AccentColor}" BlurRadius="18" ShadowDepth="0" Opacity="0.5" />
                 </Border.Effect>
+            </Border>
+            <Border Style="{StaticResource CardBorder}" Padding="12,8" BorderBrush="{DynamicResource Accent}">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding UpdateTitle}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,16,0" />
@@ -128,6 +130,7 @@
                                Visibility="{Binding HasUpdateStatus, Converter={StaticResource BoolToVisible}}" />
                 </StackPanel>
             </Border>
+            </Grid>
 
             <!-- Shown once, when the window is first displayed after the sharing text changed: sharing is already on; OK keeps it, Turn off stops it. Same quiet layout as the update notice. -->
             <Border Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10"
