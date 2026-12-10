@@ -141,7 +141,9 @@ def index_records(records: Path) -> dict[str, EntityRef]:
             ref = el.attrib.get("__ref")
             if not ref or ref in index:
                 continue
-            name_key = next((n.attrib["Name"] for n in el.iter() if n.attrib.get("Name", "").startswith("@item_Name")), None)
+            # The item's name: "@item_Name..." when the record has one, else any "@item_..." key (a module's is "@item_Mining_Consumable_...").
+            names = [n.attrib["Name"] for n in el.iter() if n.attrib.get("Name", "").startswith("@item_")]
+            name_key = next((n for n in names if n.startswith("@item_Name")), names[0] if names else None)
             size_text = el.attrib.get("Size")
             size = int(size_text) if size_text and size_text.isdigit() else None
             index[ref] = EntityRef(name_key, size, path)

@@ -87962,7 +87962,7 @@
   },
   {
    "id": "19b32f89-8ea6-4338-8410-fd219fc0a8b8",
-   "name": "bp_craft_cargo_shipmining_pod_golem",
+   "name": "Drake Ore Pod",
    "type": "Mining module",
    "subtype": null,
    "maker": null,
@@ -87983,7 +87983,7 @@
   },
   {
    "id": "dc671104-f50a-41df-b922-e4d529c6ced7",
-   "name": "bp_craft_cargo_shipmining_pod_golem_btgl",
+   "name": "GOLEM MC-4 Ore Pod ",
    "type": "Mining module",
    "subtype": null,
    "maker": null,
@@ -88006,7 +88006,7 @@
   },
   {
    "id": "8378085b-f334-4c8e-934f-dde839c8714b",
-   "name": "bp_craft_cargo_shipmining_pod_mole",
+   "name": "Argo Ore Pod",
    "type": "Mining module",
    "subtype": null,
    "maker": null,
@@ -88027,7 +88027,7 @@
   },
   {
    "id": "c2d44927-b79d-4d43-b46e-274d16cf6b2d",
-   "name": "bp_craft_cargo_shipmining_pod_moleprospector_btgl",
+   "name": "MISC Enhanced Ore Pod",
    "type": "Mining module",
    "subtype": null,
    "maker": null,
@@ -88050,7 +88050,7 @@
   },
   {
    "id": "8d811596-73c2-4baf-b5cc-eb0235adee58",
-   "name": "bp_craft_cargo_shipmining_pod_prospector",
+   "name": "MISC Ore Pod",
    "type": "Mining module",
    "subtype": null,
    "maker": null,
@@ -88071,7 +88071,7 @@
   },
   {
    "id": "ef5d60fc-37a2-47c2-a958-d788d6cb7fcb",
-   "name": "bp_craft_mining_modules_active_clearcut",
+   "name": "Clearcut Module",
    "type": "Mining module",
    "subtype": null,
    "maker": null,
@@ -88102,7 +88102,7 @@
   },
   {
    "id": "f32efc4e-4ed6-4f26-b774-58cf754bfe27",
-   "name": "bp_craft_mining_modules_active_stampede",
+   "name": "Stampede Module",
    "type": "Mining module",
    "subtype": null,
    "maker": null,
@@ -88131,7 +88131,7 @@
   },
   {
    "id": "69b3ab1d-034c-4432-b8fb-099f19a3680d",
-   "name": "bp_craft_mining_modules_passive_deluge",
+   "name": "Deluge Module",
    "type": "Mining module",
    "subtype": null,
    "maker": null,
@@ -88162,7 +88162,7 @@
   },
   {
    "id": "8c60d61b-9c97-4f85-b41a-aa0d7960dfbf",
-   "name": "bp_craft_mining_modules_passive_overrun",
+   "name": "Overrun Module",
    "type": "Mining module",
    "subtype": null,
    "maker": null,
@@ -88193,7 +88193,7 @@
   },
   {
    "id": "38f9d428-75dd-4fcd-834c-c4ff876c9b3f",
-   "name": "bp_craft_mining_modules_passive_torrent_mk3",
+   "name": "Torrent III Module",
    "type": "Mining module",
    "subtype": null,
    "maker": null,
@@ -94786,7 +94786,7 @@
   },
   {
    "id": "c1d17db7-413a-48b7-83be-7f3dd47231ce",
-   "name": "bp_craft_cool_wcpr_s02_aufeis_scitem",
+   "name": "Aufeis",
    "type": "Cooler",
    "subtype": null,
    "maker": null,
@@ -95362,7 +95362,7 @@
   },
   {
    "id": "bfb86b0e-d262-450f-a6ad-396ead48c40a",
-   "name": "bp_craft_mining_laser_drak_golem_s1",
+   "name": "Pitman Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -95441,7 +95441,7 @@
   },
   {
    "id": "93dbf337-be86-4c3b-80ba-015955b8b9b8",
-   "name": "bp_craft_mining_laser_grin_arbor_s0",
+   "name": "Arbor MHV Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -95519,7 +95519,7 @@
   },
   {
    "id": "3a4ba1b4-a688-4c5a-ba88-e82929d384b0",
-   "name": "bp_craft_mining_laser_grin_arbor_s1",
+   "name": "Arbor MH1 Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -95598,7 +95598,7 @@
   },
   {
    "id": "e8e41bb2-0fd2-47a3-99ea-5dbe2abe4b92",
-   "name": "bp_craft_mining_laser_grin_arbor_s2",
+   "name": "Arbor MH2 Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -95676,7 +95676,7 @@
   },
   {
    "id": "9105536e-507d-49c8-8d90-b6d778d95ce0",
-   "name": "bp_craft_mining_laser_grin_lancet_s1",
+   "name": "Lancet MH1 Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -95754,7 +95754,7 @@
   },
   {
    "id": "959c2d65-301a-4b8c-88f1-d72c617cd405",
-   "name": "bp_craft_mining_laser_grin_lancet_s2",
+   "name": "Lancet MH2 Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -95911,7 +95911,7 @@
   },
   {
    "id": "ccbb801a-ad5e-4e15-a842-ad315f43dd4e",
-   "name": "bp_craft_mining_laser_shin_hofstede_s1",
+   "name": "Hofstede-S1 Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -95990,7 +95990,7 @@
   },
   {
    "id": "0b6cf9a1-ef55-47ee-ab8d-c734d4f3b073",
-   "name": "bp_craft_mining_laser_shin_hofstede_s2",
+   "name": "Hofstede-S2 Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -96147,7 +96147,7 @@
   },
   {
    "id": "04f1af4c-e8ed-4b99-8413-61622bdfcb30",
-   "name": "bp_craft_mining_laser_shin_klein_s1",
+   "name": "Klein-S1 Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -96226,7 +96226,7 @@
   },
   {
    "id": "6da71823-7178-4110-b8ff-79e9b22e11fa",
-   "name": "bp_craft_mining_laser_shin_klein_s2",
+   "name": "Klein-S2 Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -96383,7 +96383,7 @@
   },
   {
    "id": "7ba597a6-b5c2-4513-b38c-62acd4cb138e",
-   "name": "bp_craft_mining_laser_thcn_helix_s1",
+   "name": "Helix I Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -96462,7 +96462,7 @@
   },
   {
    "id": "18f54363-88cd-420a-9ab3-979256db55a2",
-   "name": "bp_craft_mining_laser_thcn_helix_s2",
+   "name": "Helix II Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -96540,7 +96540,7 @@
   },
   {
    "id": "20789dfa-a83c-4e00-8c43-e5828d65dfdd",
-   "name": "bp_craft_mining_laser_thcn_impact_s1",
+   "name": "Impact I Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -96619,7 +96619,7 @@
   },
   {
    "id": "46c4b9c1-b7a8-423d-af4a-2e32b199bc02",
-   "name": "bp_craft_mining_laser_thcn_impact_s2",
+   "name": "Impact II Mining Laser",
    "type": "Mining laser",
    "subtype": null,
    "maker": null,
@@ -107125,7 +107125,7 @@
   },
   {
    "id": "887133df-f84d-4f12-aeb5-9e41dca7eee5",
-   "name": "bp_craft_qdrv_tars_s01_wayfare_scitem",
+   "name": "Wayfare",
    "type": "Quantum drive",
    "subtype": null,
    "maker": null,
@@ -108639,7 +108639,7 @@
   },
   {
    "id": "95a34c93-9463-4d5d-97d7-0d54463ef5d2",
-   "name": "bp_craft_qdrv_rsi_s02_hemera_scitem",
+   "name": "Hemera",
    "type": "Quantum drive",
    "subtype": null,
    "maker": null,
@@ -108733,7 +108733,7 @@
   },
   {
    "id": "48b792a1-0ac6-4bb7-b067-740759f87f0a",
-   "name": "bp_craft_qdrv_rsi_s02_khaos_scitem",
+   "name": "Khaos",
    "type": "Quantum drive",
    "subtype": null,
    "maker": null,
@@ -108921,7 +108921,7 @@
   },
   {
    "id": "274159ae-6437-47e1-a8fb-cdd69f0319ac",
-   "name": "bp_craft_qdrv_tars_s02_quest_scitem",
+   "name": "Quest",
    "type": "Quantum drive",
    "subtype": null,
    "maker": null,
@@ -109203,7 +109203,7 @@
   },
   {
    "id": "e55162ea-cd69-4ace-a519-ffd40bfb78a9",
-   "name": "bp_craft_qdrv_wetk_s02_xl1_scitem",
+   "name": "XL-1",
    "type": "Quantum drive",
    "subtype": null,
    "maker": null,
@@ -110055,7 +110055,7 @@
   },
   {
    "id": "b4956cef-f30c-4bc4-9701-1f539cbe8ba6",
-   "name": "bp_craft_qdrv_rsi_s03_metis_scitem",
+   "name": "Metis",
    "type": "Quantum drive",
    "subtype": null,
    "maker": null,
@@ -110149,7 +110149,7 @@
   },
   {
    "id": "eed58d7a-d13c-4e2b-803c-24fc32dc954f",
-   "name": "bp_craft_qdrv_rsi_s03_tyche_scitem",
+   "name": "Tyche",
    "type": "Quantum drive",
    "subtype": null,
    "maker": null,
@@ -110243,7 +110243,7 @@
   },
   {
    "id": "40815d81-70f4-4e02-8c77-3ff86da078c8",
-   "name": "bp_craft_qdrv_tars_s03_drifter_scitem",
+   "name": "Drifter",
    "type": "Quantum drive",
    "subtype": null,
    "maker": null,
@@ -110337,7 +110337,7 @@
   },
   {
    "id": "167e0081-7927-4ce7-822c-b7d9ee4dacee",
-   "name": "bp_craft_qdrv_tars_s03_ranger_scitem",
+   "name": "Ranger",
    "type": "Quantum drive",
    "subtype": null,
    "maker": null,
@@ -110431,7 +110431,7 @@
   },
   {
    "id": "6147dd6d-24af-486e-a832-868426d5b3f6",
-   "name": "bp_craft_qdrv_tars_s03_wanderer_scitem",
+   "name": "Wanderer",
    "type": "Quantum drive",
    "subtype": null,
    "maker": null,
@@ -110525,7 +110525,7 @@
   },
   {
    "id": "de3f2588-a15f-4866-8628-3a7063150877",
-   "name": "bp_craft_qdrv_wetk_s03_balandin_scitem",
+   "name": "Balandin",
    "type": "Quantum drive",
    "subtype": null,
    "maker": null,
@@ -116678,7 +116678,7 @@
   },
   {
    "id": "6f0487ce-1696-4b62-abb4-587d30d0e6da",
-   "name": "bp_craft_nozzle_fuelgiver_grin_nozzlefast",
+   "name": "Norfield",
    "type": "Fuel nozzle",
    "subtype": null,
    "maker": null,
@@ -116831,7 +116831,7 @@
   },
   {
    "id": "96566b51-4fed-4711-ae6e-9565f54a1ffa",
-   "name": "bp_craft_nozzle_fuelgiver_grin_nozzleverysecure",
+   "name": "Harkin",
    "type": "Fuel nozzle",
    "subtype": null,
    "maker": null,
@@ -116882,7 +116882,7 @@
   },
   {
    "id": "6d1117b4-6bc0-4279-acfc-a675da2dad3d",
-   "name": "bp_craft_nozzle_fuelgiver_misc_nozzlestandard",
+   "name": "RN-7s",
    "type": "Fuel nozzle",
    "subtype": null,
    "maker": null,
@@ -117083,7 +117083,7 @@
   },
   {
    "id": "4e834db6-9b0e-461a-8465-ec90847bd7e5",
-   "name": "bp_craft_salvage_modifier_scraper_large",
+   "name": "Trawler Scraper Module",
    "type": "Other",
    "subtype": null,
    "maker": null,
@@ -117209,7 +117209,7 @@
   },
   {
    "id": "22782818-beab-4e09-90c4-306c17192c06",
-   "name": "bp_craft_salvage_modifier_scraper_medium",
+   "name": "Abrade Scraper Module",
    "type": "Other",
    "subtype": null,
    "maker": null,
@@ -117590,7 +117590,7 @@
   },
   {
    "id": "57a536c1-cd88-4b2c-8fab-5b871fffa458",
-   "name": "bp_craft_salvage_modifier_scraper_small",
+   "name": "Cinch Scraper Module",
    "type": "Other",
    "subtype": null,
    "maker": null,
