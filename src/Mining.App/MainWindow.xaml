@@ -147,10 +147,10 @@
             <!-- The page of the module chosen in the rail -->
             <ContentControl Grid.Row="2" Content="{Binding Shell.View, ElementName=Root}" IsTabStop="False" />
 
-            <!-- The career panel pulls up over the page from the pip (Esc or a click elsewhere puts it away); the pip floats in the corner. -->
-            <views:CareerPanel x:Name="CareerPanelHost" Grid.RowSpan="3" Panel.ZIndex="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,66"
+            <!-- The career panel pulls up over the page from the pip (Esc or a click elsewhere puts it away); the pip floats in the corner, clear of the page's scroll bar. -->
+            <views:CareerPanel x:Name="CareerPanelHost" Grid.RowSpan="3" Panel.ZIndex="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,66"
                                Visibility="{Binding CareerPanelOpen, Converter={StaticResource BoolToVisible}}" />
-            <views:CareerPip Grid.RowSpan="3" Panel.ZIndex="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+            <views:CareerPip Grid.RowSpan="3" Panel.ZIndex="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,0" />
         </Grid>
     </Grid>
 </Window>

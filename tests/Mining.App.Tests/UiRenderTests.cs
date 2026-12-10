@@ -195,9 +195,9 @@ public class UiRenderTests
 
             Assert.InRange(pipBox.Width, 240, 300);
             Assert.InRange(pipBox.Height, 50, 80);
-            // It floats: it sits inside the page area (taking none of its height) and hugs the right and bottom edges.
+            // It floats: it sits inside the page area (taking none of its height), hugs the bottom edge and stays clear of the page's scroll bar on the right.
             Assert.True(pipBox.Bottom <= pageBox.Bottom + 1 && pipBox.Top >= pageBox.Bottom - 100, $"pip {pipBox} page {pageBox}");
-            Assert.True(pipBox.Right <= pageBox.Right + 1 && pipBox.Right >= pageBox.Right - 30, $"pip {pipBox} page {pageBox}");
+            Assert.True(pipBox.Right <= pageBox.Right - 20 && pipBox.Right >= pageBox.Right - 40, $"pip {pipBox} page {pageBox}: it should sit left of the scroll bar");
         });
     }
 
@@ -224,6 +224,7 @@ public class UiRenderTests
 
                 Assert.True(panel.RenderSize.Width >= 560, $"panel is {panel.RenderSize.Width} wide");
                 Assert.True(box.Bottom <= pipBox.Top + 1, $"panel {box} overlaps the pip {pipBox} at {height}");
+                Assert.True(Math.Abs(box.Right - pipBox.Right) <= 1, $"panel {box} and pip {pipBox} should line up on the right at {height}");
                 Assert.True(box.Top >= 0 && box.Right <= 1280 + 1 && box.Bottom <= content + 1, $"panel {box} leaves the window at {height}");
             }
         });
