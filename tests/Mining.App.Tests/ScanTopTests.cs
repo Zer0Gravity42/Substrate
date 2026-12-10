@@ -187,3 +187,21 @@ public class ScanTopTests
         Assert.False(vm.HasRockInfo);
     }
 }
+
+public class GameVersionTests
+{
+    [Fact]
+    public void The_last_game_version_seen_is_shown_and_kept_after_the_game_closes()
+    {
+        var settings = new Settings();
+        var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+        Assert.Equal("", vm.GameVersionText);
+
+        vm.GameSeen(new Mining.Core.Logging.GameLogInfo("4.10.201.48085", "13220821", "LIVE"));
+        Assert.Equal("Game 4.10.201.48085 LIVE", vm.GameVersionText);
+        Assert.Equal("4.10.201.48085 LIVE", settings.LastGameVersion);
+
+        var reopened = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+        Assert.Equal("Game 4.10.201.48085 LIVE", reopened.GameVersionText);
+    }
+}

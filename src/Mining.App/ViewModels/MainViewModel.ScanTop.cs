@@ -57,6 +57,17 @@ public sealed partial class MainViewModel
 
     public string LocationNote => _locationNote ?? "";
 
+    /// <summary>"Game 4.10.201.48085 LIVE": the last game version the log named, kept after the game closes; blank before any.</summary>
+    public string GameVersionText => _get().LastGameVersion is { Length: > 0 } v ? $"Game {v}" : "";
+
+    /// <summary>The game log named its version: remember it.</summary>
+    public void GameSeen(GameLogInfo info)
+    {
+        if (info.Text == _get().LastGameVersion) return;
+        Change(s => s.LastGameVersion = info.Text);
+        Raise(nameof(GameVersionText));
+    }
+
     /// <summary>The game logged a place (a station, gateway or outpost) or an "Entered X Jurisdiction" notice that names a system: take it as where you are.</summary>
     public void LocationFromLog(LocationEvent e)
     {

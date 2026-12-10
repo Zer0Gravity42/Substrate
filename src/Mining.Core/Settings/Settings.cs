@@ -77,6 +77,9 @@ public sealed class Settings
     /// <summary>The star system picked on the Scan page, or filled in from the game log (blank = not set).</summary>
     public string Location { get; set; } = "";
 
+    /// <summary>The last game version the game log named, with its channel ("4.10.201.48085 LIVE"; blank = never seen).</summary>
+    public string LastGameVersion { get; set; } = "";
+
     /// <summary>The gadget on the rock for the Loadout page (blank = none).</summary>
     public string LoadoutGadget { get; set; } = "";
 
