@@ -5,7 +5,7 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisible" />
     </UserControl.Resources>
     <!-- Floats in the bottom right of the window: the rank, the XP to the next one, and a dot for a new achievement. Click pulls up the career panel. -->
-    <Button Click="OnClick" Cursor="Hand" ToolTip="Your mining career" AutomationProperties.Name="Open your mining career">
+    <Button Click="OnClick" Cursor="Hand" ToolTip="{Binding CareerPipTip}" AutomationProperties.Name="Open your mining career">
         <Button.Template>
             <ControlTemplate TargetType="Button">
                 <Grid Width="244">
@@ -20,7 +20,28 @@
                     <DockPanel>
                         <Grid DockPanel.Dock="Left" Width="40" Height="40" Margin="0,0,10,0">
                             <Ellipse Fill="{DynamicResource Raised}" Stroke="{DynamicResource Accent}" StrokeThickness="2" />
-                            <TextBlock Text="{Binding CareerRankNumber}" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <!-- Signed in to Discord: the picture fills the circle and the rank number moves to a small badge at its lower right. -->
+                            <Ellipse Margin="2" Visibility="{Binding DiscordSignedIn, Converter={StaticResource BoolToVisible}}">
+                                <Ellipse.Fill>
+                                    <ImageBrush ImageSource="{Binding DiscordAvatar}" Stretch="UniformToFill" />
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <TextBlock Text="{Binding CareerRankNumber}" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DiscordSignedIn}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Grid Width="18" Height="18" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-5,-4"
+                                  Visibility="{Binding DiscordSignedIn, Converter={StaticResource BoolToVisible}}">
+                                <Ellipse Fill="{DynamicResource Card}" Stroke="{DynamicResource Accent}" StrokeThickness="1.5" />
+                                <TextBlock Text="{Binding CareerRankNumber}" FontWeight="Bold" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
                             <Ellipse Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-1,0"
                                      Fill="{DynamicResource Accent}" Stroke="{DynamicResource Card}" StrokeThickness="2"
                                      Visibility="{Binding CareerHasNew, Converter={StaticResource BoolToVisible}}" />

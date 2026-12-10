@@ -146,7 +146,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
 
-                <!-- ============================================================ who: the picture slot, a Discord link later, close -->
+                <!-- ============================================================ who: the Discord picture when signed in, sign-in, close -->
                 <Border Style="{StaticResource Section}" Padding="18,12">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Width="28" Height="28" MinWidth="0" MinHeight="0" Margin="8,0,0,0" Click="OnClose" AutomationProperties.Name="Close">
@@ -167,15 +167,45 @@
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
-                        <Button DockPanel.Dock="Right" Content="Link Discord" IsEnabled="False" ToolTip="Not available yet" ToolTipService.ShowOnDisabled="True"
-                                VerticalAlignment="Center" />
+                        <Button DockPanel.Dock="Right" Content="Sign in with Discord" Command="{Binding SignInDiscordCommand}" VerticalAlignment="Center"
+                                IsEnabled="{Binding DiscordAvailable}" ToolTip="{Binding DiscordSignInTip}" ToolTipService.ShowOnDisabled="True">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding DiscordSignedIn}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                         <Grid DockPanel.Dock="Left" Width="50" Height="50" Margin="0,0,14,0">
                             <Ellipse Fill="{DynamicResource Raised}" Stroke="{DynamicResource Accent}" StrokeThickness="2" />
-                            <TextBlock Text="{Binding CareerRankNumber}" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Ellipse Margin="2" Visibility="{Binding DiscordSignedIn, Converter={StaticResource BoolToVisible}}">
+                                <Ellipse.Fill>
+                                    <ImageBrush ImageSource="{Binding DiscordAvatar}" Stretch="UniformToFill" />
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <TextBlock Text="{Binding CareerRankNumber}" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DiscordSignedIn}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Grid Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-5,-4"
+                                  Visibility="{Binding DiscordSignedIn, Converter={StaticResource BoolToVisible}}">
+                                <Ellipse Fill="{DynamicResource Card}" Stroke="{DynamicResource Accent}" StrokeThickness="1.5" />
+                                <TextBlock Text="{Binding CareerRankNumber}" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
                         </Grid>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="Your career" FontSize="17" FontWeight="SemiBold" />
-                            <TextBlock Text="Your Discord picture goes here once linking is added." Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding DiscordPanelLine}" Style="{StaticResource Hint}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </DockPanel>
                 </Border>

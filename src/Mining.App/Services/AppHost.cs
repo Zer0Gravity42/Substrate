@@ -85,6 +85,11 @@ public sealed class AppHost : IDisposable
     private readonly Mining.Core.Stats.MiningStats? _stats;
     private readonly DispatcherTimer? _statsTimer;
     private readonly StatsService? _statsService; // its own task; never the read thread
+    private readonly AccountService? _account; // the optional Discord link; null in a replay
+    private Mining.Core.Account.DiscordPresence? _presence; // the optional Discord profile card; null in a replay
+    private DispatcherTimer? _presenceTimer;
+    private DateTime? _gameSince;
+    private int _presenceBusy;
     /// <summary>The game build from the head of Game.log, and the star system the log last named (null until it does).</summary>
     private volatile string? _gameBuild;
     private volatile string? _logSystem;
@@ -117,6 +122,8 @@ public sealed class AppHost : IDisposable
         _upload.StatusChanged += () => Post(() => ViewModel.UploadStatusText = _upload.Status);
         ViewModel.SendUploadNow = _upload.SendNow;
         _upload.Start();
+        // An online save found at Discord sign-in is merged into the career files now, before anything loads them.
+        var restored = IsReplay ? Mining.Core.Account.CloudRestore.Outcome.None : Mining.Core.Account.CloudRestore.ApplyPending(paths.CareerFiles);
         if (!IsReplay)
         {
             _stats = Mining.Core.Stats.MiningStats.Load(paths.Stats, catalog);
@@ -168,6 +175,7 @@ public sealed class AppHost : IDisposable
                     });
                 }
                 _stats.SaveIfChanged();
+                if (_account is { SignedIn: true } linked) _ = Task.Run(() => linked.SaveIfDueAsync(CancellationToken.None));
             };
         }
         var ledger = new Mining.Core.Refining.RefineryLedger(IsReplay ? null : paths.RefineryLedger);
@@ -221,6 +229,24 @@ public sealed class AppHost : IDisposable
             ViewModel.AddReaderWarning(ledgerProblem);
         if (careerStore.LoadProblem is { } careerProblem)
             ViewModel.AddReaderWarning(careerProblem);
+        if (!IsReplay)
+        {
+            // Discord sign-in is optional: signed out, this does nothing and nothing leaves the PC because of it.
+            var account = _account = new AccountService(new Mining.Core.Account.AccountStore(paths.Account, new Mining.Core.Account.DpapiProtector()),
+                new Mining.Core.Account.AccountApi(_http, UploadService.Worker), paths.CareerFiles, paths.Root, _http,
+                Mining.Core.Account.DiscordSettings.ClientId, OpenInBrowser, () => _settings.Snapshot().StatsInstallId);
+            account.Changed += () => Post(ViewModel.AccountChanged);
+            ViewModel.Account = account;
+            if (account.LoadProblem is { } accountProblem) ViewModel.AddReaderWarning(accountProblem);
+            if (restored == Mining.Core.Account.CloudRestore.Outcome.Applied)
+                ViewModel.Notify("Your online career was added to this PC. The old files were kept as .before-restore.");
+            else if (restored == Mining.Core.Account.CloudRestore.Outcome.Bad)
+                ViewModel.AddReaderWarning("The online career saved for this PC could not be read, so it was set aside.");
+            else if (restored == Mining.Core.Account.CloudRestore.Outcome.Failed)
+                ViewModel.AddReaderWarning("Your online career couldn't be added: a career file was in use. It will try again next start.");
+            if (account.SignedIn) _ = Task.Run(() => account.LoadAvatarAsync(CancellationToken.None));
+            StartPresence(dispatcher);
+        }
         if (_career.SaveProblem is { } careerSaveProblem)
             ViewModel.AddReaderWarning(careerSaveProblem);
 
@@ -915,8 +941,70 @@ public sealed class AppHost : IDisposable
             stats.Checkpoint(DateTime.UtcNow);
             stats.SaveIfChanged();
         }
+        _presenceTimer?.Stop();
+        if (_presence is { } card)
+        {
+            try { Task.Run(() => card.StopAsync(CancellationToken.None)).Wait(TimeSpan.FromSeconds(2)); }
+            catch (Exception) { /* closing */ }
+        }
+        // Signed in to Discord: one short try to save the career online (only when it changed).
+        if (_account is { SignedIn: true } account)
+        {
+            try
+            {
+                using var close = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+                Task.Run(() => account.SaveNowAsync(close.Token)).Wait(TimeSpan.FromSeconds(4));
+            }
+            catch (Exception)
+            {
+                // Closing: what was not saved goes next time.
+            }
+        }
         _wgc?.Dispose();
         _http.Dispose();
+    }
+
+    // The Discord profile card (Rich Presence): off unless the player switched it on. It talks only to the Discord app on this PC.
+    private void StartPresence(Dispatcher dispatcher)
+    {
+        var presence = _presence = new Mining.Core.Account.DiscordPresence(Mining.Core.Account.DiscordSettings.ClientId,
+            () => new Mining.Core.Account.DiscordPipe(), () => DateTime.UtcNow, Environment.ProcessId);
+        ViewModel.DiscordPresenceAvailable = presence.Available;
+        _presenceTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromSeconds(20) };
+        _presenceTimer.Tick += (_, _) => PresenceTick();
+        _presenceTimer.Start();
+        ViewModel.DiscordPresenceChanged += () =>
+        {
+            if (ViewModel.DiscordPresence) PresenceTick();
+            else _ = Task.Run(async () => { await presence.StopAsync(CancellationToken.None); Post(() => ViewModel.DiscordPresenceStatus = presence.Status); });
+        };
+    }
+
+    private void PresenceTick()
+    {
+        if (_presence is not { } presence || Interlocked.CompareExchange(ref _presenceBusy, 1, 0) != 0) return;
+        var enabled = ViewModel.DiscordPresence && presence.Available;
+        var running = _capture?.GameWindow is not null;
+        _gameSince = running ? _gameSince ?? DateTime.UtcNow : null;
+        var career = ViewModel.Career;
+        var state = new Mining.Core.Account.PresenceState(running, ViewModel.HasLocation ? ViewModel.LocationSystem : null,
+            career?.Rank ?? 1, career?.RankTitle ?? "", _gameSince);
+        _ = Task.Run(async () =>
+        {
+            try { await presence.UpdateAsync(enabled, state, CancellationToken.None); }
+            finally
+            {
+                Interlocked.Exchange(ref _presenceBusy, 0);
+                Post(() => ViewModel.DiscordPresenceStatus = presence.Status);
+            }
+        });
+    }
+
+    /// <summary>Opens a web page in the player's own browser.</summary>
+    private static void OpenInBrowser(string url)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
     }
 
     /// <summary>

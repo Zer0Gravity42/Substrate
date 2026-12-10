@@ -12,6 +12,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- DPAPI for the Discord account token (Account/DpapiProtector). -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="Data\ores.json" LogicalName="Mining.Core.Data.ores.json" />
     <EmbeddedResource Include="Data\ore-atlas.json" LogicalName="Mining.Core.Data.ore-atlas.json" />
     <EmbeddedResource Include="Data\blueprints.json" LogicalName="Mining.Core.Data.blueprints.json" />

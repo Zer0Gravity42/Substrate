@@ -64,6 +64,7 @@ public static class SettingsCopy
             ShareStatsConsentVersion = s.ShareStatsConsentVersion,
             StatsInstallId = s.StatsInstallId,
             StatsNoticeAtRocks = s.StatsNoticeAtRocks,
+            DiscordPresence = s.DiscordPresence,
             TrainingFolder = s.TrainingFolder,
         };
     }
