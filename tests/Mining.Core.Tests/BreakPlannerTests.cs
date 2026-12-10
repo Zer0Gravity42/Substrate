@@ -91,6 +91,92 @@ public class BreakPlannerTests
         Assert.True(plan.NeedsActive);
     }
 
+    // A passive module that only widens the optimal charge window: the same power, so the same hold.
+    private static readonly MiningModule Wider = new("Wider", "passive", 1.0, 0, null, WindowPct: 40);
+
+    // A passive module that widens the window a little but costs power, so the hold climbs to near 90 %.
+    private static readonly MiningModule WiderButWeaker = new("WiderButWeaker", "passive", 0.65, 0, null, WindowPct: 10);
+
+    [Fact]
+    public void Solo_with_three_heads_that_all_break_the_same_picks_the_middle_seat()
+    {
+        // Seats are in ship order: Left, Right, Middle.
+        var plan = BreakPlanner.Plan(10_000, 30, [Bare(HelixI), Bare(HelixI), Bare(HelixI)], null, BreakMode.Solo, true)!;
+
+        Assert.Equal(BreakVerdict.Yes, plan.Result.Verdict);
+        Assert.Equal([2], plan.Seats);
+    }
+
+    [Fact]
+    public void Solo_picks_another_head_when_its_mining_window_is_better()
+    {
+        var plan = BreakPlanner.Plan(10_000, 30, [Bare(HelixI), new HeadSetup(HelixI, [Wider]), Bare(HelixI)], null, BreakMode.Solo, true)!;
+
+        Assert.Equal([1], plan.Seats);
+    }
+
+    [Fact]
+    public void Solo_keeps_the_middle_when_it_ties_with_the_best_head()
+    {
+        var plan = BreakPlanner.Plan(10_000, 30, [new HeadSetup(HelixI, [Wider]), Bare(HelixI), new HeadSetup(HelixI, [Wider])], null, BreakMode.Solo, true)!;
+
+        Assert.Equal([2], plan.Seats);
+    }
+
+    [Fact]
+    public void Solo_takes_the_first_of_two_tied_side_heads_when_the_middle_is_worse()
+    {
+        var plan = BreakPlanner.Plan(10_000, 30, [new HeadSetup(HelixI, [Wider]), new HeadSetup(HelixI, [Wider]), Bare(HelixI)], null, BreakMode.Solo, true)!;
+
+        Assert.Equal([0], plan.Seats);
+    }
+
+    [Fact]
+    public void Solo_does_not_leave_the_middle_for_a_slightly_wider_window_with_a_much_higher_hold()
+    {
+        var plan = BreakPlanner.Plan(9_500, 30, [new HeadSetup(HelixI, [WiderButWeaker]), Bare(HelixI), Bare(HelixI)], null, BreakMode.Solo, true)!;
+
+        Assert.Equal(BreakVerdict.Yes, BreakCalc.Evaluate(9_500, 30, [new HeadSetup(HelixI, [WiderButWeaker])])!.Verdict);
+        Assert.Equal([2], plan.Seats);
+    }
+
+    [Fact]
+    public void Solo_with_two_heads_that_tie_still_picks_the_first()
+    {
+        // Two seats have no middle one.
+        var plan = BreakPlanner.Plan(10_000, 30, [Bare(HelixI), Bare(HelixI)], null, BreakMode.Solo, true)!;
+
+        Assert.Equal([0], plan.Seats);
+    }
+
+    [Fact]
+    public void Solo_on_a_one_head_ship_is_unchanged_by_its_window()
+    {
+        var plain = BreakPlanner.Plan(10_000, 30, [Bare(HelixI)], null, BreakMode.Solo, true)!;
+        var wider = BreakPlanner.Plan(10_000, 30, [new HeadSetup(HelixI, [Wider])], null, BreakMode.Solo, true)!;
+
+        Assert.Equal([0], plain.Seats);
+        Assert.Equal([0], wider.Seats);
+        Assert.Equal(plain.Result.Verdict, wider.Result.Verdict);
+        Assert.Equal(plain.Result.Through, wider.Result.Through, 6);
+    }
+
+    [Fact]
+    public void Crew_of_one_among_three_same_heads_is_the_middle_seat()
+    {
+        var plan = BreakPlanner.Plan(10_000, 30, [Bare(HelixI), Bare(HelixI), Bare(HelixI)], null, BreakMode.Crew, true)!;
+
+        Assert.Equal([2], plan.Seats);
+    }
+
+    [Fact]
+    public void Crew_of_one_among_three_same_heads_takes_the_wider_window_first()
+    {
+        var plan = BreakPlanner.Plan(10_000, 30, [Bare(HelixI), new HeadSetup(HelixI, [Wider]), Bare(HelixI)], null, BreakMode.Crew, true)!;
+
+        Assert.Equal([1], plan.Seats);
+    }
+
     [Fact]
     public void A_shut_out_head_is_never_the_solo_pick()
     {

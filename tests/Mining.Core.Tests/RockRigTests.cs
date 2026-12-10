@@ -57,6 +57,20 @@ public class RockRigTests
     }
 
     [Fact]
+    public void A_MOLE_whose_three_same_heads_all_break_the_rock_is_judged_with_the_middle_head()
+    {
+        var gear = GearCatalog.Default;
+        var same = "Helix II Mining Laser|Rieger-C3 Module|Rieger-C3 Module|Focus III Module";
+        var s = new Settings { LoadoutShip = "Argo MOLE", LoadoutHeads = [same, same, same], BreakMode = BreakMode.Solo };
+
+        var plan = RockRig.Plan(Rock(11_053, 6), s, gear)!;
+
+        Assert.Equal(BreakVerdict.Yes, plan.Result.Verdict);
+        Assert.All(plan.Alone, h => Assert.True(h.PowerThrough >= plan.Result.Drain, "every head breaks it alone"));
+        Assert.Equal("Middle", RockRig.SeatLabels(s, gear)[Assert.Single(plan.Seats)]);
+    }
+
+    [Fact]
     public void A_seat_with_no_saved_head_takes_its_default_and_no_modules()
     {
         var gear = GearCatalog.Default;
