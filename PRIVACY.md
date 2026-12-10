@@ -30,12 +30,13 @@ for any web request.
 ## Where data is kept
 
 Summaries and Discord account data are stored by Cloudflare, a US company, so they may be processed outside your
-country. Only the developer can read them.
+country. Only the developer can read them. Summaries are kept for up to one year.
 
 ## Your choices
 
 - Turn off anonymous stats, the reader cut-outs and the profile card in Settings.
 - Unlink and delete online data in Settings > Discord.
+- To have your stats deleted, send the developer the random ID shown in Settings.
 
 ## Contact
 

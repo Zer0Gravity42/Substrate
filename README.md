@@ -189,6 +189,8 @@ random ID shown in Settings.
 Your own counts (rocks scanned, pings read, sessions and so on) are in Your stats on the General tab. They stay on your
 PC whether sharing is on or off.
 
+The short version of all this, with the Discord parts, is in [PRIVACY.md](PRIVACY.md).
+
 ## Not in this repository
 
 These stay out on purpose. Please do not commit them in a pull request.
