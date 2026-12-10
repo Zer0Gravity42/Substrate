@@ -74,7 +74,7 @@ The app refuses a release without both, and a zip without `Mining.App.exe` at it
    ```powershell
    git tag v1.2.0
    git push origin v1.2.0
-   gh release create v1.2.0 dist\MiningOverlay-1.2.0-win-x64.zip dist\checksums.txt --title v1.2.0 --notes-file notes.md
+   gh release create v1.2.0 dist\MiningOverlay-1.2.0-win-x64.zip dist\checksums.txt --title "Substrate 1.2.0" --notes-file notes.md
    ```
 
    Add `--prerelease` for a `-suffix` version. Keep the notes in a file outside the repository, and write them
