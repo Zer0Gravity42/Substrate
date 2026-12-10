@@ -152,7 +152,7 @@ public sealed class BlueprintBook
                         .ToList()))
                 .ToList();
             var givers = (b.Sources ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            all.Add(new Blueprint(b.Id.Trim().ToLowerInvariant(), b.Name.Trim(), b.Type ?? "", b.Subtype, b.Maker, b.Seconds, b.NoKnownSource, b.IsDefault, slots, givers));
+            all.Add(new Blueprint(b.Id.Trim().ToLowerInvariant(), b.Name.Trim(), b.Type ?? "", b.Subtype, b.Maker, b.Seconds, b.NoKnownSource, b.IsDefault, slots, givers, b.NameFromFile));
         }
         return new BlueprintBook(all, properties, dto.Source, ranks, missions, pools);
     }
@@ -207,6 +207,7 @@ public sealed class BlueprintBook
         public string? Maker { get; set; }
         public int Seconds { get; set; }
         public bool NoKnownSource { get; set; }
+        public bool NameFromFile { get; set; }
         public bool IsDefault { get; set; }
         public List<string>? Sources { get; set; }
         public List<SlotDto?>? Slots { get; set; }

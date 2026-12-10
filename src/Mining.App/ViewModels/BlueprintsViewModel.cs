@@ -11,7 +11,7 @@ namespace Mining.App.ViewModels;
 /// <summary>One blueprint in the list: its name and kind, what it takes, and its marks.</summary>
 public sealed record BlueprintRow(
     string Id, string Name, string KindText, string MakerText, string IngredientsText, bool IsOwned, bool IsFavourite, bool NoKnownSource,
-    string SourceText = "")
+    string SourceText = "", bool IsRawName = false)
 {
     /// <summary>The same rule and wording as the Ore Finder: in the game, but no mission gives it. An owned blueprint is never greyed.</summary>
     public bool IsUnobtainable => NoKnownSource && !IsOwned;
@@ -192,13 +192,14 @@ public sealed class BlueprintsViewModel : ObservableObject
 
             return query
                 .Select(b => new { B = b, Owned = owned.Has(b.Name), Fav = favourites.Contains(b.Id) })
-                .OrderByDescending(x => x.Fav).ThenByDescending(x => x.Owned)
+                .OrderBy(x => x.B.NameFromFile ? 1 : 0) // named by its file: the bottom of the list
+                .ThenByDescending(x => x.Fav).ThenByDescending(x => x.Owned)
                 .ThenBy(x => x.B.NoKnownSource && !x.Owned ? 1 : 0)
                 .ThenBy(x => x.B.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(x => new BlueprintRow(
                     x.B.Id, x.B.Name, BlueprintKinds.Label(x.B.Type, x.B.Subtype), x.B.Maker ?? "",
                     string.Join(", ", x.B.Slots.Select(s => s.Ingredient).Distinct(StringComparer.OrdinalIgnoreCase)),
-                    x.Owned, x.Fav, x.B.NoKnownSource, SourceSummary(x.B)))
+                    x.Owned, x.Fav, x.B.NoKnownSource, SourceSummary(x.B), x.B.NameFromFile))
                 .ToList();
         }
     }

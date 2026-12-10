@@ -184,6 +184,18 @@ public class BlueprintsViewModelTests
     }
 
     [Fact]
+    public void Blueprints_named_by_their_file_sort_last_and_are_marked_so()
+    {
+        var h = Make();
+        var rows = h.Vm.Rows;
+        var raw = rows.Where(r => r.IsRawName).ToList();
+        Assert.Equal(Shipped.All.Count(b => b.NameFromFile), raw.Count);
+        var firstRaw = rows.ToList().FindIndex(r => r.IsRawName);
+        Assert.True(firstRaw > 0);
+        Assert.All(rows.Skip(firstRaw), r => Assert.True(r.IsRawName));
+    }
+
+    [Fact]
     public void Clicking_the_picture_shows_it_full_size_in_the_app_and_it_closes_again()
     {
         var h = Make();

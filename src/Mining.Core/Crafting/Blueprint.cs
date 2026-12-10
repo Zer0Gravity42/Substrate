@@ -21,10 +21,12 @@ public sealed record BlueprintSlot(string Name, string Ingredient, bool IsOre, d
 /// </summary>
 public sealed record Blueprint(
     string Id, string Name, string Type, string? Subtype, string? Maker, int Seconds, bool NoKnownSource, bool IsDefault,
-    IReadOnlyList<BlueprintSlot> Slots, IReadOnlyList<string>? Sources = null)
+    IReadOnlyList<BlueprintSlot> Slots, IReadOnlyList<string>? Sources = null, bool NameFromFile = false)
 {
     /// <summary>Who gives it as a mission reward, by name (for example "Mercenary guild"); empty when none is named.</summary>
     public IReadOnlyList<string> GivenBy => Sources ?? [];
+
+    /// <summary><paramref name="NameFromFile"/>: the game gives this item no name, so the page shows its file's name, last and greyed.</summary>
 }
 
 /// <summary>A property a quality can change, with its display name. <paramref name="LowerIsBetter"/> for recoil, handling and fuel burn.</summary>

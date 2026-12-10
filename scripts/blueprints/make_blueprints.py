@@ -445,7 +445,9 @@ def build(records: Path, strings: dict[str, str], build_id: str) -> dict:
             product_ref = bp.find("processSpecificData/CraftingProcess_Creation")
             product_ref = product_ref.attrib.get("entityClass") if product_ref is not None else None
             entity = index.get(product_ref) if product_ref else None
-            name = entity_name(strings, entity) or path.stem
+            game_name = entity_name(strings, entity)
+            name = game_name or path.stem
+            name_from_file = game_name is None  # the game names nothing: the name is the file's, shown last and greyed
             kind, size = kind_and_size(entity, path)
 
             tiers = bp.findall("tiers/CraftingBlueprintTier")
@@ -471,6 +473,7 @@ def build(records: Path, strings: dict[str, str], build_id: str) -> dict:
                 "maker": None,
                 "seconds": seconds,
                 "noKnownSource": bp_id.lower() not in {r.lower() for r in rewarded},
+                "nameFromFile": name_from_file,
                 "isDefault": False,
                 "sources": sorted(sources.get(bp_id.lower(), set())),
                 "slots": slots,

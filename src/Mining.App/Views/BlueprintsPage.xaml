@@ -48,6 +48,9 @@
                                             <DataTrigger Binding="{Binding IsUnobtainable}" Value="True">
                                                 <Setter Property="Opacity" Value="0.4" />
                                             </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsRawName}" Value="True">
+                                                <Setter Property="Opacity" Value="0.4" />
+                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </DockPanel.Style>

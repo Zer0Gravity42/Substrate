@@ -104,6 +104,15 @@ public class BlueprintDataTests
     }
 
     [Fact]
+    public void Only_items_the_game_gives_no_name_are_marked_as_named_by_their_file()
+    {
+        var fromFile = Shipped.All.Where(b => b.NameFromFile).ToList();
+        Assert.NotEmpty(fromFile);
+        Assert.All(fromFile, b => Assert.StartsWith("bp_", b.Name, StringComparison.Ordinal));
+        Assert.DoesNotContain(Shipped.All, b => !b.NameFromFile && b.Name.StartsWith("bp_", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Aves_Arms_is_mission_linked_and_its_curve_runs_0_9_to_1_1()
     {
         var aves = Named("Aves Arms");
