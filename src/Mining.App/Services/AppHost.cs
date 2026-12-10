@@ -273,7 +273,8 @@ public sealed class AppHost : IDisposable
             // The font digit set (about 0.5 s) and Windows text recognition load on a pool thread: the window shows at
             // once with the status "starting", and the first read waits for them on the read thread.
             var setupOptions = new ReaderSetupOptions(options.FontsFolder ?? paths.Fonts, PanelTemplatesFolder: ReaderSetup.DefaultPanelTemplatesFolder(paths),
-                GatacHud: () => Mining.Core.Logging.GameLogShip.HyunHud(_logShipClass, Mining.Core.Training.TrainingCapture.ManufacturerOfShip(_settings.LoadoutShip) == "gatac"));
+                GatacHud: () => Mining.Core.Logging.GameLogShip.HyunHud(_logShipClass, Mining.Core.Training.TrainingCapture.ManufacturerOfShip(_settings.LoadoutShip) == "gatac"),
+                TextRecognition: _settings.Snapshot().UseWindowsTextRecognition);
             var readers = _readers = new ReaderStartup(() => ReaderSetup.Load(paths, health, catalog, uiHeight, setupOptions));
             ViewModel.ReaderStatusText = ReaderStartup.StartingText;
             readers.Loaded.ContinueWith(t => Post(() => OnReadersLoaded(t)), TaskScheduler.Default);

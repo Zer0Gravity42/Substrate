@@ -66,6 +66,7 @@ public static class SettingsCopy
             StatsNoticeAtRocks = s.StatsNoticeAtRocks,
             DiscordPresence = s.DiscordPresence,
             CaptureScreenCopy = s.CaptureScreenCopy,
+            UseWindowsTextRecognition = s.UseWindowsTextRecognition,
             TrainingFolder = s.TrainingFolder,
         };
     }

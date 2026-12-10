@@ -17,7 +17,7 @@ namespace Mining.App.Services;
 /// </summary>
 public sealed record ReaderSetupOptions(string? FontsFolder = null, Func<ITextReader>? CreateOcr = null,
     Func<string, TemplateSet>? SynthesiseDigits = null, string? GlyphNetPath = null, string? PanelTemplatesFolder = null,
-    Func<bool>? GatacHud = null);
+    Func<bool>? GatacHud = null, bool TextRecognition = true);
 
 /// <summary>
 /// Builds the screen readers the same way ReaderEval does, each wrapped to read at the 2160 px reference with the
@@ -144,23 +144,32 @@ public sealed class ReaderSetup : IDisposable
         else
         {
             status.Add($"Fonts: found in {fontsFolder} ({font.Templates.Count} font digit templates)");
-            ocr = CreateOcr(options.CreateOcr, out var ocrProblem);
-            if (ocr is { Available: true })
+            if (!options.TextRecognition)
             {
-                mode = "two-reader mode";
-                status.Add("Text recognition (OCR): available");
+                // Off (the default): no recogniser is started, and the font digits are not used alone (they need the second read).
+                mode = "v1 mode: Windows text recognition is off";
+                status.Add("Text recognition (OCR): off (the setting is off by default; the text-line model is the second reader)");
             }
             else
             {
-                mode = "v1 mode: Windows text recognition unavailable";
-                var why = ocrProblem ?? ocr?.Warning ?? "Windows text recognition is unavailable; the second reader is off.";
-                warnings.Add(why);
-                status.Add($"Text recognition (OCR): unavailable: {why}");
+                ocr = CreateOcr(options.CreateOcr, out var ocrProblem);
+                if (ocr is { Available: true })
+                {
+                    mode = "two-reader mode";
+                    status.Add("Text recognition (OCR): available");
+                }
+                else
+                {
+                    mode = "v1 mode: Windows text recognition unavailable";
+                    var why = ocrProblem ?? ocr?.Warning ?? "Windows text recognition is unavailable; the second reader is off.";
+                    warnings.Add(why);
+                    status.Add($"Text recognition (OCR): unavailable: {why}");
+                }
             }
         }
         var twoReader = mode == "two-reader mode";
 
-        if (net is not null && ocr is null)
+        if (net is not null && ocr is null && options.TextRecognition)
             ocr = CreateOcr(options.CreateOcr, out _);   // for its veto only; the mode text above is about the older readers
 
         IPingReader ping;

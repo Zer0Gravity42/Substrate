@@ -200,6 +200,13 @@ public sealed class Settings
     public bool CaptureScreenCopy { get; set; }
 
     /// <summary>
+    /// Windows text recognition as an extra reader of the numbers the other readers read. Off by default: the text-line
+    /// model is the second reader, and text recognition only ever confirmed a few readings in the reference's tests.
+    /// Takes effect the next time Substrate starts.
+    /// </summary>
+    public bool UseWindowsTextRecognition { get; set; }
+
+    /// <summary>
     /// Set once <see cref="AutoTrainingCapture"/> and <see cref="SendFrames"/> have been switched on for this install. Files
     /// saved while both defaulted to off never had a choice recorded, so the first load turns them on (the tester opts out
     /// from then on, and that choice is kept).
