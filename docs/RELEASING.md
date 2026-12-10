@@ -32,7 +32,7 @@ Each release needs two files, both made by `scripts/Package-Release.ps1`:
 
 | File | What |
 |---|---|
-| `MiningOverlay-<version>-win-x64.zip` | The app folder (Release build): `Mining.App.exe`, `Mining.Updater.exe`, the DLLs, the sounds and the `models` folder, at the zip's top level. |
+| `Substrate-<version>-win-x64.zip` (releases up to 1.4.0: `MiningOverlay-<version>-win-x64.zip`) | The app folder (Release build): `Mining.App.exe`, `Mining.Updater.exe`, the DLLs, the sounds and the `models` folder, at the zip's top level. |
 | `checksums.txt` | `<sha256>  <file name>`, the `sha256sum` format. |
 
 The app refuses a release without both, and a zip without `Mining.App.exe` at its top level.
@@ -66,7 +66,7 @@ The app refuses a release without both, and a zip without `Mining.App.exe` at it
    powershell -File scripts\Package-Release.ps1 -Version 1.2.0
    ```
 
-   This builds Release into `artifacts\package\...` and writes `dist\MiningOverlay-1.2.0-win-x64.zip` and
+   This builds Release into `artifacts\package\...` and writes `dist\Substrate-1.2.0-win-x64.zip` and
    `dist\checksums.txt`.
 
 5. Tag the commit, push the tag, and create the release with both files attached:
@@ -74,7 +74,7 @@ The app refuses a release without both, and a zip without `Mining.App.exe` at it
    ```powershell
    git tag v1.2.0
    git push origin v1.2.0
-   gh release create v1.2.0 dist\MiningOverlay-1.2.0-win-x64.zip dist\checksums.txt --title "Substrate 1.2.0" --notes-file notes.md
+   gh release create v1.2.0 dist\Substrate-1.2.0-win-x64.zip dist\checksums.txt --title "Substrate 1.2.0" --notes-file notes.md
    ```
 
    Add `--prerelease` for a `-suffix` version. Keep the notes in a file outside the repository, and write them

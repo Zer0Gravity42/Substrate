@@ -164,6 +164,15 @@ public sealed class UpdateDecisionTests
         Assert.Equal(UpdateOutcome.UpToDate, UpdateDecider.Decide([Release("v1.2.0-beta.3", prerelease: true)], "1.2.0", true).Outcome);
 
     [Fact]
+    public void Zip_choice_prefers_the_substrate_name()
+    {
+        var r = new ReleaseInfo("v1.5.0", "", "", false, false,
+            [Asset("source.zip"), Asset("Other-win-x64.zip"), Asset("Substrate-1.5.0-win-x64.zip"), Asset("checksums.txt")]);
+        Assert.Equal("Substrate-1.5.0-win-x64.zip", UpdatePackage.PickZip(r)?.Name);
+        Assert.Equal("Substrate-1.5.0-win-x64.zip", UpdatePackage.ZipName(SemVersion.Parse("1.5.0")!));
+    }
+
+    [Fact]
     public void Zip_choice_prefers_the_conventional_name()
     {
         var r = new ReleaseInfo("v1.2.0", "", "", false, false,

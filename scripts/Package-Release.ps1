@@ -6,7 +6,7 @@
     Builds src/Mining.App (which also builds Mining.Updater.exe beside it) into a clean folder with the given
     version stamped in, checks that the folder has the app, the updater and the models folder, then writes:
 
-        <OutDir>\MiningOverlay-<version>-win-x64.zip   the app folder's contents at the zip's top level
+        <OutDir>\Substrate-<version>-win-x64.zip   the app folder's contents at the zip's top level
         <OutDir>\checksums.txt                         "<sha256>  <file name>" (sha256sum format)
 
     The models folder is git-ignored, so the build copies it only when models\ exists in the repository root.
@@ -41,8 +41,8 @@ if ($Version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not $OutDir) { $OutDir = Join-Path $repo 'dist' }
 $OutDir = [System.IO.Path]::GetFullPath($OutDir)
-$stage = Join-Path $repo "artifacts\package\MiningOverlay-$Version-win-x64"
-$zipName = "MiningOverlay-$Version-win-x64.zip"
+$stage = Join-Path $repo "artifacts\package\Substrate-$Version-win-x64"
+$zipName = "Substrate-$Version-win-x64.zip"
 $zipPath = Join-Path $OutDir $zipName
 $sumsPath = Join-Path $OutDir 'checksums.txt'
 

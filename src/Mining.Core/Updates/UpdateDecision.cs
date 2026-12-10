@@ -10,13 +10,17 @@ public static class UpdatePackage
 
     public const string UpdaterExeName = "Mining.Updater.exe";
 
-    public static string ZipName(SemVersion version) => $"MiningOverlay-{version}-win-x64.zip";
+    public static string ZipName(SemVersion version) => $"Substrate-{version}-win-x64.zip";
 
-    /// <summary>The zip of a release: the conventional name for its version, else the only <c>*-win-x64.zip</c>, else the only zip.</summary>
+    /// <summary>The name releases up to 1.4.0 gave their zip.</summary>
+    public static string OldZipName(SemVersion version) => $"MiningOverlay-{version}-win-x64.zip";
+
+    /// <summary>The zip of a release: the conventional name for its version (Substrate-, or MiningOverlay- before 1.4.1), else the only <c>*-win-x64.zip</c>, else the only zip.</summary>
     public static ReleaseAsset? PickZip(ReleaseInfo release)
     {
         ArgumentNullException.ThrowIfNull(release);
-        if (release.Version is { } v && release.Assets.FirstOrDefault(a => string.Equals(a.Name, ZipName(v), StringComparison.OrdinalIgnoreCase)) is { } exact)
+        if (release.Version is { } v && release.Assets.FirstOrDefault(a => string.Equals(a.Name, ZipName(v), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a.Name, OldZipName(v), StringComparison.OrdinalIgnoreCase)) is { } exact)
             return exact;
         var win = release.Assets.Where(a => a.Name.EndsWith("-win-x64.zip", StringComparison.OrdinalIgnoreCase)).ToList();
         if (win.Count == 1)
