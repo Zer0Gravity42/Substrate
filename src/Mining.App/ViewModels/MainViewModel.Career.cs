@@ -85,7 +85,7 @@ public sealed partial class MainViewModel
         if (Career is { NewlyEarned.Count: > 0 } && !CareerPanelOpen) CareerHasNew = true;
         Raise(nameof(Career), nameof(CareerHasNew), nameof(CareerRankText), nameof(CareerRankNumber), nameof(CareerRankLine), nameof(CareerXpText),
             nameof(CareerXpTotalText), nameof(CareerNextText), nameof(CareerBarFraction), nameof(CareerLadder), nameof(CareerOrdersValue),
-            nameof(CareerOrdersLabel), nameof(CareerScuValue), nameof(CareerRocksValue), nameof(CareerEarnedText), nameof(CareerRefineryWidth),
+            nameof(CareerOrdersLabel), nameof(CareerScuValue), nameof(CareerPingsValue), nameof(CareerRocksValue), nameof(CareerEarnedText), nameof(CareerRefineryWidth),
             nameof(CareerScanWidth), nameof(CareerRefineryLegend), nameof(CareerScanLegend), nameof(CareerLog), nameof(CareerGroups));
     }
 
@@ -153,7 +153,11 @@ public sealed partial class MainViewModel
         }
     }
 
-    public string CareerScuValue => Math.Round(CareerOrders.Sum(CareerXp.OrderScu)).ToString("N0", Inv);
+    /// <summary>SCU refined, with one decimal when there is one (a 10.5 SCU order reads 10.5).</summary>
+    public string CareerScuValue => CareerOrders.Sum(CareerXp.OrderScu).ToString("#,##0.#", Inv);
+
+    /// <summary>The distinct pings (clusters) the career has counted: the same ping seen again in its window is one.</summary>
+    public string CareerPingsValue => (Career?.Progress.GetValueOrDefault(Metric.DistinctClusters) ?? 0).ToString("N0", Inv);
 
     public string CareerRocksValue => (Career?.Progress.GetValueOrDefault(Metric.Rocks) ?? 0).ToString("N0", Inv);
 

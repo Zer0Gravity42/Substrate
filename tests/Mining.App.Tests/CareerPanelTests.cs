@@ -212,4 +212,24 @@ public class CareerPanelTests
 
         Assert.False(vm.CareerHasNew);
     }
+
+    [Fact]
+    public void Scu_refined_keeps_its_decimals_when_it_has_some()
+    {
+        Assert.Equal("10.5", Vm(E("o1", "Iron", 10.5)).CareerScuValue);
+        Assert.Equal("30", Vm(E("o1", "Iron", 10), E("o2", "Iron", 20)).CareerScuValue);
+    }
+
+    [Fact]
+    public void Pings_scanned_count_each_cluster_once_as_the_career_sees_it()
+    {
+        var vm = Vm();
+        var now = DateTime.UtcNow;
+        vm.CareerTracker!.ObserveCluster("Iron", "Stanton", 1, "Levski", 3, now);
+        vm.CareerTracker.ObserveCluster("Iron", "Stanton", 1, "Levski", 3, now); // the same ping again is not new
+        vm.CareerTracker.ObserveCluster("Iron", "Stanton", 2, "Levski", 3, now);
+        vm.RefreshCareer();
+
+        Assert.Equal("2", vm.CareerPingsValue);
+    }
 }

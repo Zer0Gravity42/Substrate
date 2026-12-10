@@ -3,9 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisible" />
-        <!-- A thin bar filled with the accent up to how far through the rank the player is. -->
+
+        <!-- The XP bar: gold, filled up to how far through the rank the player is. -->
         <Style x:Key="RankProgress" TargetType="ProgressBar">
             <Setter Property="Height" Value="5" />
+            <Setter Property="Margin" Value="1,0" />
             <Setter Property="Minimum" Value="0" />
             <Setter Property="Maximum" Value="1" />
             <Setter Property="Template">
@@ -22,24 +24,23 @@
 
         <!-- A section of the panel: a hairline under it. -->
         <Style x:Key="Section" TargetType="Border">
-            <Setter Property="Padding" Value="18,16" />
+            <Setter Property="Padding" Value="18,12" />
             <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
             <Setter Property="BorderThickness" Value="0,0,0,1" />
         </Style>
 
-        <!-- One step of the rank ladder: dim until reached, a little stronger for the step the player is on. -->
+        <!-- One step of the rank ladder, in grey: reached steps are a lighter grey, the current one is white, the rest are dark. -->
         <DataTemplate x:Key="LadderStep">
-            <Border Height="6" Margin="1.5,0" CornerRadius="2" ToolTip="{Binding Title}">
+            <Border Height="6" Margin="1,0" CornerRadius="2" ToolTip="{Binding Title}">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Background" Value="{DynamicResource Field}" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Reached}" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource Accent}" />
-                                <Setter Property="Opacity" Value="0.55" />
+                                <Setter Property="Background" Value="{DynamicResource Muted}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Current}" Value="True">
-                                <Setter Property="Opacity" Value="1" />
+                                <Setter Property="Background" Value="{DynamicResource Text}" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
@@ -47,24 +48,24 @@
             </Border>
         </DataTemplate>
 
-        <!-- One achievement badge: earned ones are filled with the group's picture in the accent; locked ones are dashed and dim. -->
+        <!-- One achievement badge: earned ones show their group's picture in the accent; locked ones are dashed and dim. -->
         <DataTemplate x:Key="Badge">
-            <Button Width="52" Height="52" MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,8,8" Cursor="Arrow"
+            <Button Width="44" Height="44" MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,4,4" Cursor="Arrow"
                     MouseEnter="OnBadge" GotKeyboardFocus="OnBadge"
                     AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Detail}">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Grid>
-                            <Border x:Name="Face" CornerRadius="8" BorderThickness="1" Background="Transparent" BorderBrush="Transparent" />
-                            <Rectangle x:Name="Dashes" RadiusX="8" RadiusY="8" Stroke="{DynamicResource Line}" StrokeDashArray="3 3" StrokeThickness="1" />
-                            <Viewbox Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border x:Name="Face" CornerRadius="7" BorderThickness="1" Background="Transparent" BorderBrush="Transparent" />
+                            <Rectangle x:Name="Dashes" RadiusX="7" RadiusY="7" Stroke="{DynamicResource Line}" StrokeDashArray="3 3" StrokeThickness="1" />
+                            <Viewbox Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Canvas Width="24" Height="24">
                                     <Path x:Name="Icon" Stroke="{DynamicResource Muted}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                           StrokeLineJoin="Round" Opacity="0.5"
                                           Data="{Binding DataContext.Icon, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                                 </Canvas>
                             </Viewbox>
-                            <Rectangle x:Name="Ring" RadiusX="9" RadiusY="9" Margin="-2" Stroke="{DynamicResource Text}" StrokeThickness="2" Visibility="Collapsed" />
+                            <Rectangle x:Name="Ring" RadiusX="8" RadiusY="8" Margin="-2" Stroke="{DynamicResource Text}" StrokeThickness="2" Visibility="Collapsed" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <DataTrigger Binding="{Binding Earned}" Value="True">
@@ -86,9 +87,26 @@
             </Button>
         </DataTemplate>
 
+        <!-- One group of achievements: its name and count, then its badges in rows of five. -->
+        <DataTemplate x:Key="GroupBlock">
+            <StackPanel Width="248" Margin="0,0,12,6">
+                <DockPanel Margin="0,0,0,6">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Style="{StaticResource Hint}" />
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource Hint}" />
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource Badge}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Width="248" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+
         <!-- One line of the latest-XP list: a dot in the rarest ore's colour, what was refined, and the XP it paid. -->
         <DataTemplate x:Key="LogLine">
-            <Border Padding="0,5" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+            <Border Padding="0,3" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Right" Text="{Binding XpText}" Foreground="{DynamicResource Good}" FontSize="12" VerticalAlignment="Center" />
                     <StackPanel Orientation="Horizontal">
@@ -117,19 +135,19 @@
     </UserControl.Resources>
 
     <!-- The panel that pulls up over the page from the pip. Its data context is the app's view-model (inherited). -->
-    <Grid Width="620" AutomationProperties.Name="Your mining career">
+    <Grid Width="820" AutomationProperties.Name="Your mining career">
         <!-- The shadow sits on its own layer so the panel text is not drawn through an effect. -->
         <Border Background="{DynamicResource Card}" CornerRadius="10">
             <Border.Effect>
                 <DropShadowEffect BlurRadius="40" ShadowDepth="12" Direction="270" Opacity="0.55" Color="Black" />
             </Border.Effect>
         </Border>
-        <Border x:Name="Frame" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10">
+        <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
 
                 <!-- ============================================================ who: the picture slot, a Discord link later, close -->
-                <Border Style="{StaticResource Section}" Padding="18,16">
+                <Border Style="{StaticResource Section}" Padding="18,12">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Width="28" Height="28" MinWidth="0" MinHeight="0" Margin="8,0,0,0" Click="OnClose" AutomationProperties.Name="Close">
                             <Button.Template>
@@ -151,13 +169,13 @@
                         </Button>
                         <Button DockPanel.Dock="Right" Content="Link Discord" IsEnabled="False" ToolTip="Not available yet" ToolTipService.ShowOnDisabled="True"
                                 VerticalAlignment="Center" />
-                        <Grid DockPanel.Dock="Left" Width="64" Height="64" Margin="0,0,14,0">
+                        <Grid DockPanel.Dock="Left" Width="50" Height="50" Margin="0,0,14,0">
                             <Ellipse Fill="{DynamicResource Raised}" Stroke="{DynamicResource Accent}" StrokeThickness="2" />
-                            <TextBlock Text="{Binding CareerRankNumber}" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding CareerRankNumber}" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="Your career" FontSize="17" FontWeight="SemiBold" />
-                            <TextBlock Text="Your Discord picture will show here once linking is added." Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                            <TextBlock Text="Your Discord picture goes here once linking is added." Style="{StaticResource Hint}" Margin="0,2,0,0" />
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -169,14 +187,14 @@
                             <TextBlock DockPanel.Dock="Right" Text="{Binding CareerRankLine}" Style="{StaticResource Hint}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
                             <TextBlock Text="{Binding CareerRankText}" FontSize="24" FontWeight="Bold" />
                         </DockPanel>
-                        <ItemsControl ItemsSource="{Binding CareerLadder}" ItemTemplate="{StaticResource LadderStep}" Margin="0,12,0,6" Focusable="False">
+                        <ItemsControl x:Name="Ladder" ItemsSource="{Binding CareerLadder}" ItemTemplate="{StaticResource LadderStep}" Margin="0,8,0,4" Focusable="False">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <UniformGrid Rows="1" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                         </ItemsControl>
-                        <ProgressBar Value="{Binding CareerBarFraction, Mode=OneWay}" Style="{StaticResource RankProgress}" />
+                        <ProgressBar x:Name="XpBar" Value="{Binding CareerBarFraction, Mode=OneWay}" Style="{StaticResource RankProgress}" />
                         <DockPanel Margin="0,6,0,0">
                             <TextBlock DockPanel.Dock="Right" Text="{Binding CareerNextText}" Style="{StaticResource Hint}" />
                             <TextBlock Text="{Binding CareerXpTotalText}" Style="{StaticResource Hint}" />
@@ -192,33 +210,39 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="{Binding CareerOrdersValue}" FontSize="20" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding CareerOrdersValue}" FontSize="18" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding CareerOrdersLabel}" Style="{StaticResource Hint}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="14,0,0,0">
-                            <TextBlock Text="{Binding CareerScuValue}" FontSize="20" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding CareerScuValue}" FontSize="18" FontWeight="SemiBold" />
                             <TextBlock Text="SCU refined" Style="{StaticResource Hint}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="14,0,0,0">
-                            <TextBlock Text="{Binding CareerRocksValue}" FontSize="20" FontWeight="SemiBold" />
-                            <TextBlock Text="Rocks read" Style="{StaticResource Hint}" />
+                            <TextBlock Text="{Binding CareerPingsValue}" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock Text="Pings scanned" Style="{StaticResource Hint}" />
                         </StackPanel>
                         <StackPanel Grid.Column="3" Margin="14,0,0,0">
-                            <TextBlock Text="{Binding CareerEarnedText}" FontSize="20" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding CareerRocksValue}" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock Text="Rocks read" Style="{StaticResource Hint}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4" Margin="14,0,0,0">
+                            <TextBlock Text="{Binding CareerEarnedText}" FontSize="18" FontWeight="SemiBold" />
                             <TextBlock Text="Achievements" Style="{StaticResource Hint}" />
                         </StackPanel>
                         <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" />
                         <Border Grid.Column="2" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" />
                         <Border Grid.Column="3" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" />
+                        <Border Grid.Column="4" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" />
                     </Grid>
                 </Border>
 
-                <!-- ============================================================ where the XP came from -->
+                <!-- ============================================================ XP breakdown -->
                 <Border Style="{StaticResource Section}">
                     <StackPanel>
-                        <TextBlock Text="WHERE YOUR XP CAME FROM" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                        <TextBlock Text="XP BREAKDOWN" Style="{StaticResource Label}" Margin="0,0,0,6" />
                         <Border Height="8" CornerRadius="4" Background="{DynamicResource Field}" ClipToBounds="True">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -236,44 +260,60 @@
                             <Rectangle Width="8" Height="8" RadiusX="2" RadiusY="2" Fill="{DynamicResource Warn}" Margin="0,0,6,0" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding CareerScanLegend}" Style="{StaticResource Hint}" />
                         </StackPanel>
-                        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,10,0,0"
-                                   Text="Most XP comes from finished refinery orders, and rarer ore and bigger loads are worth more. Scanning adds a little, up to a quarter of your refinery XP. Orders you type in earn half. Clusters count from this version on. All of this stays on this PC." />
+
+                        <!-- The explanation is folded away; the toggle is grey with a small arrow that turns when it is open. -->
+                        <ToggleButton x:Name="XpInfoToggle" Cursor="Hand" HorizontalAlignment="Left" Margin="0,6,0,0" FocusVisualStyle="{x:Null}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="XP info" Style="{StaticResource Hint}" />
+                                        <Path Data="M0 0L4 4L8 0" Width="8" Height="5" Stroke="{DynamicResource Muted}" StrokeThickness="1.4"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="6,0,0,0" VerticalAlignment="Center"
+                                              x:Name="Chevron" RenderTransformOrigin="0.5,0.5">
+                                            <Path.RenderTransform>
+                                                <RotateTransform Angle="0" />
+                                            </Path.RenderTransform>
+                                        </Path>
+                                    </StackPanel>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Chevron" Property="RenderTransform">
+                                                <Setter.Value><RotateTransform Angle="180" /></Setter.Value>
+                                            </Setter>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <TextBlock x:Name="XpInfoText" Style="{StaticResource Hint}" Margin="0,6,0,0"
+                                   Visibility="{Binding IsChecked, ElementName=XpInfoToggle, Converter={StaticResource BoolToVisible}}"
+                                   Text="Refinery orders give most of your XP. Rarer ore and bigger loads pay more. Scanning adds a little, up to a quarter of your refinery XP. Typed orders pay half. Clusters count from this version on. It all stays on this PC." />
                     </StackPanel>
                 </Border>
 
                 <!-- ============================================================ achievements -->
                 <Border Style="{StaticResource Section}">
                     <StackPanel>
-                        <TextBlock Text="ACHIEVEMENTS" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                        <ItemsControl ItemsSource="{Binding CareerGroups}" Focusable="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="0,0,0,4">
-                                        <DockPanel Margin="0,0,0,6">
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Style="{StaticResource Hint}" />
-                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Hint}" />
-                                        </DockPanel>
-                                        <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource Badge}" Focusable="False">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <WrapPanel />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Hint}" TextAlignment="Right" TextWrapping="NoWrap" VerticalAlignment="Center">
+                                <Run x:Name="DetailName" FontWeight="SemiBold" Foreground="{DynamicResource Text}" /><Run x:Name="DetailRest" Text="Hover a badge to see what it asks." />
+                            </TextBlock>
+                            <TextBlock Text="ACHIEVEMENTS" Style="{StaticResource Label}" Margin="0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding CareerGroups}" ItemTemplate="{StaticResource GroupBlock}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Width="784" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
                         </ItemsControl>
-                        <TextBlock Style="{StaticResource Hint}" MinHeight="36" Margin="0,4,0,0">
-                            <Run x:Name="DetailName" FontWeight="SemiBold" Foreground="{DynamicResource Text}" /><Run x:Name="DetailRest" Text="Hover a badge to see what it asks." />
-                        </TextBlock>
                     </StackPanel>
                 </Border>
 
                 <!-- ============================================================ latest XP -->
                 <Border Style="{StaticResource Section}" BorderThickness="0">
                     <StackPanel>
-                        <TextBlock Text="LATEST XP" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="LATEST XP" Style="{StaticResource Label}" Margin="0,0,0,4" />
                         <ItemsControl ItemsSource="{Binding CareerLog}" ItemTemplate="{StaticResource LogLine}" Focusable="False" />
                         <TextBlock Text="Finished orders show up here.">
                             <TextBlock.Style>

@@ -190,7 +190,7 @@ public class UiRenderTests
             var page = Below<ContentControl>(window).First(c => ReferenceEquals(c.Content, window.Shell.View));
             var pipBox = pip.TransformToAncestor(window).TransformBounds(new Rect(pip.RenderSize));
             var pageBox = page.TransformToAncestor(window).TransformBounds(new Rect(page.RenderSize));
-            Draw(window, 1280, 900, "career-pip.png");
+            Draw(pip, (int)pip.ActualWidth, (int)pip.ActualHeight, "career-pip.png");
             window.Close();
 
             Assert.InRange(pipBox.Width, 240, 300);
@@ -214,7 +214,7 @@ public class UiRenderTests
 
                 vm.ToggleCareerPanel();
                 window.UpdateLayout();
-                Draw(window, 1280, height, $"career-panel-{height}.png");
+                Draw(panel, 820, (int)panel.ActualHeight, $"career-panel-{height}.png");
 
                 var pip = Below<CareerPip>(window).Single();
                 var pipBox = pip.TransformToAncestor(window).TransformBounds(new Rect(pip.RenderSize));
@@ -226,6 +226,87 @@ public class UiRenderTests
                 Assert.True(box.Bottom <= pipBox.Top + 1, $"panel {box} overlaps the pip {pipBox} at {height}");
                 Assert.True(box.Top >= 0 && box.Right <= 1280 + 1 && box.Bottom <= content + 1, $"panel {box} leaves the window at {height}");
             }
+        });
+    }
+
+    [Fact]
+    public void The_rank_ladder_and_the_xp_bar_share_their_left_and_right_edges()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            var panel = Below<CareerPanel>(window).Single();
+            var steps = Below<Border>((FrameworkElement)panel.FindName("Ladder")).Where(b => b.DataContext is CareerLadderStep).ToList();
+            var bar = (FrameworkElement)panel.FindName("XpBar");
+            var barBox = bar.TransformToAncestor(panel).TransformBounds(new Rect(bar.RenderSize));
+            var left = steps.Min(b => b.TransformToAncestor(panel).TransformBounds(new Rect(b.RenderSize)).Left);
+            var right = steps.Max(b => b.TransformToAncestor(panel).TransformBounds(new Rect(b.RenderSize)).Right);
+            window.Close();
+
+            Assert.InRange(barBox.Left - left, -0.5, 0.5);
+            Assert.InRange(barBox.Right - right, -0.5, 0.5);
+        });
+    }
+
+    [Fact]
+    public void The_rank_ladder_and_the_xp_bar_are_different_colours()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            var panel = Below<CareerPanel>(window).Single();
+            var reached = Below<Border>((FrameworkElement)panel.FindName("Ladder")).First(b => b.DataContext is CareerLadderStep { Reached: true, Current: false });
+            var bar = (ProgressBar)panel.FindName("XpBar");
+            bar.ApplyTemplate();
+            var indicator = (Border)bar.Template.FindName("PART_Indicator", bar);
+            var ladderColour = ((SolidColorBrush)reached.Background).Color;
+            var barColour = ((SolidColorBrush)indicator.Background).Color;
+            window.Close();
+
+            Assert.NotEqual(barColour, ladderColour);
+        });
+    }
+
+    [Fact]
+    public void The_xp_info_stays_folded_until_it_is_opened()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            var panel = Below<CareerPanel>(window).Single();
+            var toggle = (ToggleButton)panel.FindName("XpInfoToggle");
+            var text = (UIElement)panel.FindName("XpInfoText");
+            var folded = text.Visibility;
+
+            toggle.IsChecked = true;
+            var opened = text.Visibility;
+            window.Close();
+
+            Assert.Equal(Visibility.Collapsed, folded);
+            Assert.Equal(Visibility.Visible, opened);
+        });
+    }
+
+    [Fact]
+    public void The_career_panel_fits_the_default_window_without_scrolling()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            var panel = Below<CareerPanel>(window).Single();
+            var scroll = Below<ScrollViewer>(panel).First();
+            var overflow = scroll.ExtentHeight - scroll.ViewportHeight;
+            window.Close();
+
+            Assert.True(overflow <= 0.5, $"the panel is {overflow:0} px taller than the window leaves room for");
         });
     }
 
