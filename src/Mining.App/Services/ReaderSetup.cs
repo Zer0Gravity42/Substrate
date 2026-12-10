@@ -290,7 +290,7 @@ public sealed class ReaderSetup : IDisposable
             + (twoReader ? $" + {font.Templates.Count} font" : "")
             + $" digit, {icons.Templates.Count} icon, {panelSet.Templates.Count} panel");
 
-        return new ReaderSetup(new ScaleAwarePingReader(ping, uiHeight), panel, warnings, text.ToString(), ocr, twoReader, mode,
+        return new ReaderSetup(new ScaleAwarePingReader(new StillValueFilter(ping), uiHeight), panel, warnings, text.ToString(), ocr, twoReader, mode,
             untrained, pingDigits, status) { PingTemplates = templates };
     }
 
