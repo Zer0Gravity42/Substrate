@@ -57,15 +57,24 @@ public class CareerRulesTests
     }
 
     [Fact]
+    public void Rock_Library_asks_for_a_thousand_rocks_and_Cluster_Miner_keeps_the_big_cluster_ask()
+    {
+        Assert.Equal(1000, Find("Rock Library").Threshold);
+        Assert.Equal("Scan 1,000 rocks", Find("Rock Library").Ask);
+        Assert.Equal(Metric.BiggestCluster, Find("Cluster Miner").Metric);
+        Assert.Equal(6, Find("Cluster Miner").Threshold);
+    }
+
+    [Fact]
     public void Hidden_ones_are_Pebble_Mostly_Filler_and_Patient()
     {
         Assert.Equal(["Pebble", "Mostly Filler", "Patient"], CareerRules.Achievements.Where(a => a.Hidden).Select(a => a.Name));
     }
 
     [Fact]
-    public void Bright_Band_is_the_only_optional_one()
+    public void Stuff_of_Legend_is_the_only_optional_one()
     {
-        Assert.Equal(["Bright Band"], CareerRules.Achievements.Where(a => a.Optional).Select(a => a.Name));
+        Assert.Equal(["Stuff of Legend"], CareerRules.Achievements.Where(a => a.Optional).Select(a => a.Name));
     }
 
     [Theory]
