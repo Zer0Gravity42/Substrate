@@ -66,8 +66,8 @@ public static class CareerRules
 
     public static IReadOnlyList<Achievement> Achievements { get; } =
     [
-        new("a01", "Echo", Prospecting, "Find 12 clusters", Metric.DistinctClusters, 12, 10, XpBucket.Survey),
-        new("a02", "Sounding", Prospecting, "Find 40 clusters", Metric.DistinctClusters, 40, 25, XpBucket.Survey),
+        new("a01", "Blip", Prospecting, "Find 12 clusters", Metric.DistinctClusters, 12, 10, XpBucket.Survey),
+        new("a02", "Bearing", Prospecting, "Find 40 clusters", Metric.DistinctClusters, 40, 25, XpBucket.Survey),
         new("a03", "Survey Line", Prospecting, "Find 150 clusters", Metric.DistinctClusters, 150, 60, XpBucket.Survey),
         new("a04", "Deep Survey", Prospecting, "Find 500 clusters", Metric.DistinctClusters, 500, 150, XpBucket.Survey),
         new("a05", "Long Range", Prospecting, "Find 1,500 clusters", Metric.DistinctClusters, 1500, 400, XpBucket.Survey),

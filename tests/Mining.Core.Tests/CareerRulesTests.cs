@@ -41,7 +41,7 @@ public class CareerRulesTests
         Assert.Equal(2150, CareerRules.Achievements.Where(a => a.Bucket == XpBucket.Refinery).Sum(a => a.Xp));
         Assert.Equal(1685, CareerRules.Achievements.Where(a => a.Bucket == XpBucket.Survey).Sum(a => a.Xp));
         Assert.Equal(1000, Find("Flawless").Xp);
-        Assert.Equal(10, Find("Echo").Xp);
+        Assert.Equal(10, Find("Blip").Xp);
         Assert.Equal(400, Find("Long Range").Xp);
     }
 

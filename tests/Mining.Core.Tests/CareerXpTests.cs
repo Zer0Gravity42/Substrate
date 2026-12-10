@@ -83,7 +83,7 @@ public class CareerXpTests
     {
         var ledger = new[] { E("o1:0", "Iron", 90) }; // 100 refinery XP
         var counts = new CareerCounts { DistinctClusters = 20 }; // 40 survey XP
-        var earned = CareerRules.Achievements.Where(a => a.Name is "First Batch" or "Echo").ToList(); // +10 refinery, +10 survey
+        var earned = CareerRules.Achievements.Where(a => a.Name is "First Batch" or "Blip").ToList(); // +10 refinery, +10 survey
 
         var t = CareerXp.Totals(ledger, counts, earned);
 
