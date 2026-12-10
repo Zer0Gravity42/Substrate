@@ -8,17 +8,17 @@
     <Button Click="OnClick" Cursor="Hand" ToolTip="{Binding CareerPipTip}" AutomationProperties.Name="Open your mining career">
         <Button.Template>
             <ControlTemplate TargetType="Button">
-                <Grid Width="244">
+                <Grid Width="258">
                 <!-- The shadow sits on its own layer so the pip text is not drawn through an effect. -->
-                <Border CornerRadius="28" Background="{DynamicResource Card}">
+                <Border CornerRadius="31" Background="{DynamicResource Card}">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.35" Color="Black" />
                     </Border.Effect>
                 </Border>
-                <Border x:Name="Face" Padding="8,8,14,8" CornerRadius="28" BorderThickness="1"
+                <Border x:Name="Face" Padding="8,8,15,8" CornerRadius="31" BorderThickness="1"
                         Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}">
                     <DockPanel>
-                        <Grid DockPanel.Dock="Left" Width="40" Height="40" Margin="0,0,10,0">
+                        <Grid DockPanel.Dock="Left" Width="43" Height="43" Margin="0,0,11,0">
                             <Ellipse Fill="{DynamicResource Raised}" Stroke="{DynamicResource Accent}" StrokeThickness="2" />
                             <!-- Signed in to Discord: the picture fills the circle and the rank number moves to a small badge at its lower right. -->
                             <Ellipse Margin="2" Visibility="{Binding DiscordSignedIn, Converter={StaticResource BoolToVisible}}">
@@ -26,7 +26,7 @@
                                     <ImageBrush ImageSource="{Binding DiscordAvatar}" Stretch="UniformToFill" />
                                 </Ellipse.Fill>
                             </Ellipse>
-                            <TextBlock Text="{Binding CareerRankNumber}" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CareerRankNumber}" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Style.Triggers>
@@ -47,7 +47,7 @@
                                      Visibility="{Binding CareerHasNew, Converter={StaticResource BoolToVisible}}" />
                         </Grid>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{Binding CareerRankText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding CareerRankText}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding CareerXpText}" Style="{StaticResource Hint}" FontSize="11" Margin="0,1,0,5" />
                             <Grid Height="5">
                                 <Border Background="{DynamicResource Edge}" Opacity="0.45" CornerRadius="2.5" />
