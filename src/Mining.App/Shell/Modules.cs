@@ -19,6 +19,7 @@ public static class Modules
             new("loadout", "Loadout", "laser-head", ModuleZone.Main, () => new LoadoutPage()),
             new("ships", "Ships", "loadout-ship", ModuleZone.Main, () => new ShipEditorPage()),
             new("refinery", "Refinery", "refinery", ModuleZone.Main, () => new RefineryPage(), refineryDone),
+            new("career", "Career", "quality", ModuleZone.Main, () => new CareerPage()),
         ];
         if (debug)
             modules.Add(new("reader", "Reader", "reader-ok", ModuleZone.Main, () => new ReaderPage()));

@@ -95,7 +95,7 @@ public static class CareerRules
         new("a27", "Flawless", Quality, "Refine an order at quality 1000", Metric.PerfectOrders, 1, 1000, XpBucket.Refinery),
         new("a28", "Pebble", Hidden, "Finish an order under 1 SCU", Metric.Pebbles, 1, 25, XpBucket.Refinery, Hidden: true),
         new("a29", "Mostly Filler", Hidden, "Scan a rock that is over 80% inert", Metric.RocksOver80Inert, 1, 25, XpBucket.Survey, Hidden: true),
-        new("a30", "Patient", Hidden, "Finish a read order that took 24 hours or more", Metric.PatientOrders, 1, 60, XpBucket.Refinery, Hidden: true),
+        new("a30", "Patient", Hidden, "Finish an order read off the terminal that took 24 hours or more", Metric.PatientOrders, 1, 60, XpBucket.Refinery, Hidden: true),
     ];
 
     /// <summary>The rank number (1 to 15) for an XP total: the highest step reached.</summary>
