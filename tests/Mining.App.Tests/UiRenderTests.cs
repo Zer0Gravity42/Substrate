@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -160,28 +161,99 @@ public class UiRenderTests
         }
     }
 
+    private static MainWindow CareerWindow(int height, out MainViewModel vm)
+    {
+        var settings = new Settings();
+        vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+        var ledger = new Mining.Core.Refining.RefineryLedger();
+        for (var i = 1; i <= 6; i++)
+            ledger.Add(new Mining.Core.Refining.LedgerEntry($"o{i}:0", "2026-12-09", "Levski", "Dinyx Solventation", i % 2 == 0 ? "Stileron" : "Iron", 905, 32, null, null, null, 60, false));
+        vm.RefineryLedger = ledger;
+        vm.CareerTracker = new Mining.Core.Career.CareerTracker(new Mining.Core.Career.CareerStore(null));
+        var window = new MainWindow(vm, (_, _) => false)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+            Width = 1280, Height = height,
+        };
+        window.Show();
+        window.UpdateLayout();
+        return window;
+    }
+
     [Fact]
-    public void The_career_pip_never_covers_the_page()
+    public void The_career_pip_floats_in_the_bottom_right_corner_at_the_mockup_size()
     {
         Ui.Value.Invoke(() =>
         {
-            var vm = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default);
-            var window = new MainWindow(vm, (_, _) => false)
-            {
-                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
-                Width = 1280, Height = 900,
-            };
-            window.Show();
-            window.UpdateLayout();
-
+            var window = CareerWindow(900, out _);
             var pip = Below<CareerPip>(window).Single();
             var page = Below<ContentControl>(window).First(c => ReferenceEquals(c.Content, window.Shell.View));
             var pipBox = pip.TransformToAncestor(window).TransformBounds(new Rect(pip.RenderSize));
             var pageBox = page.TransformToAncestor(window).TransformBounds(new Rect(page.RenderSize));
+            Draw(window, 1280, 900, "career-pip.png");
             window.Close();
 
-            Assert.True(pipBox.Width > 0 && pipBox.Height > 0, "the pip is drawn");
-            Assert.True(pipBox.Top >= pageBox.Bottom, $"the pip {pipBox} overlaps the page {pageBox}");
+            Assert.InRange(pipBox.Width, 240, 300);
+            Assert.InRange(pipBox.Height, 50, 80);
+            // It floats: it sits inside the page area (taking none of its height) and hugs the right and bottom edges.
+            Assert.True(pipBox.Bottom <= pageBox.Bottom + 1 && pipBox.Top >= pageBox.Bottom - 100, $"pip {pipBox} page {pageBox}");
+            Assert.True(pipBox.Right <= pageBox.Right + 1 && pipBox.Right >= pageBox.Right - 30, $"pip {pipBox} page {pageBox}");
+        });
+    }
+
+    [Fact]
+    public void The_career_panel_pulls_up_above_the_pip_and_stays_inside_the_window()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            foreach (var height in new[] { 900, 600 })
+            {
+                var window = CareerWindow(height, out var vm);
+                var panel = Below<CareerPanel>(window).Single();
+                Assert.False(panel.IsVisible, "the panel starts closed");
+
+                vm.ToggleCareerPanel();
+                window.UpdateLayout();
+                Draw(window, 1280, height, $"career-panel-{height}.png");
+
+                var pip = Below<CareerPip>(window).Single();
+                var pipBox = pip.TransformToAncestor(window).TransformBounds(new Rect(pip.RenderSize));
+                var box = panel.TransformToAncestor(window).TransformBounds(new Rect(panel.RenderSize));
+                var content = ((FrameworkElement)window.Content).ActualHeight;
+                window.Close();
+
+                Assert.True(panel.RenderSize.Width >= 560, $"panel is {panel.RenderSize.Width} wide");
+                Assert.True(box.Bottom <= pipBox.Top + 1, $"panel {box} overlaps the pip {pipBox} at {height}");
+                Assert.True(box.Top >= 0 && box.Right <= 1280 + 1 && box.Bottom <= content + 1, $"panel {box} leaves the window at {height}");
+            }
+        });
+    }
+
+    [Fact]
+    public void Escape_and_a_click_elsewhere_close_the_career_panel_but_a_click_inside_does_not()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var window = CareerWindow(900, out var vm);
+            var panel = Below<CareerPanel>(window).Single();
+            var page = (FrameworkElement)window.Shell.View;
+
+            void Click(FrameworkElement target) => target.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            { RoutedEvent = UIElement.PreviewMouseDownEvent, Source = target });
+
+            vm.ToggleCareerPanel();
+            window.UpdateLayout();
+            Click(panel);
+            Assert.True(vm.CareerPanelOpen, "a click inside the panel keeps it open");
+
+            Click(page);
+            Assert.False(vm.CareerPanelOpen, "a click on the page closes it");
+
+            vm.ToggleCareerPanel();
+            window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, Environment.TickCount, Key.Escape)
+            { RoutedEvent = Keyboard.KeyDownEvent });
+            Assert.False(vm.CareerPanelOpen, "Escape closes it");
+            window.Close();
         });
     }
 

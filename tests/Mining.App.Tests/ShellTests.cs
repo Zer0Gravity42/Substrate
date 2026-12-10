@@ -101,7 +101,7 @@ public class ShellTests
     public void The_apps_modules_are_the_pages_it_has_today()
     {
         var shell = new ShellViewModel(Modules.Default());
-        Assert.Equal(["scan", "ores", "loadout", "ships", "refinery", "career"], shell.Main.Select(i => i.Id));
+        Assert.Equal(["scan", "ores", "loadout", "ships", "refinery"], shell.Main.Select(i => i.Id));
         Assert.Equal(["settings"], shell.Foot.Select(i => i.Id));
         Assert.All(shell.Items, i => Assert.True(IconData.All.ContainsKey(i.Icon), i.Icon));
     }
@@ -110,7 +110,7 @@ public class ShellTests
     public void The_reader_page_is_only_there_in_debug_mode()
     {
         var shell = new ShellViewModel(Modules.Default(debug: true));
-        Assert.Equal(["scan", "ores", "loadout", "ships", "refinery", "career", "reader"], shell.Main.Select(i => i.Id));
+        Assert.Equal(["scan", "ores", "loadout", "ships", "refinery", "reader"], shell.Main.Select(i => i.Id));
         Assert.All(shell.Items, i => Assert.True(IconData.All.ContainsKey(i.Icon), i.Icon));
     }
 }
