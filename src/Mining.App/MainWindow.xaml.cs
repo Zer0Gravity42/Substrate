@@ -56,6 +56,9 @@ public partial class MainWindow : Window
         {
             if (IsVisible) viewModel.ShowStatsNoticeIfNeeded();
         };
+        viewModel.ConfirmUnlink = () => MessageBox.Show(this,
+            "This deletes your career, stats and refinery orders stored online for your Discord account, and signs you out. What's on this PC stays. This can't be undone.",
+            "Unlink Discord", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
         viewModel.ChooseExportPath = ChooseExportPath;
         viewModel.RevealRequested = Reveal;
         // Enter commits a text field (they save on losing focus).

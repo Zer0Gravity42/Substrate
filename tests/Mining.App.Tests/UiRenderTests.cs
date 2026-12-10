@@ -201,6 +201,74 @@ public class UiRenderTests
         });
     }
 
+    private sealed class NoServer : Mining.Core.Account.IAccountApi
+    {
+        public Task<Mining.Core.Account.LinkResult> LinkAsync(string c, string v, string r, string? i, CancellationToken t) => Task.FromResult(new Mining.Core.Account.LinkResult(Mining.Core.Account.ApiResult.Retry));
+        public Task<Mining.Core.Account.ApiReply<Mining.Core.Account.AccountInfo>> GetAsync(string k, CancellationToken t) => Task.FromResult(new Mining.Core.Account.ApiReply<Mining.Core.Account.AccountInfo>(Mining.Core.Account.ApiResult.Retry));
+        public Task<Mining.Core.Account.ApiResult> PutSaveAsync(string k, string j, CancellationToken t) => Task.FromResult(Mining.Core.Account.ApiResult.Retry);
+        public Task<Mining.Core.Account.ApiReply<string>> GetSaveAsync(string k, CancellationToken t) => Task.FromResult(new Mining.Core.Account.ApiReply<string>(Mining.Core.Account.ApiResult.Retry));
+        public Task<Mining.Core.Account.ApiResult> SignOutAsync(string k, CancellationToken t) => Task.FromResult(Mining.Core.Account.ApiResult.Ok);
+        public Task<Mining.Core.Account.ApiResult> DeleteAsync(string k, CancellationToken t) => Task.FromResult(Mining.Core.Account.ApiResult.Ok);
+    }
+
+    private sealed class Plain : Mining.Core.Account.IProtector
+    {
+        public byte[] Protect(byte[] d) => d;
+        public byte[] Unprotect(byte[] d) => d;
+    }
+
+    [Fact]
+    public void Signed_in_to_discord_the_pip_shows_the_picture_with_the_rank_on_a_small_badge()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "discord-pip-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var profile = new Mining.Core.Account.DiscordProfile("80351110224678912", "pilot", "Pilot One", "abc");
+            var store = new Mining.Core.Account.AccountStore(Path.Combine(dir, "account.json"), new Plain());
+            store.Save(new Mining.Core.Account.AccountFile { Token = "t", Profile = profile });
+            // A small orange picture where the service keeps the avatar.
+            var pixels = new WriteableBitmap(8, 8, 96, 96, PixelFormats.Bgra32, null);
+            var orange = Enumerable.Repeat(new byte[] { 0x20, 0x80, 0xF0, 0xFF }, 64).SelectMany(b => b).ToArray();
+            pixels.WritePixels(new Int32Rect(0, 0, 8, 8), orange, 32, 0);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(pixels));
+            using (var file = File.Create(Path.Combine(dir, "discord-80351110224678912-abc.png"))) encoder.Save(file);
+            var files = new Mining.Core.Account.CloudRestore.Files(Path.Combine(dir, "p.json"), Path.Combine(dir, "l.json"), Path.Combine(dir, "s.json"), Path.Combine(dir, "c.json"));
+            var account = new Mining.App.Services.AccountService(store, new NoServer(), files, dir, new System.Net.Http.HttpClient(), "123", _ => { }, () => null);
+
+            Ui.Value.Invoke(() =>
+            {
+                var window = CareerWindow(900, out var vm);
+                var pip = Below<CareerPip>(window).Single();
+                var bigNumberBefore = Below<TextBlock>(pip).Count(t => t.IsVisible && t.FontSize >= 15 && t.Text == vm.CareerRankNumber);
+
+                vm.Account = account;
+                window.UpdateLayout();
+                Draw(pip, (int)pip.ActualWidth, (int)pip.ActualHeight, "career-pip-discord.png");
+                var pictures = Below<System.Windows.Shapes.Ellipse>(pip).Count(e => e.IsVisible && e.Fill is ImageBrush { ImageSource: not null });
+                var bigNumberAfter = Below<TextBlock>(pip).Count(t => t.IsVisible && t.FontSize >= 15 && t.Text == vm.CareerRankNumber);
+                var badge = Below<TextBlock>(pip).Count(t => t.IsVisible && t.FontSize < 15 && t.Text == vm.CareerRankNumber);
+
+                vm.ToggleCareerPanel();
+                window.UpdateLayout();
+                var panel = Below<CareerPanel>(window).Single();
+                var signInShown = Below<Button>(panel).Any(b => b.IsVisible && Equals(b.Content, "Sign in with Discord"));
+                window.Close();
+
+                Assert.Equal(1, bigNumberBefore);
+                Assert.Equal(1, pictures);
+                Assert.Equal(0, bigNumberAfter);
+                Assert.Equal(1, badge);
+                Assert.False(signInShown, "the panel's sign-in button hides once signed in");
+            });
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch (IOException) { }
+        }
+    }
+
     [Fact]
     public void The_career_panel_pulls_up_above_the_pip_and_stays_inside_the_window()
     {

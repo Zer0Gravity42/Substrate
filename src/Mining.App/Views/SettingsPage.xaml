@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:svc="clr-namespace:Mining.App.Services">
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisible" />
         <!-- A row inside an option that depends on the one above it: indented, greyed out with it. -->
         <Style x:Key="Indent" TargetType="StackPanel">
             <Setter Property="Margin" Value="26,0,0,4" />
@@ -105,6 +106,43 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <TextBlock Text="These numbers stay on this PC. A rock you scan again within 10 minutes counts once. The app can't see a rock break, so it counts the rocks you scanned." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="DISCORD" Style="{StaticResource Label}" />
+                            <TextBlock Text="{Binding DiscordIntro}" TextWrapping="Wrap" />
+                            <DockPanel Margin="0,10,0,0" Visibility="{Binding DiscordSignedIn, Converter={StaticResource BoolToVisible}}">
+                                <Ellipse Width="36" Height="36" Margin="0,0,10,0" Stroke="{DynamicResource Accent}" StrokeThickness="1.5">
+                                    <Ellipse.Fill>
+                                        <ImageBrush ImageSource="{Binding DiscordAvatar}" Stretch="UniformToFill" />
+                                    </Ellipse.Fill>
+                                </Ellipse>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DiscordName}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding DiscordSavedLine}" Style="{StaticResource Hint}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <WrapPanel Margin="0,10,0,0">
+                                <Button Content="Sign in with Discord" Command="{Binding SignInDiscordCommand}" IsEnabled="{Binding DiscordAvailable}" Margin="0,0,6,6">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DiscordSignedIn}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="Save now" Command="{Binding SaveDiscordNowCommand}" Margin="0,0,6,6"
+                                        Visibility="{Binding DiscordSignedIn, Converter={StaticResource BoolToVisible}}" />
+                                <Button Content="Sign out" Command="{Binding SignOutDiscordCommand}" Margin="0,0,6,6"
+                                        Visibility="{Binding DiscordSignedIn, Converter={StaticResource BoolToVisible}}" />
+                                <Button Content="Unlink and delete online data" Command="{Binding UnlinkDiscordCommand}" Margin="0,0,6,6"
+                                        Visibility="{Binding DiscordSignedIn, Converter={StaticResource BoolToVisible}}" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding DiscordStatus}" TextWrapping="Wrap" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource CardBorder}">

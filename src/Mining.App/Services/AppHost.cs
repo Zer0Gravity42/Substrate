@@ -85,6 +85,7 @@ public sealed class AppHost : IDisposable
     private readonly Mining.Core.Stats.MiningStats? _stats;
     private readonly DispatcherTimer? _statsTimer;
     private readonly StatsService? _statsService; // its own task; never the read thread
+    private readonly AccountService? _account; // the optional Discord link; null in a replay
     /// <summary>The game build from the head of Game.log, and the star system the log last named (null until it does).</summary>
     private volatile string? _gameBuild;
     private volatile string? _logSystem;
@@ -117,6 +118,8 @@ public sealed class AppHost : IDisposable
         _upload.StatusChanged += () => Post(() => ViewModel.UploadStatusText = _upload.Status);
         ViewModel.SendUploadNow = _upload.SendNow;
         _upload.Start();
+        // An online save found at Discord sign-in is merged into the career files now, before anything loads them.
+        var restored = IsReplay ? Mining.Core.Account.CloudRestore.Outcome.None : Mining.Core.Account.CloudRestore.ApplyPending(paths.CareerFiles);
         if (!IsReplay)
         {
             _stats = Mining.Core.Stats.MiningStats.Load(paths.Stats, catalog);
@@ -168,6 +171,7 @@ public sealed class AppHost : IDisposable
                     });
                 }
                 _stats.SaveIfChanged();
+                if (_account is { SignedIn: true } linked) _ = Task.Run(() => linked.SaveIfDueAsync(CancellationToken.None));
             };
         }
         var ledger = new Mining.Core.Refining.RefineryLedger(IsReplay ? null : paths.RefineryLedger);
@@ -221,6 +225,21 @@ public sealed class AppHost : IDisposable
             ViewModel.AddReaderWarning(ledgerProblem);
         if (careerStore.LoadProblem is { } careerProblem)
             ViewModel.AddReaderWarning(careerProblem);
+        if (!IsReplay)
+        {
+            // Discord sign-in is optional: signed out, this does nothing and nothing leaves the PC because of it.
+            var account = _account = new AccountService(new Mining.Core.Account.AccountStore(paths.Account, new Mining.Core.Account.DpapiProtector()),
+                new Mining.Core.Account.AccountApi(_http, UploadService.Worker), paths.CareerFiles, paths.Root, _http,
+                Mining.Core.Account.DiscordSettings.ClientId, OpenInBrowser, () => _settings.Snapshot().StatsInstallId);
+            account.Changed += () => Post(ViewModel.AccountChanged);
+            ViewModel.Account = account;
+            if (account.LoadProblem is { } accountProblem) ViewModel.AddReaderWarning(accountProblem);
+            if (restored == Mining.Core.Account.CloudRestore.Outcome.Applied)
+                ViewModel.Notify("Your online career was added to this PC. The old files were kept as .before-restore.");
+            else if (restored == Mining.Core.Account.CloudRestore.Outcome.Bad)
+                ViewModel.AddReaderWarning("The online career saved for this PC could not be read, so it was set aside.");
+            if (account.SignedIn) _ = Task.Run(() => account.LoadAvatarAsync(CancellationToken.None));
+        }
         if (_career.SaveProblem is { } careerSaveProblem)
             ViewModel.AddReaderWarning(careerSaveProblem);
 
@@ -915,8 +934,28 @@ public sealed class AppHost : IDisposable
             stats.Checkpoint(DateTime.UtcNow);
             stats.SaveIfChanged();
         }
+        // Signed in to Discord: one short try to save the career online (only when it changed).
+        if (_account is { SignedIn: true } account)
+        {
+            try
+            {
+                using var close = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+                Task.Run(() => account.SaveNowAsync(close.Token)).Wait(TimeSpan.FromSeconds(4));
+            }
+            catch (Exception)
+            {
+                // Closing: what was not saved goes next time.
+            }
+        }
         _wgc?.Dispose();
         _http.Dispose();
+    }
+
+    /// <summary>Opens a web page in the player's own browser.</summary>
+    private static void OpenInBrowser(string url)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
     }
 
     /// <summary>
