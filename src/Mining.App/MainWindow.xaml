@@ -75,6 +75,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <!-- Always there: what the reader is doing, in a line -->
@@ -147,8 +148,8 @@
             <!-- The page of the module chosen in the rail -->
             <ContentControl Grid.Row="2" Content="{Binding Shell.View, ElementName=Root}" IsTabStop="False" />
 
-            <!-- The career pip: always in the bottom right, over the page; it opens the Career page. -->
-            <views:CareerPip Grid.Row="0" Grid.RowSpan="3" HorizontalAlignment="Right" VerticalAlignment="Bottom" Panel.ZIndex="10" />
+            <!-- The career pip: always in the bottom right, under the page so it never covers it; it opens the Career page. -->
+            <views:CareerPip Grid.Row="3" HorizontalAlignment="Right" Margin="0,4,0,0" />
         </Grid>
     </Grid>
 </Window>

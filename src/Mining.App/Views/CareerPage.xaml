@@ -59,7 +59,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,0,80">
+        <StackPanel>
 
             <!-- ============================================================ rank -->
             <Border Style="{StaticResource CardBorder}">
@@ -77,7 +77,7 @@
                     <TextBlock Text="{Binding CareerSplitText}" Style="{StaticResource Hint}" Margin="0,10,0,0" />
                     <TextBlock Text="{Binding CareerOrdersText}" Style="{StaticResource Hint}" Margin="0,2,0,0" />
                     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,10,0,0"
-                               Text="Most XP comes from finished refinery orders, and rarer ore and bigger loads are worth more. Scanning adds a little, up to a quarter of your refinery XP. Orders you type in earn half. All of this stays on this PC." />
+                               Text="Most XP comes from finished refinery orders, and rarer ore and bigger loads are worth more. Scanning adds a little, up to a quarter of your refinery XP. Orders you type in earn half. Clusters count from this version on. All of this stays on this PC." />
                 </StackPanel>
             </Border>
 

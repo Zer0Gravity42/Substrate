@@ -150,6 +150,41 @@ public class UiRenderTests
     }
 
 
+    private static IEnumerable<T> Below<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T hit) yield return hit;
+            foreach (var deeper in Below<T>(child)) yield return deeper;
+        }
+    }
+
+    [Fact]
+    public void The_career_pip_never_covers_the_page()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var vm = new MainViewModel(() => new Settings(), _ => { }, OreCatalog.Default);
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.UpdateLayout();
+
+            var pip = Below<CareerPip>(window).Single();
+            var page = Below<ContentControl>(window).First(c => ReferenceEquals(c.Content, window.Shell.View));
+            var pipBox = pip.TransformToAncestor(window).TransformBounds(new Rect(pip.RenderSize));
+            var pageBox = page.TransformToAncestor(window).TransformBounds(new Rect(page.RenderSize));
+            window.Close();
+
+            Assert.True(pipBox.Width > 0 && pipBox.Height > 0, "the pip is drawn");
+            Assert.True(pipBox.Top >= pageBox.Bottom, $"the pip {pipBox} overlaps the page {pageBox}");
+        });
+    }
+
     [Fact]
     public void The_ships_page_draws_each_ship_from_above_with_its_markers()
     {

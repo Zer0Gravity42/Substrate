@@ -8,30 +8,33 @@
     <Button Click="OnClick" Cursor="Hand" ToolTip="Your mining career" AutomationProperties.Name="Open your mining career">
         <Button.Template>
             <ControlTemplate TargetType="Button">
-                <Border x:Name="Face" Width="244" Padding="8,8,14,8" CornerRadius="28" BorderThickness="1"
+                <!-- One slim line, so the footer row it sits in takes as little height from the pages as it can. -->
+                <Border x:Name="Face" Width="244" Padding="3,2,14,2" CornerRadius="15" BorderThickness="1"
                         Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}">
                     <Border.Effect>
-                        <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.35" Color="Black" />
+                        <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.3" Color="Black" />
                     </Border.Effect>
                     <DockPanel>
-                        <Grid DockPanel.Dock="Left" Width="40" Height="40" Margin="0,0,10,0">
-                            <Ellipse Fill="{DynamicResource Raised}" Stroke="{DynamicResource Accent}" StrokeThickness="2" />
-                            <TextBlock Text="{Binding CareerRankNumber}" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            <Ellipse Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-1,0"
-                                     Fill="{DynamicResource Accent}" Stroke="{DynamicResource Card}" StrokeThickness="2"
+                        <Grid DockPanel.Dock="Left" Width="24" Height="24" Margin="0,0,8,0">
+                            <Ellipse Fill="{DynamicResource Raised}" Stroke="{DynamicResource Accent}" StrokeThickness="1.5" />
+                            <TextBlock Text="{Binding CareerRankNumber}" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0"
+                                     Fill="{DynamicResource Accent}" Stroke="{DynamicResource Card}" StrokeThickness="1.5"
                                      Visibility="{Binding CareerHasNew, Converter={StaticResource BoolToVisible}}" />
                         </Grid>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{Binding CareerRankText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding CareerXpText}" Style="{StaticResource Hint}" FontSize="11" Margin="0,1,0,5" />
-                            <Grid Height="5">
-                                <Border Background="{DynamicResource Edge}" Opacity="0.45" CornerRadius="2.5" />
-                                <ProgressBar Value="{Binding CareerBarFraction, Mode=OneWay}" Minimum="0" Maximum="1" Height="5">
+                            <DockPanel>
+                                <TextBlock Text="{Binding CareerXpText}" Style="{StaticResource Hint}" FontSize="11" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                <TextBlock Text="{Binding CareerRankText}" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <Grid Height="3" Margin="0,3,0,0">
+                                <Border Background="{DynamicResource Edge}" Opacity="0.45" CornerRadius="1.5" />
+                                <ProgressBar Value="{Binding CareerBarFraction, Mode=OneWay}" Minimum="0" Maximum="1" Height="3">
                                     <ProgressBar.Template>
                                         <ControlTemplate TargetType="ProgressBar">
                                             <Grid>
                                                 <Border x:Name="PART_Track" Background="Transparent" />
-                                                <Border x:Name="PART_Indicator" Background="{DynamicResource Accent}" CornerRadius="2.5" HorizontalAlignment="Left" />
+                                                <Border x:Name="PART_Indicator" Background="{DynamicResource Accent}" CornerRadius="1.5" HorizontalAlignment="Left" />
                                             </Grid>
                                         </ControlTemplate>
                                     </ProgressBar.Template>
