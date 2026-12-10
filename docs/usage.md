@@ -217,7 +217,7 @@ starts, and the files it changes are kept as `*.before-restore` beside them. Not
 taken in that online copy.
 
 The profile card (Settings > Discord > Show what I'm doing on my Discord profile) is on by default. While Star Citizen
-runs and the Discord app is open, your profile shows "Mining in <system>" and your rank, with a timer. It talks only to
+runs and the Discord app is open, your profile shows "Mining in Stanton" (or whichever system you are in) and your rank, with a timer. It talks only to
 the Discord app on your PC through its local pipe, needs no sign-in, and sends nothing to the developer. Turning it off
 clears the card.
 

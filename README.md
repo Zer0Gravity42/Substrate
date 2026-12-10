@@ -141,7 +141,7 @@ Sign out keeps the online copy. Unlink and delete removes the account and everyt
 keeps its own copy either way.
 
 The profile card (Show what I'm doing on my Discord profile, in Settings under Discord) is on by default. While Star
-Citizen runs, your Discord profile shows "Mining in <system>" and your career rank, with a timer. It only talks to the
+Citizen runs, your Discord profile shows "Mining in Stanton" (or whichever system you are in) and your career rank, with a timer. It only talks to the
 Discord app on your PC, needs no sign-in, and sends nothing to the developer. Turn it off in Settings and the card goes.
 
 Signing in is the only time Substrate listens on your PC. For a moment it waits on 127.0.0.1, port 53134, for Discord to
