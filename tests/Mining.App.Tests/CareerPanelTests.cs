@@ -149,9 +149,19 @@ public class CareerPanelTests
     }
 
     [Fact]
-    public void Every_group_has_an_icon()
+    public void Every_badge_has_its_own_icon_picked_in_the_gallery()
     {
-        Assert.All(Vm().CareerGroups, g => Assert.False(string.IsNullOrWhiteSpace(g.Icon), g.Name));
+        var rows = Vm().CareerGroups.SelectMany(g => g.Rows).ToList();
+        Assert.Equal(30, rows.Count);
+        Assert.All(rows, r => Assert.False(string.IsNullOrWhiteSpace(r.Icon), r.Code));
+        Assert.Equal(30, rows.Select(r => r.Icon).Distinct().Count());
+    }
+
+    [Fact]
+    public void Blip_shows_the_first_cluster_option_the_owner_picked()
+    {
+        var blip = Vm().CareerGroups.SelectMany(g => g.Rows).Single(r => r.Name == "Blip");
+        Assert.Equal("M3.8 19A1.2 1.2 0 1 1 6.2 19A1.2 1.2 0 1 1 3.8 19ZM5 15A4 4 0 0 1 9 19", blip.Icon);
     }
 
     [Fact]

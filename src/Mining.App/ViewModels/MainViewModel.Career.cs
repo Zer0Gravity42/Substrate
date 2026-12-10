@@ -8,7 +8,7 @@ namespace Mining.App.ViewModels;
 /// One achievement badge in the career panel: hidden ones show no name or ask until earned. <see cref="Concealed"/> marks a
 /// hidden one not earned yet, whose detail never gives away its ask or its XP.
 /// </summary>
-public sealed record CareerAchievementRow(string Code, string Name, string Ask, bool Earned, string XpText, string ProgressText, bool Concealed = false)
+public sealed record CareerAchievementRow(string Code, string Name, string Ask, bool Earned, string XpText, string ProgressText, bool Concealed = false, string Icon = "")
 {
     /// <summary>The line shown under the badges while one is hovered or focused.</summary>
     public string Detail => Concealed
@@ -16,8 +16,8 @@ public sealed record CareerAchievementRow(string Code, string Name, string Ask, 
         : string.Join(" · ", new[] { Earned ? Ask : Ask + ", not yet", ProgressText, XpText }.Where(part => part.Length > 0));
 }
 
-/// <summary>One group of achievements in the career panel: its name, how many are earned, its badges and its drawn icon (24 x 24 path data).</summary>
-public sealed record CareerGroupRow(string Name, string CountText, IReadOnlyList<CareerAchievementRow> Rows, string Icon);
+/// <summary>One group of achievements in the career panel: its name, how many are earned and its badges.</summary>
+public sealed record CareerGroupRow(string Name, string CountText, IReadOnlyList<CareerAchievementRow> Rows);
 
 /// <summary>One step of the rank ladder: reached once the player is at or past it, and the current one is the player's rank.</summary>
 public sealed record CareerLadderStep(string Title, bool Reached, bool Current);
@@ -184,17 +184,6 @@ public sealed partial class MainViewModel
             "+" + CareerXp.OrderXp(order).ToString("N0", Inv), rarest.ToString(), order.Any(e => e.Typed));
     }).ToList();
 
-    // Each group's picture, drawn on a 24 x 24 grid and stroked (the same pictures the approved mock-up used).
-    private static readonly Dictionary<string, string> GroupIcons = new(StringComparer.Ordinal)
-    {
-        ["Prospecting"] = "M10 12A2 2 0 1 1 14 12A2 2 0 1 1 10 12ZM7.5 7.5A6.4 6.4 0 0 0 7.5 16.5M16.5 7.5A6.4 6.4 0 0 1 16.5 16.5M4.5 4.5A10.6 10.6 0 0 0 4.5 19.5M19.5 4.5A10.6 10.6 0 0 1 19.5 19.5",
-        ["Up close"] = "M4.5 10.5A6 6 0 1 1 16.5 10.5A6 6 0 1 1 4.5 10.5ZM15 15L20 20",
-        ["Nights"] = "M20 14.5A8 8 0 0 1 9.5 4A8 8 0 1 0 20 14.5Z",
-        ["Refinery"] = "M4 20V10L9 13V10L14 13V7H20V20ZM8 20V17M13 20V17",
-        ["Quality"] = "M12 3L19 9L12 21L5 9ZM5 9H19M9.5 9L12 21M14.5 9L12 21",
-        ["Hidden"] = "M9.5 9A2.5 2.5 0 1 1 13.1 11.2C12.3 11.7 12 12.2 12 13M12 16.6L12 17.4",
-    };
-
     /// <summary>The achievements by group, in the design's order.</summary>
     public IReadOnlyList<CareerGroupRow> CareerGroups => _careerGroups ??= BuildCareerGroups();
 
@@ -211,10 +200,10 @@ public sealed partial class MainViewModel
                 return new CareerAchievementRow(a.Code, hide ? "Hidden" : a.Name,
                     hide ? "Keep mining to find it." : a.Optional ? a.Ask + " (optional)" : a.Ask,
                     got, $"+{a.Xp.ToString("N0", Inv)} XP",
-                    got ? "Earned" : hide ? "" : $"{Math.Min(value, a.Threshold).ToString("N0", Inv)} / {a.Threshold.ToString("N0", Inv)}", hide);
+                    got ? "Earned" : hide ? "" : $"{Math.Min(value, a.Threshold).ToString("N0", Inv)} / {a.Threshold.ToString("N0", Inv)}", hide,
+                    CareerBadgeIcons.For(a.Code));
             }).ToList();
-            return new CareerGroupRow(g.Key, $"{rows.Count(r => r.Earned).ToString(Inv)} / {rows.Count.ToString(Inv)}", rows,
-                GroupIcons.GetValueOrDefault(g.Key, ""));
+            return new CareerGroupRow(g.Key, $"{rows.Count(r => r.Earned).ToString(Inv)} / {rows.Count.ToString(Inv)}", rows);
         }).ToList();
     }
 }

@@ -48,7 +48,7 @@
             </Border>
         </DataTemplate>
 
-        <!-- One achievement badge: earned ones show their group's picture in the accent; locked ones are dashed and dim. -->
+        <!-- One achievement badge: earned ones show their own picture in the accent; locked ones are dashed and dim. -->
         <DataTemplate x:Key="Badge">
             <Button Width="44" Height="44" MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,4,4" Cursor="Arrow"
                     MouseEnter="OnBadge" GotKeyboardFocus="OnBadge"
@@ -62,7 +62,7 @@
                                 <Canvas Width="24" Height="24">
                                     <Path x:Name="Icon" Stroke="{DynamicResource Muted}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                           StrokeLineJoin="Round" Opacity="0.5"
-                                          Data="{Binding DataContext.Icon, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                          Data="{Binding Icon}" />
                                 </Canvas>
                             </Viewbox>
                             <Rectangle x:Name="Ring" RadiusX="8" RadiusY="8" Margin="-2" Stroke="{DynamicResource Text}" StrokeThickness="2" Visibility="Collapsed" />
