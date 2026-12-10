@@ -27,6 +27,9 @@ public sealed class AppPaths
     /// <summary>The player's own mining counts (see <see cref="Mining.Core.Stats.MiningStats"/>).</summary>
     public string Stats => Path.Combine(Root, "stats.json");
 
+    /// <summary>The player's mining career: permanent counts and earned achievements (see <see cref="Mining.Core.Career.CareerStore"/>).</summary>
+    public string Career => Path.Combine(Root, "career.json");
+
     /// <summary>Stats summaries made for sharing and not sent yet (only while sharing is on).</summary>
     public string StatsOutbox => Path.Combine(Root, "stats-outbox");
 
