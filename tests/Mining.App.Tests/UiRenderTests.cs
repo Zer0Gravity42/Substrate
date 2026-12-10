@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -536,13 +536,13 @@ public class UiRenderTests
         Ui.Value.Invoke(() =>
         {
             var view = new CloseNotesView();
-            view.Show("2.00", "≈ 163K AUEC", false, true);
+            view.Show("2.00", "â‰ˆ 163K AUEC", false, true);
             Draw(view, 640, 90, "note-high-quality.png");
             var text = RunText(VisualDescendants<TextBlock>(view).Single());
             Assert.Contains("HIGH QUALITY", text);
             Assert.True(text.IndexOf("AUEC", StringComparison.Ordinal) < text.IndexOf("HIGH QUALITY", StringComparison.Ordinal));
 
-            view.Show("2.00", "≈ 163K AUEC", false, false);
+            view.Show("2.00", "â‰ˆ 163K AUEC", false, false);
             Assert.DoesNotContain("HIGH QUALITY", RunText(VisualDescendants<TextBlock>(view).Single()));
         });
     }
@@ -793,7 +793,7 @@ public class UiRenderTests
         {
             var settings = new Settings();
             var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
-            var aves = Mining.Core.Crafting.BlueprintBook.Default.All.First(b => b.Name == "Aves Arms");
+            var aves = Mining.Core.Crafting.BlueprintBook.Default.All.First(b => b.Name == "Aril Arms"); // has a slot whose quality does nothing
             settings.FavouriteBlueprints.Add(aves.Id);
             vm.Blueprints.ChosenId = aves.Id;
             vm.Blueprints.Search = "arms";
@@ -838,7 +838,7 @@ public class UiRenderTests
             window.Shell.Select("loadout");
             Draw(window, (int)window.ActualWidth, (int)window.ActualHeight, "window-loadout.png");
             window.Close();
-            Assert.NotEqual("—", vm.VerdictText);
+            Assert.NotEqual("â€”", vm.VerdictText);
         });
     }
     [Fact]
@@ -885,9 +885,9 @@ public class UiRenderTests
             Assert.Equal("16,840", vm.ScanSignatureText);
             var row = Assert.Single(vm.ScanMatches);
             Assert.Equal("Quartz", row.Name);
-            Assert.Equal("×4", row.CountText);
+            Assert.Equal("Ã—4", row.CountText);
             Assert.Equal("Quartz", vm.ScanOreName);
-            Assert.Equal("×4", vm.ScanOreCountText);
+            Assert.Equal("Ã—4", vm.ScanOreCountText);
             Assert.Equal("", vm.ScanOreMoreText);
         });
     }

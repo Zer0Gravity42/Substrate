@@ -161,6 +161,34 @@ public class BlueprintsViewModelTests
     }
 
     [Fact]
+    public void Each_slider_moves_only_what_its_ingredient_changes_and_a_slot_with_no_effect_says_so()
+    {
+        // Aril Arms: Plating (Damage Mitigation), Insulative Liner (both temperatures), Plating Barrier (nothing: the game
+        // file names Damage Mitigation for it but gives no range, and the wiki-side sites agree quality there does nothing).
+        var h = Make();
+        h.Vm.ChosenId = Shipped.All.First(b => b.Name == "Aril Arms").Id;
+        string Line(string label) => h.Vm.Results.First(r => r.Label == label).ValueText;
+        var slots = h.Vm.Slots;
+        Assert.Equal(["Plating", "Insulative Liner", "Plating Barrier"], slots.Select(s => s.Name).ToArray());
+        Assert.Equal([true, true, false], slots.Select(s => s.HasEffect).ToArray());
+        Assert.Equal("Any quality crafts the same", slots[2].NoEffectText);
+        Assert.Equal("", slots[0].NoEffectText);
+
+        slots[0].QualityValue = 1000;
+        Assert.Equal("+10%", Line("Damage Mitigation"));
+        slots[0].QualityValue = 520; // a small drag still shows
+        Assert.Equal("+0.4%", Line("Damage Mitigation"));
+
+        slots[1].QualityValue = 1000;
+        Assert.Equal("+20%", Line("Max Temp"));
+        Assert.Equal("+20%", Line("Min Temp"));
+
+        var before = h.Vm.Results.Select(r => r.ValueText).ToArray();
+        slots[2].QualityValue = 0;
+        Assert.Equal(before, h.Vm.Results.Select(r => r.ValueText).ToArray());
+    }
+
+    [Fact]
     public void Every_blueprint_says_where_it_comes_from()
     {
         var h = Make();

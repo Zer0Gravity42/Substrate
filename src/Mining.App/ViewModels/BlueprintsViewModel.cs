@@ -32,8 +32,10 @@ public sealed class BlueprintSlotRow : ObservableObject
     private int _quality;
     private string _qualityText;
 
-    public BlueprintSlotRow(string name, string ingredient, bool isOre, double quantity, int minQuality, bool useCubicScu, int quality, Action changed)
+    public BlueprintSlotRow(string name, string ingredient, bool isOre, double quantity, int minQuality, bool useCubicScu, int quality, Action changed,
+        bool hasEffect = true)
     {
+        HasEffect = hasEffect;
         Name = name;
         Ingredient = ingredient;
         IsOre = isOre;
@@ -83,6 +85,14 @@ public sealed class BlueprintSlotRow : ObservableObject
     public string NeedsText => MinQuality > 0 ? $"Needs {MinQuality.ToString(CultureInfo.InvariantCulture)}+" : "";
 
     public bool HasMinimum => MinQuality > 0;
+
+    /// <summary>
+    /// False when this ingredient's quality changes no stat. Some armour slots name a stat in the game files but give it no range,
+    /// so any quality crafts the same item.
+    /// </summary>
+    public bool HasEffect { get; }
+
+    public string NoEffectText => HasEffect ? "" : "Any quality crafts the same";
 }
 
 /// <summary>
@@ -372,7 +382,8 @@ public sealed class BlueprintsViewModel : ObservableObject
         b is null
             ? []
             : b.Slots.Select(s => new BlueprintSlotRow(s.Name, s.Ingredient, s.IsOre, s.Quantity, s.MinQuality,
-                useCubicScu: _get().UseCubicScu, quality: CraftMaths.NeutralQuality, changed: RaiseResults)).ToList();
+                useCubicScu: _get().UseCubicScu, quality: CraftMaths.NeutralQuality, changed: RaiseResults,
+                hasEffect: s.Effects.Count > 0)).ToList();
 
     private void RaiseResults() => Raise(nameof(Results));
 
