@@ -36,6 +36,8 @@ const intOrNull = (min, max) => (v) => v === null || int(min, max)(v);
 const num = (min, max) => (v) => v === null || (typeof v === "number" && Number.isFinite(v) && v >= min && v <= max);
 const oneOf = (...values) => (v) => values.includes(v);
 const bool = (v) => typeof v === "boolean";
+// A part an older app does not send: absent is fine, present must fit.
+const optional = (check) => (v) => v === undefined || check(v);
 const arr = (item, max) => (v) => Array.isArray(v) && v.length <= max && v.every(item);
 const obj = (shape) => (v) =>
   v !== null && typeof v === "object" && !Array.isArray(v) &&
@@ -132,6 +134,8 @@ const schema2 = obj({
   shipMinutes: arr(obj({ day, ship: shipId, minutes: int(0, 1e6) }), 100),
   economy: obj({ priceLookups: int(0, 1e7), priceFailures: int(0, 1e7) }),
   features: obj({ hotkeys: counts(30), settingsChanged: counts(60) }),
+  // The Discord link and profile card: two flags and how often link events happened (names only, never an account).
+  discord: optional(obj({ linked: bool, presence: bool, events: counts(12, 1e7) })),
 });
 
 /** True when <value> is a schema-1 or schema-2 summary and nothing else. */

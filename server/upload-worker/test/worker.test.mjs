@@ -367,6 +367,29 @@ test("the owner's user counts cover installs, this week, new ones, twelve weeks 
   assert.deepEqual(u.versions, { "1.0.0": 2, "1.1.0": 1 });
 });
 
+test("a schema 2 summary may carry the Discord flags and event counts, and one without them is still accepted", async () => {
+  const f = fakeEnv();
+  const withIt = summary2({ discord: { linked: true, presence: false, events: { signIn: 1, saveOk: 3 } } });
+  assert.equal((await handle(postStats(withIt, { schema: "2" }), f.env, DAY)).status, 201);
+  assert.equal((await handle(postStats(summary2(), { schema: "2" }), f.env, DAY)).status, 201); // an app from before the Discord link
+  const stored = JSON.parse([...f.stats.values()][0].body);
+  assert.deepEqual(stored.discord.events, { signIn: 1, saveOk: 3 });
+});
+
+test("a bad Discord block is refused", async () => {
+  const f = fakeEnv();
+  const bad = [
+    { linked: "yes", presence: false, events: {} },
+    { linked: true, presence: false, events: { "Player[Luke]": 1 } },
+    { linked: true, presence: false, events: { signIn: -1 } },
+    { linked: true, presence: false, events: {}, username: "miner" },
+    { linked: true, events: {} },
+  ];
+  for (const discord of bad) {
+    assert.equal((await handle(postStats(summary2({ discord }), { schema: "2" }), f.env, DAY)).status, 400, JSON.stringify(discord));
+  }
+});
+
 test("the install record keeps the best rank and every achievement an install has reported", async () => {
   const f = fakeEnv();
   const hash = await sha256Hex(INSTALL);
