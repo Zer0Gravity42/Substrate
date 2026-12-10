@@ -367,6 +367,55 @@ test("the owner's user counts cover installs, this week, new ones, twelve weeks 
   assert.deepEqual(u.versions, { "1.0.0": 2, "1.1.0": 1 });
 });
 
+test("the install record keeps the best rank and every achievement an install has reported", async () => {
+  const f = fakeEnv();
+  const hash = await sha256Hex(INSTALL);
+  await handle(postStats(summary2({ career: { ranksReached: 3, achievements: ["a02", "a01"] } }), { schema: "2" }), f.env, DAY);
+  await handle(postStats(summary2({ career: { ranksReached: 5, achievements: ["a05", "a01"] } }), { schema: "2" }), f.env, DAY);
+  // an older or odd summary never lowers the rank or drops a badge
+  await handle(postStats(summary2({ career: { ranksReached: 2, achievements: [] } }), { schema: "2" }), f.env, DAY);
+
+  const rec = f.meta.get("install:" + hash);
+  assert.equal(rec.rank, 5);
+  assert.deepEqual(rec.ach, ["a01", "a02", "a05"]);
+  assert.ok(JSON.stringify(rec).length < 900, "fits in KV list metadata");
+});
+
+test("a summary whose career is still empty (rank 0, no badges) is not counted as a career", async () => {
+  const f = fakeEnv();
+  await handle(postStats(summary2({ career: { ranksReached: 0, achievements: [] } }), { schema: "2" }), f.env, DAY);
+  const rec = f.meta.get("install:" + (await sha256Hex(INSTALL)));
+  assert.equal(rec.rank, undefined);
+});
+
+test("a schema 1 summary leaves the career off the install record", async () => {
+  const f = fakeEnv();
+  await handle(postStats(summary()), f.env, DAY);
+  const rec = f.meta.get("install:" + (await sha256Hex(INSTALL)));
+  assert.equal(rec.rank, undefined);
+  assert.equal(rec.ach, undefined);
+});
+
+test("the owner's career numbers count installs per rank and per achievement", async () => {
+  const f = fakeEnv();
+  const id = (c) => c.repeat(32);
+  const send = (c, career) => handle(postStats(summary2({ installId: id(c), career }), { schema: "2" }), f.env, DAY);
+  await send("a", { ranksReached: 1, achievements: [] });
+  await send("b", { ranksReached: 4, achievements: ["a01", "a02"] });
+  await send("c", { ranksReached: 4, achievements: ["a01"] });
+  await handle(postStats(summary({ installId: id("d") })), f.env, DAY); // an old app: no career
+
+  assert.equal((await handle(owner("v1/owner/stats/career", { key: "nope" }), f.env, DAY)).status, 401);
+  const res = await handle(owner("v1/owner/stats/career"), f.env, DAY);
+  assert.equal(res.status, 200);
+  const c = await res.json();
+  assert.equal(c.installs, 4);
+  assert.equal(c.withCareer, 3);
+  assert.deepEqual(c.ranks, { 1: 1, 4: 2 });
+  assert.deepEqual(c.achievements, { a01: 2, a02: 1 });
+  assert.equal((await handle(owner("v1/owner/stats/career", { method: "POST" }), f.env, DAY)).status, 405);
+});
+
 test("the owner can list and read stats with the owner key only", async () => {
   const f = fakeEnv();
   await handle(postStats(summary()), f.env, DAY);
