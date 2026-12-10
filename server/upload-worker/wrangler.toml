@@ -10,7 +10,7 @@ MAX_FILE_BYTES = "20000000"       # 20 MB per PNG
 GLOBAL_DAILY_BYTES = "10000000000" # 10 GB a day across all testers
 STATS_PER_DAY = "48"              # stats summaries one install may send in a UTC day (hourly, plus start and close)
 STATS_GLOBAL_DAILY_BYTES = "200000000" # 200 MB of stats a day across everyone
-DISCORD_CLIENT_ID = ""            # the Discord application's client id; empty turns sign-in off (link answers 503). Optional secret: DISCORD_CLIENT_SECRET
+DISCORD_CLIENT_ID = "1580470243162333206"            # the Discord application's client id; empty turns sign-in off (link answers 503). Optional secret: DISCORD_CLIENT_SECRET
 ACCOUNTS_PER_DAY = "48"           # cloud saves one linked account may send in a UTC day
 
 [[r2_buckets]]

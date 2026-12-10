@@ -6,7 +6,7 @@ namespace Mining.Core.Account;
 /// </summary>
 public static class DiscordSettings
 {
-    public const string ClientId = "";
+    public const string ClientId = "1580470243162333206";
 
     public const int RedirectPort = 53134;
 
