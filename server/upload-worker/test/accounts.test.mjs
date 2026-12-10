@@ -319,6 +319,41 @@ test("the owner list needs the owner key and shows each account's totals", async
   });
 });
 
+function seedProfile(f, id, over = {}) {
+  f.stats.set(`accounts/${id}/profile.json`, { body: JSON.stringify({ id, username: "u" + id, tokens: [], installIds: [], firstDay: "2026-11-01", lastDay: "2026-12-10", ...over }) });
+}
+
+test("the owner count gives linked accounts, those seen in the last 7 days and those with an online save", async () => {
+  const f = fakeEnv();
+  seedProfile(f, "1", { lastDay: "2026-12-10", saveDay: "2026-12-10", saveBytes: 900 });
+  seedProfile(f, "2", { lastDay: "2026-12-04" });
+  seedProfile(f, "3", { lastDay: "2026-12-03", saveDay: "2026-12-01", saveBytes: 50 });
+  seedProfile(f, "4", { lastDay: "2026-11-02" });
+
+  const res = await handle(req("v1/owner/accounts/count", { token: OWNER }), f.env, DAY);
+
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { linked: 4, activeLast7Days: 2, withSave: 2, day: "2026-12-10" });
+});
+
+test("the owner count is zero with no accounts and never lists names", async () => {
+  const f = fakeEnv();
+  const res = await handle(req("v1/owner/accounts/count", { token: OWNER }), f.env, DAY);
+  assert.deepEqual(await res.json(), { linked: 0, activeLast7Days: 0, withSave: 0, day: "2026-12-10" });
+
+  seedProfile(f, "9");
+  const text = await (await handle(req("v1/owner/accounts/count", { token: OWNER }), f.env, DAY)).text();
+  assert.ok(!text.includes("u9"), "no usernames in the count");
+});
+
+test("the owner count needs the owner key and only answers GET", async () => {
+  const f = fakeEnv();
+  const token = await linked(f);
+  assert.equal((await handle(req("v1/owner/accounts/count"), f.env, DAY)).status, 401);
+  assert.equal((await handle(req("v1/owner/accounts/count", { token }), f.env, DAY)).status, 401);
+  assert.equal((await handle(req("v1/owner/accounts/count", { method: "POST", token: OWNER }), f.env, DAY)).status, 405);
+});
+
 test("link answers 503 while no Discord client id is set", async () => {
   const f = fakeEnv();
   f.env.DISCORD_CLIENT_ID = "";

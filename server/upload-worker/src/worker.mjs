@@ -12,7 +12,7 @@
 // /v1/account (Discord sign-in and the cloud save) and GET /v1/owner/accounts: see accounts.mjs.
 
 import { statsRoute, bootRoute, ownerStatsRoute } from "./stats.mjs";
-import { handleAccount, ownerAccounts } from "./accounts.mjs";
+import { handleAccount, ownerAccounts, ownerAccountCount } from "./accounts.mjs";
 
 const NAME = /^(argo|gatac|misc|drake)-fov\d{2,3}-\d{4}(-crop\d{1,2})?\.(png|json)$/;
 const SESSION = /^[A-Za-z0-9-]{1,40}$/;
@@ -111,6 +111,9 @@ async function ownerRoute(request, env, url, parts, now) {
 
   const stats = await ownerStatsRoute(request, env, url, parts, now, { json });
   if (stats) return stats;
+
+  if (parts.length === 4 && parts[2] === "accounts" && parts[3] === "count")
+    return request.method === "GET" ? json(200, await ownerAccountCount(env, now.toISOString().slice(0, 10))) : json(405, { error: "use GET" });
 
   if (parts.length === 3 && parts[2] === "accounts")
     return request.method === "GET" ? json(200, await ownerAccounts(env)) : json(405, { error: "use GET" });

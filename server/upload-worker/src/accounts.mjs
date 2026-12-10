@@ -11,6 +11,7 @@
 // POST   /v1/account/signout   Bearer: revokes this token only
 // DELETE /v1/account           Bearer: deletes the profile, both saves, every token and the install links
 // GET    /v1/owner/accounts    owner key (checked by the main module): linked accounts and their totals
+// GET    /v1/owner/accounts/count   owner key: linked, active in the last 7 days, with an online save (numbers only)
 
 import { sha256Hex } from "./worker.mjs";
 
@@ -80,6 +81,29 @@ export async function ownerAccounts(env) {
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
   return { accounts };
+}
+
+/**
+ * The owner's headline numbers for linked accounts (the caller has checked the owner key): how many are linked, how many were
+ * seen in the last 7 days (UTC days, today included), and how many have a save online. Counts only: no names or ids.
+ */
+export async function ownerAccountCount(env, day) {
+  const today = new Date(day + "T00:00:00Z").getTime();
+  const since = new Date(today - 6 * 86400000).toISOString().slice(0, 10);
+  let linked = 0, active = 0, withSave = 0, cursor;
+  do {
+    const page = await env.STATS.list({ prefix: "accounts/", cursor, limit: 500 });
+    for (const o of page.objects) {
+      if (!o.key.endsWith("/profile.json")) continue;
+      const p = await readProfile(env, o.key.split("/")[1]);
+      if (!p) continue;
+      linked++;
+      if (typeof p.lastDay === "string" && p.lastDay >= since) active++;
+      if (p.saveDay) withSave++;
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return { linked, activeLast7Days: active, withSave, day };
 }
 
 /** The account behind the request's bearer token: { tokenHash, profile }, or null. */
