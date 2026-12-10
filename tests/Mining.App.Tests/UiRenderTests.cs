@@ -193,8 +193,8 @@ public class UiRenderTests
             Draw(pip, (int)pip.ActualWidth, (int)pip.ActualHeight, "career-pip.png");
             window.Close();
 
-            Assert.InRange(pipBox.Width, 240, 300);
-            Assert.InRange(pipBox.Height, 50, 80);
+            Assert.InRange(pipBox.Width, 265, 300);
+            Assert.InRange(pipBox.Height, 62, 80);
             // It floats: it sits inside the page area (taking none of its height), hugs the bottom edge and stays clear of the page's scroll bar on the right.
             Assert.True(pipBox.Bottom <= pageBox.Bottom + 1 && pipBox.Top >= pageBox.Bottom - 100, $"pip {pipBox} page {pageBox}");
             Assert.True(pipBox.Right <= pageBox.Right - 20 && pipBox.Right >= pageBox.Right - 40, $"pip {pipBox} page {pageBox}: it should sit left of the scroll bar");
