@@ -371,9 +371,10 @@ test("a schema 2 summary may carry the Discord flags and event counts, and one w
   const f = fakeEnv();
   const withIt = summary2({ discord: { linked: true, presence: false, events: { signIn: 1, saveOk: 3 } } });
   assert.equal((await handle(postStats(withIt, { schema: "2" }), f.env, DAY)).status, 201);
-  assert.equal((await handle(postStats(summary2(), { schema: "2" }), f.env, DAY)).status, 201); // an app from before the Discord link
   const stored = JSON.parse([...f.stats.values()][0].body);
   assert.deepEqual(stored.discord.events, { signIn: 1, saveOk: 3 });
+  // an app from before the Discord link sends no such part
+  assert.equal((await handle(postStats(summary2({ installId: "b".repeat(32) }), { schema: "2" }), f.env, DAY)).status, 201);
 });
 
 test("a bad Discord block is refused", async () => {
