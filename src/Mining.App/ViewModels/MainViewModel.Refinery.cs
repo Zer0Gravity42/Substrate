@@ -81,7 +81,11 @@ public sealed partial class MainViewModel
             var added = new List<LedgerEntry>();
             foreach (var entry in RefineryLedger.EntriesFor(order, order.Completed ?? order.DoneAt, m => (PricePerScu ?? SellPrice)(m)))
                 if (_ledger.Add(entry)) added.Add(entry);
-            if (added.Count > 0) _stats?.RefineryFinished(added);
+            if (added.Count > 0)
+            {
+                _stats?.RefineryFinished(added);
+                RefreshCareer();
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

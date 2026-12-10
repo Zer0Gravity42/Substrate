@@ -37,13 +37,13 @@ public sealed class CareerTracker(CareerStore store)
     /// <summary>A read order that took at least this long, in minutes, is a patient one.</summary>
     public const int PatientMinutes = 24 * 60;
 
-    /// <summary>A ping matched to a ship ore. Counts once per number and place (see <see cref="ClusterMemory"/>).</summary>
-    public void ObserveCluster(string ore, string? system, int number, string? place, int rocks, DateTime nowUtc)
+    /// <summary>A ping matched to a ship ore. Counts once per number and place (see <see cref="ClusterMemory"/>); true when it counted.</summary>
+    public bool ObserveCluster(string ore, string? system, int number, string? place, int rocks, DateTime nowUtc)
     {
-        if (string.IsNullOrWhiteSpace(ore)) return;
+        if (string.IsNullOrWhiteSpace(ore)) return false;
         lock (_gate)
         {
-            if (!_clusters.Add(number, place, nowUtc)) return;
+            if (!_clusters.Add(number, place, nowUtc)) return false;
             var c = Store.Counts;
             var name = OreCatalog.Default.Find(ore)?.Name ?? ore.Trim();
             c.DistinctClusters++;
@@ -54,16 +54,17 @@ public sealed class CareerTracker(CareerStore store)
             if (CareerRules.RarityOf(name) == Rarity.Legendary) c.LegendaryClusters++;
             c.BiggestCluster = Math.Max(c.BiggestCluster, rocks);
             Store.Save();
+            return true;
         }
     }
 
-    /// <summary>A rock whose scan panel was read. <paramref name="key"/> identifies the rock, so looking at it again counts once.</summary>
-    public void ObserveRock(string key, int oreCount, double? massKg, double inertPct, Rarity rarest, DateTime nowUtc)
+    /// <summary>A rock whose scan panel was read. <paramref name="key"/> identifies the rock, so looking at it again counts once; true when it counted.</summary>
+    public bool ObserveRock(string key, int oreCount, double? massKg, double inertPct, Rarity rarest, DateTime nowUtc)
     {
-        if (string.IsNullOrEmpty(key)) return;
+        if (string.IsNullOrEmpty(key)) return false;
         lock (_gate)
         {
-            if (_rocks.Seen(key, nowUtc)) return;
+            if (_rocks.Seen(key, nowUtc)) return false;
             var c = Store.Counts;
             c.Rocks++;
             if (oreCount >= 4) c.RocksWith4Ores++;
@@ -71,6 +72,7 @@ public sealed class CareerTracker(CareerStore store)
             if (inertPct > FillerPct) c.RocksOver80Inert++;
             c.RockXpTotal += CareerRules.RockXp * CareerRules.TierMultiplier(rarest);
             Store.Save();
+            return true;
         }
     }
 
