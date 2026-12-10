@@ -43,15 +43,14 @@ buttons in the app window always play.
 ### Which exe to start
 
 The build output is in `src\Mining.App\bin\Release\net10.0-windows10.0.19041.0\` (the folder name changed
-with the two-reader mode). Start the app only from there (or with `dotnet run` above):
+with the line-model ping reader). Start the app only from there (or with `dotnet run` above):
 
     src\Mining.App\bin\Release\net10.0-windows10.0.19041.0\Mining.App.exe
     src\Mining.App\bin\Release\net10.0-windows10.0.19041.0\Mining.App.exe --replay fixtures\screens
 
 An exe anywhere else (an old `publish\` folder, or `bin\Release\net10.0-windows\` without the
-`10.0.19041.0`) is an older build without the two-reader mode: do not start it. After starting, check the app
-window's **Reader** lines: they must say "two-reader mode" or give a "v1 mode: ..." reason (see Two-reader
-mode). If they say neither, you started an old build.
+`10.0.19041.0`) is an older build: do not start it. After starting, check the app
+window's **Reader** lines: they must name the readers running or give a "v1 mode: ..." reason (see How pings are read). If they say neither, you started an old build.
 
 ## Where files live
 
@@ -86,32 +85,33 @@ New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\MiningOverlay\fonts" | Ou
 They come from your own copy of the font and must stay out of the
 repository and anything shared (`*.ttf` and `*.otf` are git-ignored). Without them the
 overlay falls back to Bahnschrift, then Segoe UI, and the ping reader stays in v1 mode (see
-Two-reader mode). Restart the app after copying them.
+How pings are read). Restart the app after copying them.
 
-## Two-reader mode
+## How pings are read
 
-With the fonts in place and Windows text recognition available, the app reads ping numbers with two
-independent readers, and the app window's **Reader** lines say "two-reader mode":
+Ping numbers are read the same way on every ship and HUD. The app window's **Reader** lines say which readers
+are running.
 
-- **Template matching** against your harvested templates plus digit templates drawn from the Blender
-  Pro fonts (so digits you have no screenshot of, today 4 and 9, can be read), with every v1 rule:
-  rock icon, ship rule, confidence floor and margin, thousands format.
-- **Windows text recognition (OCR)** on the same tag. It needs the Windows **English (United States)**
-  language with its text recognition (OCR) part: Settings > Time & language > Language & region; add
-  English (United States) if it is missing.
+- **The text-line model** reads each tag row as a line of text, the way the HUD prints it. It takes only a
+  figure shaped like a ping signature (one to three digits, a point or comma, then three digits) that is in the
+  ore table, so it needs no harvested templates and no fonts. Read alone, a number must agree on three reads
+  within 20 seconds before it shows.
+- **Template matching**, when you have harvested templates and the fonts in place, runs first with every v1
+  rule: rock icon, ship rule, confidence floor and margin, thousands format. The line model then checks each
+  number it reads. When the line model is sure of a different number it wins; when it only lost a digit or is
+  unsure, the template reading stands. A number both readers agree on can show after a single read.
+- **Windows text recognition (OCR)** is off by default and nothing needs it. To use it as an extra reader, set
+  `useWindowsTextRecognition` to `true` in `settings.json` and restart. It needs the Windows **English (United
+  States)** language with its text recognition (OCR) part (Settings > Time & language > Language & region).
 
-A number is shown only when both read exactly the same digits, and then, as before, only when the next
-read agrees too. Everything else shows the grey "Reading…": the readers disagree, OCR reads nothing,
-a doubtful glyph, a tag beside one whose icon may be hidden. This is what lets Gatac Hyun tags read.
+A tag that reads the same number at the same place for about 15 seconds without moving is treated as a mark on
+the screen, not a ping, and is ignored for the next minute.
 
-Without the fonts, or without text recognition, the app uses the v1 reader unchanged (harvested
-templates only, the uniqueness gate below) and the window says why. Panels are always read by the
-harvested (Argo) panel reader: a Hyun panel shows the grey "Can't read clearly" pill, which is safe,
-until Hyun panel samples are harvested.
+Panels are read by the shape reader, with the line model reading the names and settling the volume: a rock under
+one SCU prints "512.75m SCU" (milli-SCU), which the numeral shapes cannot see.
 
-Start-up builds the font templates and starts text recognition in the background (about a second);
-the Reader lines say "starting" meanwhile.
-
+Start-up loads the models and builds the font templates in the background (about a second); the Reader lines
+say "starting" meanwhile.
 ## Hotkeys
 
 Global hotkeys, active from start-up (defaults shown; change them in the app window's **Hotkeys**
@@ -287,8 +287,8 @@ owner's screenshots:
 - The accuracy gate **failed** at every height. Wrong ore and wrong value were 0 in every run, but
   the results are self-trained (templates come from the frames that are scored).
 - Digit templates for **4 and 9 do not exist yet**. In v1 mode most ping numbers therefore show a
-  grey "Reading…" (or "can't read") instead of an ore until 4 and 9 samples are harvested; in
-  two-reader mode (see above) the font templates read them, only when OCR agrees.
+  grey "Reading…" (or "can't read") instead of an ore until 4 and 9 samples are harvested; the text-line
+  model (see How pings are read) reads them without templates.
 - In v1 mode, while digits are missing, a ping is shown as a number only if it passes the **uniqueness gate**:
   no other valid value (an ore signature x 1..12 rocks, or a multiple of 2,000 for salvage) could
   produce the same read by replacing any digits with an untrained one. With 4 and 9 missing, 35 of
@@ -303,14 +303,14 @@ owner's screenshots:
   reads as a valid but wrong panel: SCU (and so the sell value) or quality out by a factor of 10, or the
   mass out by 10. No check catches this. A rock tag whose first digit is lost is refused when the gap
   it leaves between the icon and the text is wider than 0.8 digit heights.
-- **Two agreeing reads.** A ping number, or a valid panel, is shown, alerted and logged only when the
-  next read (about 0.2 s later) agrees: the same number at the same tag, or the same panel content
-  (mass, total SCU, rows and badge; its position may move). Until then the tag shows a grey
-  "Reading…" (a tag is found but not read yet), and the panel a grey "Reading…" pill. A target
-  therefore shows and sounds about 0.2 s after it is first read. Ship labels and "can't read" results show at once. A read that simply misses
-  the tag or panel (nothing read there) does not break the pair for up to 3 reads (about 0.6 s); any
-  other read at that place does.
-- **Placed by the game.** The overlay finds where the game draws the ping tag and the scan panel and
+- **Agreeing reads.** A ping number shows only when the same number is read at the same tag twice within 20 seconds
+  (three times when the line model read it alone, or a digit was lost), or once when both readers agree on a number
+  in the ore table. A valid panel shows when the next read (about 0.2 s later) agrees: the same panel content
+  (mass, total SCU, rows and badge; its position may move). Until then the tag shows a grey "Reading…" (a tag is
+  found but not read yet), and the panel a grey "Reading…" pill. Ship labels and "can't read" results show at once.
+  A part of a number already confirmed (7,080 beside 17,080) is not shown as a new ping; it takes three reads. A
+  panel read that simply misses does not break the pair for up to 3 reads (about 0.6 s); any other read at that
+  place does.- **Placed by the game.** The overlay finds where the game draws the ping tag and the scan panel and
   sits there, in every ship and seat (the MOLE's bottom seat puts the panel much further right than
   the pilot's). The notes sit on the panel's rows and are sized to match the game's text. Moves under
   2 px are ignored so the overlay doesn't wobble, and between reads it follows the panel as the HUD
