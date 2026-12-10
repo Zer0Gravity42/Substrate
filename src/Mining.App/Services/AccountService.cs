@@ -86,6 +86,18 @@ public sealed class AccountService
     /// <summary>Raised (any thread) when the sign-in, the picture or the status changes.</summary>
     public event Action? Changed;
 
+    /// <summary>
+    /// Told a short plain name for each thing that happens (signIn, signInFailed, signInCancelled, saveOk, saveFailed, saveTooLarge,
+    /// signedOut, unlinked), so the anonymous stats can count how the link is doing. It never carries an account detail.
+    /// </summary>
+    public Action<string>? Event { get; set; }
+
+    private void Tell(string name)
+    {
+        try { Event?.Invoke(name); }
+        catch (Exception) { /* counting must never break the link */ }
+    }
+
     public async Task<SignIn> SignInAsync(CancellationToken ct)
     {
         if (!Available) return SignIn.NotSetUp;
@@ -100,7 +112,7 @@ public sealed class AccountService
             var answer = await waiting.ConfigureAwait(false);
             switch (answer.Outcome)
             {
-                case DiscordLoopback.Outcome.Denied: Status = "Sign-in was cancelled in Discord."; return SignIn.Denied;
+                case DiscordLoopback.Outcome.Denied: Status = "Sign-in was cancelled in Discord."; Tell("signInCancelled"); return SignIn.Denied;
                 case DiscordLoopback.Outcome.TimedOut: Status = "Sign-in timed out. Try again."; return SignIn.TimedOut;
                 case DiscordLoopback.Outcome.Cancelled: Status = ""; return SignIn.Failed;
                 case DiscordLoopback.Outcome.PortBusy:
@@ -118,6 +130,7 @@ public sealed class AccountService
                     ApiResult.Retry => "Couldn't reach the server. Check your connection and try again.",
                     _ => "Discord didn't accept that sign-in. Try again.",
                 };
+                Tell("signInFailed");
                 return SignIn.Failed;
             }
 
@@ -125,6 +138,7 @@ public sealed class AccountService
             _store.Save(_account);
             _lastSentHash = null;
             Status = $"Signed in as {profile.DisplayName}.";
+            Tell("signIn");
             await FetchAvatarAsync(profile, ct).ConfigureAwait(false);
             // Fetches what is online first: staged for the next start if there is a save, uploaded from here if not.
             await SendAsync(token, ct).ConfigureAwait(false);
@@ -187,6 +201,7 @@ public sealed class AccountService
             }
             DeleteAvatars();
             Forget("Unlinked. Everything stored online for your Discord account was deleted.");
+            Tell("unlinked");
             return true;
         }
         finally { _busy.Release(); }
@@ -243,15 +258,19 @@ public sealed class AccountService
                     SaveAccount(account);
                 }
                 Status = $"Saved online at {_clock().ToLocalTime():HH:mm}.";
+                Tell("saveOk");
                 return Upload.Sent;
             case ApiResult.Unauthorized:
                 Forget("You were signed out (the sign-in was removed on the server).");
+                Tell("signedOut");
                 return Upload.SignedOut;
             case ApiResult.TooLarge:
                 Status = "The career is too big to save online.";
+                Tell("saveTooLarge");
                 return Upload.TooLarge;
             default:
                 Status = "Couldn't save online just now. It will try again later.";
+                Tell("saveFailed");
                 return Upload.Failed;
         }
     }

@@ -149,6 +149,8 @@ public sealed class AppHost : IDisposable
                 {
                     CareerRank = ViewModel.Career?.Rank ?? 0,
                     CareerAchievements = ViewModel.Career?.Earned,
+                    DiscordLinked = _account?.SignedIn == true,
+                    DiscordPresence = s.DiscordPresence,
                 });
             share.StatusChanged += () => Post(() => ViewModel.ShareStatusText = share.Status);
             ViewModel.ShareStatsSwitchedOff += share.SharingOff;
@@ -236,6 +238,7 @@ public sealed class AppHost : IDisposable
                 new Mining.Core.Account.AccountApi(_http, UploadService.Worker), paths.CareerFiles, paths.Root, _http,
                 Mining.Core.Account.DiscordSettings.ClientId, OpenInBrowser, () => _settings.Snapshot().StatsInstallId);
             account.Changed += () => Post(ViewModel.AccountChanged);
+            account.Event = name => _stats?.AccountEvent(name);
             ViewModel.Account = account;
             if (account.LoadProblem is { } accountProblem) ViewModel.AddReaderWarning(accountProblem);
             if (restored == Mining.Core.Account.CloudRestore.Outcome.Applied)
