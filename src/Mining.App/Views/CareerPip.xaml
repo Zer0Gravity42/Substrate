@@ -8,26 +8,26 @@
     <Button Click="OnClick" Cursor="Hand" ToolTip="Your mining career" AutomationProperties.Name="Open your mining career">
         <Button.Template>
             <ControlTemplate TargetType="Button">
-                <Grid Width="272">
+                <Grid Width="258">
                 <!-- The shadow sits on its own layer so the pip text is not drawn through an effect. -->
-                <Border CornerRadius="33" Background="{DynamicResource Card}">
+                <Border CornerRadius="31" Background="{DynamicResource Card}">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.35" Color="Black" />
                     </Border.Effect>
                 </Border>
-                <Border x:Name="Face" Padding="9,9,16,9" CornerRadius="33" BorderThickness="1"
+                <Border x:Name="Face" Padding="8,8,15,8" CornerRadius="31" BorderThickness="1"
                         Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}">
                     <DockPanel>
-                        <Grid DockPanel.Dock="Left" Width="46" Height="46" Margin="0,0,12,0">
+                        <Grid DockPanel.Dock="Left" Width="43" Height="43" Margin="0,0,11,0">
                             <Ellipse Fill="{DynamicResource Raised}" Stroke="{DynamicResource Accent}" StrokeThickness="2" />
-                            <TextBlock Text="{Binding CareerRankNumber}" FontWeight="Bold" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding CareerRankNumber}" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             <Ellipse Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-1,0"
                                      Fill="{DynamicResource Accent}" Stroke="{DynamicResource Card}" StrokeThickness="2"
                                      Visibility="{Binding CareerHasNew, Converter={StaticResource BoolToVisible}}" />
                         </Grid>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{Binding CareerRankText}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding CareerXpText}" Style="{StaticResource Hint}" FontSize="12" Margin="0,1,0,5" />
+                            <TextBlock Text="{Binding CareerRankText}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding CareerXpText}" Style="{StaticResource Hint}" FontSize="11" Margin="0,1,0,5" />
                             <Grid Height="5">
                                 <Border Background="{DynamicResource Edge}" Opacity="0.45" CornerRadius="2.5" />
                                 <ProgressBar Value="{Binding CareerBarFraction, Mode=OneWay}" Minimum="0" Maximum="1" Height="5">
