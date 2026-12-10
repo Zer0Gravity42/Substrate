@@ -7,9 +7,12 @@ public enum BreakMode { Solo, Crew }
 /// The verdict for one rock and the heads that make it. <paramref name="Seats"/> are indexes into the rig's heads, in seat order.
 /// <paramref name="WithoutActive"/> is the same heads with their active modules taken out, when active modules are counted and
 /// some of those heads have one; null otherwise. <paramref name="Alone"/> is every head's own result on its own, in seat order, so
-/// the Scan page can say what each head would need whether or not it was picked.
+/// the Scan page can say what each head would need whether or not it was picked. <paramref name="HoldsTo"/> is how far off, in
+/// metres, the picked heads still hold the break at full throttle (<see cref="BreakDistance.HoldsTo"/>), when it breaks;
+/// <paramref name="BackOff"/> is where to stand when one head holds it below its lowest throttle.
 /// </summary>
-public sealed record BreakPlan(BreakMode Mode, BreakResult Result, IReadOnlyList<int> Seats, BreakResult? WithoutActive, IReadOnlyList<HeadResult> Alone)
+public sealed record BreakPlan(BreakMode Mode, BreakResult Result, IReadOnlyList<int> Seats, BreakResult? WithoutActive, IReadOnlyList<HeadResult> Alone,
+    double? HoldsTo = null, BackOffAdvice? BackOff = null)
 {
     /// <summary>True when the rock breaks only with active modules fired (Surge and the like).</summary>
     public bool NeedsActive => Result.Verdict == BreakVerdict.Yes && WithoutActive is { Verdict: not BreakVerdict.Yes };
@@ -43,7 +46,16 @@ public static class BreakPlanner
         if (countActive && seats.Any(i => heads[i].Modules.Any(m => m.IsActive)))
             without = BreakCalc.Evaluate(massKg, resistancePct, seats.Select(i => heads[i].WithoutActive()).ToList(), gadget);
         var alone = usable.Select(h => BreakCalc.Evaluate(massKg, resistancePct, [h], gadget)!.Heads[0]).ToList();
-        return new BreakPlan(mode, result, seats, without, alone);
+        var picked = seats.Select(i => usable[i]).ToList();
+        double? holdsTo = null;
+        BackOffAdvice? backOff = null;
+        if (result is { Verdict: BreakVerdict.Yes, HoldPercent: { } hold })
+        {
+            holdsTo = BreakDistance.HoldsTo(result, picked);
+            if (picked.Count == 1)
+                backOff = BreakDistance.BackOff(picked[0], hold);
+        }
+        return new BreakPlan(mode, result, seats, without, alone, holdsTo, backOff);
     }
 
     /// <summary>

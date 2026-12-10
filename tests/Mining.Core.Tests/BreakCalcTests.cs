@@ -13,6 +13,40 @@ public class BreakCalcTests
     private static HeadSetup Bare(LaserHead h) => new(h, []);
 
     [Fact]
+    public void Past_optimal_range_a_head_puts_out_its_share_of_power()
+    {
+        // Helix I at 30 m, halfway from its 15 m optimal range to its 45 m maximum: half its power, so twice the hold.
+        var near = BreakCalc.Evaluate(10_000, 30, [Bare(HelixI)])!;
+        var far = BreakCalc.Evaluate(10_000, 30, [Bare(HelixI)], metres: 30)!;
+
+        Assert.Equal(1950, far.Heads[0].Power, 6);
+        Assert.Equal(near.Through / 2, far.Through, 6);
+        Assert.Equal(1950, far.LinearAvailable, 6);
+        Assert.Null(far.HoldPercent); // about 121 %: it cannot be held from there
+        Assert.Equal(BreakVerdict.No, far.Verdict);
+    }
+
+    [Fact]
+    public void Inside_optimal_range_the_distance_changes_nothing()
+    {
+        var none = BreakCalc.Evaluate(10_000, 30, [Bare(HelixI), Bare(ArborMh1)])!;
+        var close = BreakCalc.Evaluate(10_000, 30, [Bare(HelixI), Bare(ArborMh1)], metres: 15)!;
+
+        Assert.Equal(none.Through, close.Through, 6);
+        Assert.Equal(none.HoldPercent, close.HoldPercent);
+    }
+
+    [Fact]
+    public void Each_head_falls_off_by_its_own_ranges()
+    {
+        // At 40 m the Helix I is at a sixth of its power; the Arbor MH1 is still inside its 60 m.
+        var r = BreakCalc.Evaluate(10_000, 30, [Bare(HelixI), Bare(ArborMh1)], metres: 40)!;
+
+        Assert.Equal(3900 / 6.0, r.Heads[0].Power, 6);
+        Assert.Equal(2340, r.Heads[1].Power, 6);
+    }
+
+    [Fact]
     public void Drain_is_a_fifth_of_the_mass_per_second()
     {
         var r = BreakCalc.Evaluate(10_000, 30, [Bare(HelixI)])!;

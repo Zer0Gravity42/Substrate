@@ -292,7 +292,7 @@ public sealed partial class MainViewModel
             if (b.Heads.Count > 1 && b.Through > 0)
                 lines.Add(string.Join(" + ", b.Heads.Select(h => h.PowerThrough.ToString("N0", Inv))) + " through, head by head.");
             if (b.CanBreak || b.Through >= b.Drain)
-                lines.Add(b.HoldPercent is { } h ? $"Hold the throttle near {Math.Min(100, h).ToString("0", Inv)} %." : "");
+                lines.Add(b.HoldPercent is { } h ? HoldLine(h) : "");
             else if (b.HeadsNeeded is not { } n)
                 lines.Add("No head of yours gets through this rock's resistance.");
             else if (_plan?.Mode == BreakMode.Solo && n > 1 && n <= HeadSlots.Count)
@@ -307,6 +307,33 @@ public sealed partial class MainViewModel
                     : "Without active modules it cannot break this rock.");
             return lines.Where(l => l.Length > 0).ToList();
         }
+    }
+
+    /// <summary>
+    /// Where to hold the throttle, and what distance does to it: the hold stands inside the picked heads' optimal range and rises
+    /// to full power at <see cref="BreakPlan.HoldsTo"/>. A rock under the laser's lowest throttle says where to back off to instead.
+    /// </summary>
+    private const string FalloffEstimate = "How power falls off with distance is an estimate.";
+
+    private string HoldLine(double hold)
+    {
+        var pct = Math.Min(100, hold).ToString("0", Inv);
+        if (_plan is not { } plan)
+            return $"Hold the throttle near {pct} %.";
+        if (plan.BackOff is { } back)
+        {
+            var under = $"At full power it needs only {pct} %, under this laser's {Math.Round(back.FloorPct).ToString("0", Inv)} % minimum, "
+                + "so up close the charge climbs on its own";
+            return back.Metres is { } m
+                ? $"{under}. Back off to about {Math.Round(m).ToString("0", Inv)} m and hold near {back.ThrottlePct.ToString("0", Inv)} %. {FalloffEstimate}"
+                : $"{under}, and only the last metres of its reach would bring it down. {FalloffEstimate}";
+        }
+        var setups = CurrentSetups();
+        if (plan.HoldsTo is not { } to || plan.Seats.Any(i => i >= setups.Count))
+            return $"Hold the throttle near {pct} %.";
+        var inside = plan.Seats.Min(i => setups[i].Head.OptimalRange);
+        return $"Hold the throttle near {pct} % inside {inside.ToString("0", Inv)} m; further off it needs more, "
+            + $"up to full power at about {Math.Floor(to).ToString("0", Inv)} m. {FalloffEstimate}";
     }
 
     /// <summary>A ship with two or three numbered head seats names them by where they are: Left and Right, or Left, Right and Middle.</summary>

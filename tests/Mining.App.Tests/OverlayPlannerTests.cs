@@ -498,7 +498,7 @@ public class BreakPillTests
     {
         var pill = Assert.Single(OverlayPlanner.Plan(OverlayPlannerTests.State(panel: Rock(11053, 6)), Rig(), W, H).OfType<BreakPillItem>());
         Assert.Equal("CAN BREAK · MIDDLE", pill.Text); // solo: the middle head breaks it alone
-        Assert.Matches(@"^(NEEDS ACTIVE MODULE · )?STABLE AT \d{1,3} % \(EST\.\)$", pill.Hold);
+        Assert.Matches(@"^(NEEDS ACTIVE MODULE · )?STABLE AT \d{1,3} % · HOLDS TO \d+ M \(EST\.\)$", pill.Hold);
 
         // A rock it cannot break has nothing to hold.
         Assert.Null(Assert.Single(OverlayPlanner.Plan(OverlayPlannerTests.State(panel: Rock(95129, 86)), Rig(), W, H).OfType<BreakPillItem>()).Hold);
