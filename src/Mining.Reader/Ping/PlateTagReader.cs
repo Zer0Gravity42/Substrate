@@ -99,6 +99,11 @@ public sealed class PlateTagReader : IPingReader
                 comps.Max(c => c.X + c.W) - comps.Min(c => c.X), comps.Max(c => c.Y + c.H) - comps.Min(c => c.Y))
             : null;
 
+        // A pin with no row of digits beside it is not a tag. The extraction and fracture mode arrows at the top centre, laser
+        // streaks and bulkhead edges are all orange or red blobs of a pin's size, and answered "Reading…" every look (41 of 46
+        // reads on 607 tester frames, 2026-12-11; the real tags in them had a text box about 2.3 times wider than tall).
+        if (!LooksLikeDigitRow(comps.Count, text)) return null;
+
         if (comps.Count is < 4 or > 7)
             return Unclear(bounds, text, ReasonGlyphCount, 0, null);
 
@@ -229,6 +234,13 @@ public sealed class PlateTagReader : IPingReader
         }
         return best;
     }
+
+    /// <summary>The fewest glyphs a number can start with, and how much wider than tall their row must be.</summary>
+    internal const int MinRowGlyphs = 3;
+    internal const double MinRowAspect = 1.6;
+
+    internal static bool LooksLikeDigitRow(int glyphs, PixelRect? text) =>
+        glyphs >= MinRowGlyphs && text is { Height: > 0 } t && t.Width >= MinRowAspect * t.Height;
 
     private static bool[] Grow(bool[] mask, int w, int h)
     {

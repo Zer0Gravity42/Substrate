@@ -201,6 +201,12 @@ public class PlateTagReaderTests
 
     private static PlateTagReader Reader() => new(GlyphNet.FromBytes(ZeroNet()));
 
+    /// <summary>Three near-white digit-sized glyphs in a row: the least that looks like the start of a number.</summary>
+    private static void DigitRow(Frame f, int x, int y)
+    {
+        for (var k = 0; k < 3; k++) Fill(f, x + k * 16, y, 10, 18, 235, 245, 230);
+    }
+
     [Fact]
     public void A_frame_without_a_pin_has_no_reading_so_a_fallback_may_look()
     {
@@ -216,7 +222,7 @@ public class PlateTagReaderTests
         // Measured 2026-12-04: over a bright blue sky the pin's saturation falls to about 60-80 (230 on a dark background).
         var washed = Blank();
         Fill(washed, 1883, 691, 20, 25, 180, 200, 255);       // b 180, g 200, r 255: orange, saturation 75
-        Fill(washed, 1920, 700, 10, 18, 235, 245, 230);
+        DigitRow(washed, 1920, 700);
         Assert.Equal(PlateTagReader.ReasonGlyphCount, Assert.Single(Reader().Read(washed)).Reason);
 
         var pale = Blank();
@@ -241,7 +247,7 @@ public class PlateTagReaderTests
 
         var pin = Blank();
         Fill(pin, 1883, 691, 17, 34, 0, 100, 255);     // the tallest real pin is about this
-        Fill(pin, 1920, 700, 10, 18, 235, 245, 230);
+        DigitRow(pin, 1920, 700);
         Assert.Equal(PlateTagReader.ReasonGlyphCount, Assert.Single(Reader().Read(pin)).Reason);
     }
 
@@ -252,7 +258,7 @@ public class PlateTagReaderTests
         // beside it (heat 25 x 24, power 20 x 27, cross-section 35 x 22) are the same family of colours and must not be taken for it.
         var pin = Blank();
         Fill(pin, 1870, 655, 30, 36, 255, 130, 150);
-        Fill(pin, 1920, 662, 10, 18, 235, 245, 230);
+        DigitRow(pin, 1920, 662);
         Assert.Equal(PlateTagReader.ReasonGlyphCount, Assert.Single(Reader().Read(pin)).Reason);
 
         foreach (var (w, h) in new[] { (25, 24), (20, 27), (35, 22) })
@@ -271,7 +277,7 @@ public class PlateTagReaderTests
         var f = Blank();
         Fill(f, 1879, 661, 16, 24, 155, 60, 140);       // head
         Fill(f, 1873, 686, 29, 9, 155, 60, 140);        // base, one row below the head's last
-        Fill(f, 1920, 662, 10, 18, 235, 245, 230);
+        DigitRow(f, 1920, 662);
         Assert.Equal(PlateTagReader.ReasonGlyphCount, Assert.Single(Reader().Read(f)).Reason);
     }
 
@@ -289,11 +295,46 @@ public class PlateTagReaderTests
     }
 
     [Fact]
-    public void A_pin_with_too_few_glyphs_is_unclear_with_a_reason_and_a_box_to_show_Reading_at()
+    public void A_pin_with_no_digits_beside_it_is_not_a_tag()
+    {
+        // Measured 2026-12-11 on tester frames at 1080p: the extraction and fracture mode arrows at the top centre are orange pins
+        // by colour and size, and 41 of 46 reads of them came back "Reading…" with nothing beside them.
+        var f = Blank();
+        Fill(f, 1883, 691, 17, 24, 0, 100, 255);
+        Assert.Empty(Reader().Read(f));
+    }
+
+    [Fact]
+    public void A_pin_with_one_or_two_glyphs_beside_it_is_not_a_tag()
+    {
+        var one = Blank();
+        Fill(one, 1883, 691, 17, 24, 0, 100, 255);
+        Fill(one, 1920, 700, 10, 18, 235, 245, 230);
+        Assert.Empty(Reader().Read(one));
+
+        var two = Blank();
+        Fill(two, 1883, 691, 17, 24, 0, 100, 255);
+        Fill(two, 1920, 700, 10, 18, 235, 245, 230);
+        Fill(two, 1936, 700, 10, 18, 235, 245, 230);
+        Assert.Empty(Reader().Read(two));
+    }
+
+    [Fact]
+    public void A_pin_with_a_narrow_stack_of_slivers_beside_it_is_not_a_tag()
+    {
+        // Three glyph-sized boxes, but all together about as wide as one is tall: laser streaks and edges, not a digit row.
+        var f = Blank();
+        Fill(f, 1883, 691, 17, 24, 0, 100, 255);
+        for (var k = 0; k < 3; k++) Fill(f, 1920 + k * 6, 700, 4, 18, 235, 245, 230);
+        Assert.Empty(Reader().Read(f));
+    }
+
+    [Fact]
+    public void A_pin_with_a_short_digit_row_is_unclear_with_a_reason_and_a_box_to_show_Reading_at()
     {
         var f = Blank();
         Fill(f, 1883, 691, 17, 24, 0, 100, 255);       // the orange pin
-        Fill(f, 1920, 700, 10, 18, 235, 245, 230);     // one digit-sized near-white glyph
+        DigitRow(f, 1920, 700);                        // three digit-sized near-white glyphs: too few for a number
         var r = Assert.Single(Reader().Read(f));
         Assert.Equal(PingReadKind.Unclear, r.Kind);
         Assert.Equal(PlateTagReader.ReasonGlyphCount, r.Reason);
