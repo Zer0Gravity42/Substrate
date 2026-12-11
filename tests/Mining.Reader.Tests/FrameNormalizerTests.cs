@@ -345,4 +345,27 @@ public class FrameNormalizerTests
         Assert.Same(f, frame);
         Assert.Equal(1440, screenHeight);
     }
-}
+
+    [Fact]
+    public void The_same_frame_at_the_same_ui_height_is_normalised_once_for_the_ping_and_panel_readers()
+    {
+        var f = Blank(1920, 1080);
+
+        var first = FrameNormalizer.ToReference(f, 1080);
+        var second = FrameNormalizer.ToReference(f, 1080);
+
+        Assert.Same(first, second);
+        Assert.Equal(3840, first.Frame.Width);
+    }
+
+    [Fact]
+    public void A_different_frame_or_ui_height_is_normalised_afresh()
+    {
+        var a = Blank(1920, 1080);
+        var b = Blank(1920, 1080);
+
+        var first = FrameNormalizer.ToReference(a, 1080);
+
+        Assert.NotSame(first, FrameNormalizer.ToReference(b, 1080));
+        Assert.NotSame(FrameNormalizer.ToReference(b, 1080), FrameNormalizer.ToReference(b, 1440));
+    }}

@@ -32,9 +32,19 @@ public static class FrameNormalizer
     public static NormalizedFrame ToReference(Frame f, int uiHeight)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(uiHeight);
+        // The ping and the panel reader each ask for the same frame at the same height in one look; the second asks the
+        // first's answer (a 1080p frame takes about half a second to enlarge). Frames are never changed after capture, so
+        // the frame instance is the key. One slot: the next look's frame replaces it. A race only repeats the work.
+        if (_last is { } known && ReferenceEquals(known.Source, f) && known.UiHeight == uiHeight) return known.Result;
         var factor = (double)ReferenceHeight / uiHeight;
-        return new NormalizedFrame(Resize(f, factor), factor);
+        var result = new NormalizedFrame(Resize(f, factor), factor);
+        _last = new Cached(f, uiHeight, result);
+        return result;
     }
+
+    private sealed record Cached(Frame Source, int UiHeight, NormalizedFrame Result);
+
+    private static volatile Cached? _last;
 
     /// <summary>
     /// Scales a BGRA frame by <paramref name="factor"/>: area average when shrinking, bilinear when
