@@ -128,4 +128,38 @@ public class PanelSteadierTests
         Assert.Null(r.ResistancePct);
         Assert.Equal(302.71, r.Instability!.Value, 6);
     }
+    private static IReadOnlyList<CompositionRow> List(string ore, int quality, double share = 62.80) =>
+        [new CompositionRow(share, ore, quality, Box), new CompositionRow(100 - share, "INERT MATERIALS", 0, Box)];
+
+    [Fact]
+    public void A_rock_list_misread_in_one_look_is_outvoted_by_the_rocks_other_looks()
+    {
+        var s = new PanelSteadier();
+        s.Add(Look("9203", "24", "312.28", 0.2f) with { Rows = List("TORITE (ORE)", 262) });
+        s.Add(Look("9203", "24", "312.28", 0.2f) with { Rows = List("TORITE (ORE)", 262) });
+        var r = s.Add(Look("9203", "24", "312.28", 0.2f) with { Rows = List("TORITE (ORE)", 202) });
+        Assert.Equal(262, r!.Rows[0].Quality);
+    }
+
+    [Fact]
+    public void A_name_read_once_without_its_ore_tag_is_the_same_rock_and_is_outvoted()
+    {
+        var s = new PanelSteadier();
+        s.Add(Look("9203", "24", "312.28", 0.004f) with { Rows = List("TORITE (ORE)", 262) });
+        s.Add(Look("9203", "24", "312.28", 0.004f) with { Rows = List("TORITE (ORE)", 262) });
+        s.Add(Look("9203", "24", "312.28", 0.004f) with { Rows = List("TORITE", 262) });
+        var r = s.Add(Look("9203", "24", "312.28", 0.004f) with { Rows = List("TORITE (ORE)", 262) });
+        Assert.NotNull(r); // the tagless look did not start the rock again: the weak leads settle on the fourth look
+        Assert.Equal("TORITE (ORE)", r!.Rows[0].OreText);
+    }
+
+    [Fact]
+    public void A_rock_list_that_changes_for_good_is_shown_once_it_leads()
+    {
+        var s = new PanelSteadier();
+        s.Add(Look("9203", "24", "312.28", 0.2f) with { Rows = List("TORITE (ORE)", 262) });
+        s.Add(Look("9203", "24", "312.28", 0.2f) with { Rows = List("TORITE (ORE)", 262, 60.00) });
+        var r = s.Add(Look("9203", "24", "312.28", 0.2f) with { Rows = List("TORITE (ORE)", 262, 60.00) });
+        Assert.Equal(60.00, r!.Rows[0].Percent, 6);
+    }
 }

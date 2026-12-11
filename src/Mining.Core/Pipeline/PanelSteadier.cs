@@ -11,7 +11,7 @@ namespace Mining.Core.Pipeline;
 /// ("DDDD" to "DDDDD"), or one look is sure (lead <see cref="Changed"/>) of a digit the sums are sure (0.045) is another.
 /// A look at another size is ignored unless pinned or five come in a row; more than 25 % off is a new size at once.
 /// Looks without likeness (the line model's) stand at once, each figure the middle of the rock's last five. Rows of other ores
-/// start a new rock. The volume is the median of the last five, the rows the latest look's.
+/// start a new rock. The volume is the median of the last five, the rows those most of the last five read alike.
 /// </summary>
 public sealed class PanelSteadier
 {
@@ -27,6 +27,7 @@ public sealed class PanelSteadier
     private readonly List<double> _scu = [];
     private readonly List<PanelReading> _lines = [];
     private IReadOnlyList<CompositionRow> _rows = [];
+    private readonly List<IReadOnlyList<CompositionRow>> _rowLooks = [];
 
     /// <summary>The size the sums belong to (pixels per unit), 0 before any look.</summary>
     public double Scale { get; private set; }
@@ -48,6 +49,7 @@ public sealed class PanelSteadier
         _pinnedSeen = false;
         _scu.Clear();
         _rows = [];
+        _rowLooks.Clear();
     }
 
     /// <summary>The settled panel after this look, or null while it settles (or for no look).</summary>
@@ -112,7 +114,12 @@ public sealed class PanelSteadier
         _looks++;
         _pinnedSeen |= look.Pinned;
         if (look.TotalScu is { } scu) Push(_scu, scu);
-        if (look.Rows.Count > 0) _rows = look.Rows;
+        if (look.Rows.Count > 0)
+        {
+            _rows = look.Rows;
+            _rowLooks.Add(look.Rows);
+            if (_rowLooks.Count > Window) _rowLooks.RemoveAt(0);
+        }
 
         var need = look.Seat is 'L' or 'M' or 'K' && !_pinnedSeen ? 2 * Settled : Settled;
         if (_sums.Any(f => f.Any(n => Lead(n).Lead < need))) return null;
@@ -125,15 +132,40 @@ public sealed class PanelSteadier
             ResistancePct = Value(1),
             Instability = Value(2),
             TotalScu = _scu.Count > 0 ? Median(_scu) : look.TotalScu,
-            Rows = look.Rows.Count > 0 ? look.Rows : _rows,
+            Rows = look.Rows.Count > 0 ? MostSeen(_rowLooks) : _rows,
         };
+    }
+
+    /// <summary>
+    /// The rock list most of the rock's last looks read alike (share, name and quality), the latest of a tie: a list misread
+    /// in one look is outvoted, as the figures are. It is drawn where the latest look found it.
+    /// </summary>
+    internal static IReadOnlyList<CompositionRow> MostSeen(IReadOnlyList<IReadOnlyList<CompositionRow>> looks)
+    {
+        if (looks.Count == 0) return [];
+        static string Key(IReadOnlyList<CompositionRow> rows) =>
+            string.Join("|", rows.Select(r => FormattableString.Invariant($"{r.Percent:0.00} {r.OreText} {r.Quality}")));
+        var keys = looks.Select(Key).ToList();
+        var best = looks.Count - 1;
+        for (var i = looks.Count - 1; i >= 0; i--)
+            if (keys.Count(k => k == keys[i]) > keys.Count(k => k == keys[best])) best = i;
+        var latest = looks[^1];
+        var won = looks[best];
+        return won.Count == latest.Count ? won.Select((r, i) => r with { Bounds = latest[i].Bounds }).ToList() : won;
     }
 
     /// <summary>Both lists name ores, and not the same ones (inert matter aside).</summary>
     private static bool OtherOres(IReadOnlyList<CompositionRow> a, IReadOnlyList<CompositionRow> b)
     {
+        // an ore with and without its tag ("TORITE (ORE)", "TORITE") is one ore: a tag lost in one look is no new rock
+        static string Ore(string text)
+        {
+            var compact = new string(text.Where(c => !char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant();
+            var open = compact.IndexOf('(', StringComparison.Ordinal);
+            return open > 0 ? compact[..open] : compact;
+        }
         static HashSet<string> Ores(IReadOnlyList<CompositionRow> rows) =>
-            rows.Select(r => new string(r.OreText.Where(c => !char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant())
+            rows.Select(r => Ore(r.OreText))
                 .Where(n => !n.Contains("INERT", StringComparison.Ordinal)).ToHashSet();
         if (a.Count == 0 || b.Count == 0) return false;
         return !Ores(a).SetEquals(Ores(b));
@@ -168,7 +200,7 @@ public sealed class PanelSteadier
         return Middle(_lines, look);
     }
 
-    /// <summary>The look with each figure the middle of the window's (the rows the look's own, else the latest that has rows).</summary>
+    /// <summary>The look with each figure the middle of the window's (the rows those most of the window read alike, else the latest that has rows).</summary>
     private static PanelReading Middle(List<PanelReading> window, PanelReading look)
     {
         double? Mid(Func<PanelReading, double?> field)
@@ -177,7 +209,8 @@ public sealed class PanelSteadier
             seen.Sort();
             return seen.Count == 0 ? null : seen[seen.Count / 2]; // the reference's middle: the upper one of two
         }
-        var rows = look.Rows.Count > 0 ? look.Rows : window.LastOrDefault(l => l.Rows.Count > 0)?.Rows ?? look.Rows;
+        var rows = look.Rows.Count > 0 ? MostSeen(window.Where(l => l.Rows.Count > 0).Select(l => l.Rows).ToList())
+            : window.LastOrDefault(l => l.Rows.Count > 0)?.Rows ?? look.Rows;
         return look with
         {
             MassKg = Mid(l => l.MassKg),
