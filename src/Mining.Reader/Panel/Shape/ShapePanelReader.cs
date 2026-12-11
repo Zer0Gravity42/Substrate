@@ -68,6 +68,7 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
     private readonly IReadOnlyList<LabelColumnShape> _columns;
     private readonly Func<IReadOnlySet<char>?>? _preferredSeats;
     private readonly LineModelPanelText? _lineText;
+    private readonly VolumeMemory _volumeMemory = new();
     private readonly IReadOnlyDictionary<string, string> _vocabulary;
 
     public ShapePanelReader(TemplateSet chars, IReadOnlyList<LabelColumnShape> columns, IReadOnlyDictionary<string, NumeralShapes> numerals,
@@ -459,6 +460,15 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
             return Unclear($"column {column.Letter} {column.Score:0.00} under its bar {layout.Bar:0.00} and its figures do not all read");
         if (_text.MissingCharacters.Count > 0) return Unclear(_text.IncompleteWarning!);
         if (mass is not { } massKg) return Unclear("mass does not read");
+        // A look that cannot read the volume (the targeted ore's label and distance drawn over it) takes the one read earlier
+        // for the same rock; a look that reads it keeps it for the next.
+        var clockNow = Clock();
+        if (scu is null && _volumeMemory.Recall(mass, resistance, instability, clockNow) is { } remembered)
+        {
+            scu = remembered;
+            trace.Fields.Add(new PanelFieldTrace("volume memory", volumeBox, "", remembered.ToString(CultureInfo.InvariantCulture), "the volume read earlier for this rock"));
+        }
+        _volumeMemory.Remember(mass, resistance, instability, scu, clockNow);
         if (scu is not { } totalScu) return Unclear("volume does not read");
         if (!PanelValidator.MassFitsScu(massKg, totalScu))
             return Unclear($"mass {massKg:0} kg does not fit {totalScu:0.00} SCU: a misread");
