@@ -391,6 +391,22 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
         }
 
         var mass = Figure(0, FigureFormat.Whole);
+        // White numerals over a pale sky part from the ground too little for the shapes to place: the line model reads the box.
+        if (mass is null && _lineText is not null && rowReader is not null && rowsRead[0] is not { Placed: true })
+        {
+            var massBox = Box(layout.Figure(0).X - 10, layout.Figure(0).Bottom - font.DigitH - font.Above - 2, layout.Figure(0).X + font.Advance * 9 + 24, layout.Figure(0).Bottom + 2);
+            if (!OffFrame(massBox))
+            {
+                using var massClock = StageClock.Time("mass (line model)");
+                var said = _lineText.Read(f, [new PanelOcrItem(massBox)]);
+                if (RowAgreement.WholeFigure(said.Count > 0 ? said[0] : null) is { } lineMassText)
+                {
+                    rowsRead[0] = LineFigure(lineMassText);
+                    mass = double.Parse(lineMassText, CultureInfo.InvariantCulture);
+                    trace.Fields.Add(new PanelFieldTrace("mass line", massBox, said[0], lineMassText, "the line model's reading"));
+                }
+            }
+        }
         var resistance = Figure(1, FigureFormat.Percent);
         var instability = Figure(2, FigureFormat.TwoPlaces);
         var scu = layout.Volume is null ? null : Figure(3, FigureFormat.TwoPlaces);
@@ -492,16 +508,17 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
         PanelInk[] rowInks = [PanelInk.RedOverBlue, PanelInk.Darkest, PanelInk.Brightest, PanelInk.Red];
         var listClock = StageClock.Time("rock list rows (shapes, letters)");
         var parts = new List<(PixelRect Line, ShapeRow Share, ShapeRow Quality, PixelRect Name, string Letters)>();
-        var bands = RowBands(f, listBox, font.DigitH * s);
+        var rowLift = RowInkBar(f, listBox);
+        var bands = RowBands(f, listBox, font.DigitH * s, rowLift);
         // The qualities are right-aligned, so every row ends at the same column: glare or a lit rock behind one row's right side
         // reads as text and must not push that row's end out (the quality would be cut in the wrong place and never placed).
-        var sharedRight = SharedRightEdge(bands.Select(b => InkSpan(f, listBox.X, listBox.X + listBox.Width, b.Top, b.Bottom).Right).ToList(),
+        var sharedRight = SharedRightEdge(bands.Select(b => InkSpan(f, listBox.X, listBox.X + listBox.Width, b.Top, b.Bottom, rowLift).Right).ToList(),
             (int)Math.Round(0.4 * font.Advance * s));
         foreach (var (top, bottomRow) in bands)
         {
             var n = parts.Count + 1;
             // the line's ink from left to right: the share starts it, the quality ends it
-            var (inkLeft, inkRight) = InkSpan(f, listBox.X, listBox.X + listBox.Width, top, bottomRow);
+            var (inkLeft, inkRight) = InkSpan(f, listBox.X, listBox.X + listBox.Width, top, bottomRow, rowLift);
             inkRight = Math.Min(inkRight, sharedRight);
             var lineBox = new PixelRect(inkLeft, top, Math.Max(1, inkRight - inkLeft + 1), bottomRow - top + 1);
             var bottom = bottomRow - 1.0;
@@ -539,10 +556,23 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
             ? namer.Read(f, parts.Select(x => new PanelOcrItem(x.Name)).ToList())
             : [];
         namesClock.Dispose();
+        // Each whole line by the line model as well: where it and the numeral shapes differ, the two are settled figure by figure.
+        var linesClock = StageClock.Time("rock list lines (line model)");
+        var lineReads = _lineText is not null && parts.Count > 0 ? _lineText.Read(f, parts.Select(x => new PanelOcrItem(x.Line)).ToList()) : [];
+        linesClock.Dispose();
+        var shareChoices = new List<(string? Shape, string? Line, string Chosen)>();
+        var settledShares = new List<ShapeRow>();
         for (var i = 0; i < parts.Count; i++)
         {
             var (lineBox, share, quality, nameBox, letters) = parts[i];
             var n = i + 1;
+            var (shapeShare, shapeQuality) = (share, quality);
+            var (lineShare, lineQuality) = i < lineReads.Count ? RowAgreement.Split(lineReads[i]) : (null, null);
+            if (i < lineReads.Count)
+            {
+                share = Settled(share, RowAgreement.Pick(share.Placed ? share.Text : null, share.Read, lineShare, FigureFormat.PercentTwoPlaces));
+                quality = Settled(quality, RowAgreement.Pick(quality.Placed ? quality.Text : null, quality.Read, lineQuality, FigureFormat.Whole));
+            }
             var ocr = i < spoken.Count ? spoken[i] : null;
             var said = string.IsNullOrWhiteSpace(ocr) ? letters : ocr;
             // The read snapped to the nearest printed name; else the edit-distance match with the template letters' help.
@@ -551,27 +581,93 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
             name ??= PanelNames.Match(said, _text.NameVocabulary, out nameWhy, letters, _text.IsTrainedLetter);
             if (name is null && PanelNames.MatchWindow(said, _text.NameVocabulary, out var windowWhy) is { } clipped)
                 name = clipped;
+            // the name box can take in a stray numeral of the share or quality; the whole line's name has them taken off
+            var lineName = i < lineReads.Count && RowAgreement.NamePart(lineReads[i]) is { } part ? OreNames.Snap(part, _text.NameVocabulary) : null;
+            name = name is null ? lineName : RowAgreement.Tagged(name, lineName);
             var why = RowProblem(share, quality, name, nameWhy, out var qualityValue);
             var inert = name == InertName;
             var value = why is null ? $"{share.Text} {name} {(inert ? "0" : quality.Text)}" : null;
             trace.Fields.Add(new PanelFieldTrace($"row {n}", lineBox,
-                $"{share.Text} [{share.Trace}] | {(ocr is null ? "" : $"line reader '{ocr}', ")}letters '{letters}' | {quality.Text} [{quality.Trace}]", value, why));
+                $"{shapeShare.Text} [{shapeShare.Trace}] | {(ocr is null ? "" : $"line reader '{ocr}', ")}letters '{letters}' | {shapeQuality.Text} [{shapeQuality.Trace}]{(i < lineReads.Count ? $" | line '{lineReads[i]}'" : "")}", value, why));
             // the inert line's quality is not read, so its glyphs do not count towards the panel's weakest
             var qualityWorst = inert ? share.Worst : quality.Worst;
             min = Math.Min(min, Math.Min(share.Worst, qualityWorst));
             listLeast = Math.Min(listLeast, Math.Min(share.Worst, qualityWorst));
             if (why is not null) return Unclear($"row {n}: {why}");
             rows.Add(new CompositionRow(share.Value(FigureFormat.PercentTwoPlaces)!.Value, name!, qualityValue, lineBox));
+            shareChoices.Add((shapeShare.Placed ? shapeShare.Text : null, lineShare, share.Text));
+            settledShares.Add(share);
         }
         if (rows.Count == 0) return Unclear("no composition rows");
-        // The shares add to 100: a 6 or 8 read as a 0 at a small size shows up as a sum that is off, and is put right when one fix is clear.
-        if (ShareRepair.Repair(parts.Select(p => p.Share.Text).ToList(), parts.Select(p => (IReadOnlyList<float[]>)p.Share.Likeness).ToList()) is { } sums)
+        // The shares add to 100: where the two readers' figures differ, the one that makes the list add up is taken when only one does.
+        var balanced = lineReads.Count > 0 ? RowAgreement.Balance(shareChoices) : shareChoices.Select(c => c.Chosen).ToList();
+        if (!balanced.SequenceEqual(shareChoices.Select(c => c.Chosen)))
+        {
+            trace.Fields.Add(new PanelFieldTrace("shares", rows[0].Bounds, $"{string.Join(" + ", shareChoices.Select(c => c.Chosen))} is not 100", string.Join(" + ", balanced), null));
+            for (var i = 0; i < rows.Count; i++) rows[i] = rows[i] with { Percent = double.Parse(balanced[i].TrimEnd('%'), CultureInfo.InvariantCulture) };
+        }
+        // A 6 or 8 read as a 0 at a small size shows up as a sum that is off, and is put right when one fix is clear.
+        else if (ShareRepair.Repair(settledShares.Select(p => p.Text).ToList(), settledShares.Select(p => (IReadOnlyList<float[]>)p.Likeness).ToList()) is { } sums)
         {
             trace.Fields.Add(new PanelFieldTrace("shares", rows[0].Bounds, $"{string.Join(" + ", rows.Select(r => r.Percent.ToString("0.00", CultureInfo.InvariantCulture)))} is not 100", string.Join(" + ", sums.Select(v => v.ToString("0.00", CultureInfo.InvariantCulture))), null));
             for (var i = 0; i < rows.Count; i++) rows[i] = rows[i] with { Percent = sums[i] };
         }
+        // Read twice and still not whole: a 0 both readers saw where a 6, 8 or 9 stands is put right when only one fits;
+        // anything else is a misread or a missed line, and is not given out.
+        var finalShares = rows.Select(r => r.Percent.ToString("0.00", CultureInfo.InvariantCulture) + "%").ToList();
+        if (lineReads.Count > 0 && !RowAgreement.AddsUp(finalShares))
+        {
+            if (RowAgreement.FillZero(finalShares) is not { } filled)
+                return Unclear($"the shares add to {rows.Sum(r => r.Percent).ToString("0.00", CultureInfo.InvariantCulture)}, not 100");
+            trace.Fields.Add(new PanelFieldTrace("shares", rows[0].Bounds, $"{string.Join(" + ", finalShares)} is not 100", string.Join(" + ", filled), null));
+            for (var i = 0; i < rows.Count; i++) rows[i] = rows[i] with { Percent = double.Parse(filled[i].TrimEnd('%'), CultureInfo.InvariantCulture) };
+        }
         if (listKey is not null) _list = new ListMemory(layout.Letter, s, ax, ay, massKg, totalScu, listKey, badge, badgeBounds, rows, listLeast);
         return new PanelReading(bounds, massKg, resistance, instability, badge, badgeBounds, totalScu, rows, min) { Anchored = true, Seat = layout.Letter, LabelScale = s, Pinned = trace.Pinned, Figures = Looks() };
+    }
+
+    /// <summary>
+    /// A figure the line model read where the shapes placed nothing: sure, each numeral's likeness 1 for its own numeral and 0
+    /// for the rest, so the looks are settled over (<c>PanelSteadier</c>) as the shapes' are.
+    /// </summary>
+    internal static ShapeRow LineFigure(string text)
+    {
+        var figure = new ShapeRow { Text = text, Placed = true, Read = true, Worst = ShapeRowReader.LeastPlaced, Lead = 1 };
+        foreach (var c in text.Where(char.IsAsciiDigit))
+        {
+            var like = new float[10];
+            like[c - '0'] = 1;
+            figure.Likeness.Add(like);
+        }
+        return figure;
+    }
+
+    /// <summary>
+    /// A figure with the text the two readers settled on (see <see cref="RowAgreement"/>); the shapes' own when unchanged;
+    /// not sure when they settled on nothing, however sure the shapes were.
+    /// </summary>
+    internal static ShapeRow Settled(ShapeRow read, string? text)
+    {
+        if (read.Read && read.Text == text) return read;
+        if (text is null)
+        {
+            if (!read.Read) return read;
+            var unsure = new ShapeRow
+            {
+                Text = read.Text, Placed = read.Placed, Read = false, Worst = read.Worst, Mean = read.Mean, Lead = 0, Trace = read.Trace,
+                Ended = read.Ended, Ground = read.Ground, Lift = read.Lift, Ink = read.Ink, Box = read.Box,
+            };
+            unsure.Likeness.AddRange(read.Likeness);
+            return unsure;
+        }
+        var settled = new ShapeRow
+        {
+            Text = text, Placed = true, Read = true, Worst = read.Placed ? read.Worst : ShapeRowReader.LeastPlaced, Mean = read.Mean,
+            Lead = read.Lead, Trace = read.Trace, Ended = read.Ended, Ground = read.Ground, Lift = read.Lift, Ink = read.Ink, Box = read.Box,
+        };
+        // the numerals' likeness still lines up with the text when only numerals changed
+        if (read.Placed && read.Text.Length == text.Length) settled.Likeness.AddRange(read.Likeness);
+        return settled;
     }
 
     /// <summary>The badge and rock list as last read in full, with what they were read beside (see the reuse in ReadAt).</summary>
@@ -614,18 +710,49 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
     /// Text ink for finding rows: orange lettering (red well over blue) or white lettering (every channel high). A bright
     /// blue or cyan sky is neither: its red stays under its blue, and its darkest channel under the white's.
     /// </summary>
-    private static bool IsText(Frame f, int x, int y)
+    private static bool IsText(Frame f, int x, int y, int lift)
     {
         var i = (y * f.Width + x) * 4;
         int b = f.Bgra[i], g = f.Bgra[i + 1], r = f.Bgra[i + 2];
-        return r - b >= 80 || Math.Min(r, Math.Min(g, b)) >= 190;
+        return r - b >= lift || Math.Min(r, Math.Min(g, b)) >= 190;
+    }
+
+    /// <summary>How far red must stand over blue for orange lettering: the bar for bright lettering, and the least it is lowered to.</summary>
+    internal const int RowInkLift = 80, RowInkFloor = 40;
+
+    /// <summary>
+    /// The red-over-blue bar for one rock list: halfway between its ground (the middle value) and its lettering (the 98th
+    /// hundredth), at least <see cref="RowInkFloor"/> and at most <see cref="RowInkLift"/> unless the ground is red too. Small lettering enlarged from 1080
+    /// lines is dimmer than the usual bar (red over blue about 75 on a ground of 25) and would find no rows.
+    /// </summary>
+    internal static int RowInkBar(IReadOnlyList<int> redOverBlue)
+    {
+        if (redOverBlue.Count == 0) return RowInkLift;
+        var sorted = redOverBlue.Order().ToArray();
+        var ground = sorted[sorted.Length / 2];
+        var text = sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * 0.98))];
+        // over orange sand the ground is itself red over blue, and only a bar above it parts the lettering from the ground
+        var cap = ground >= RowInkFloor ? 255 : RowInkLift;
+        return Math.Clamp((int)Math.Round(ground + 0.5 * (text - ground)), RowInkFloor, cap);
+    }
+
+    private static int RowInkBar(Frame f, PixelRect box)
+    {
+        var v = new List<int>();
+        for (var y = Math.Max(0, box.Y); y < Math.Min(f.Height, box.Y + box.Height); y += 2)
+            for (var x = Math.Max(0, box.X); x < Math.Min(f.Width, box.X + box.Width); x += 2)
+            {
+                var i = (y * f.Width + x) * 4;
+                v.Add(f.Bgra[i + 2] - f.Bgra[i]);
+            }
+        return RowInkBar(v);
     }
 
     /// <summary>
     /// The text rows inside a box, top to bottom: runs of pixel rows where text ink covers at least a share of the box's
     /// width, kept when their height is a numeral's (0.7-1.6 digit heights). Returns each row's first and last pixel row.
     /// </summary>
-    private static List<(int Top, int Bottom)> RowBands(Frame f, PixelRect box, double digitH)
+    private static List<(int Top, int Bottom)> RowBands(Frame f, PixelRect box, double digitH, int lift)
     {
         var x0 = Math.Max(0, box.X);
         var x1 = Math.Min(f.Width, box.X + box.Width);
@@ -634,7 +761,7 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
         var counts = new int[Math.Max(0, y1 - y0)];
         for (var y = y0; y < y1; y++)
             for (var x = x0; x < x1; x++)
-                if (IsText(f, x, y)) counts[y - y0]++;
+                if (IsText(f, x, y, lift)) counts[y - y0]++;
         var need = Math.Max(3, (x1 - x0) / 60);
         var bands = new List<(int, int)>();
         var start = -1;
@@ -677,13 +804,13 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
         rowRights.Count < 2 ? int.MaxValue : rowRights.Min() + Math.Max(0, slack);
 
     /// <summary>The first and last column with text ink in a row band.</summary>
-    private static (int Left, int Right) InkSpan(Frame f, int x0, int x1, int top, int bottom)
+    private static (int Left, int Right) InkSpan(Frame f, int x0, int x1, int top, int bottom, int lift)
     {
         int left = int.MaxValue, right = -1;
         for (var x = Math.Max(0, x0); x < Math.Min(f.Width, x1); x++)
         {
             var count = 0;
-            for (var y = top; y <= bottom; y++) if (IsText(f, x, y)) count++;
+            for (var y = top; y <= bottom; y++) if (IsText(f, x, y, lift)) count++;
             if (count < 2) continue;
             left = Math.Min(left, x);
             right = Math.Max(right, x);
