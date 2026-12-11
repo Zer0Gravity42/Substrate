@@ -55,7 +55,7 @@ public class SettingsPageTests
     public void The_minimum_readable_height_is_a_whole_number_of_pixels()
     {
         var vm = Vm();
-        Assert.Equal("1440", vm.MinReadableHeightText);
+        Assert.Equal("1080", vm.MinReadableHeightText);
         vm.MinReadableHeightText = "1200";
         Assert.Equal(1200, _settings.MinReadableHeight);
         vm.MinReadableHeightText = "-5";

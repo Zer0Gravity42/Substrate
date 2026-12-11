@@ -12,8 +12,11 @@ public sealed class Settings
     public const double MinOpacity = 0.3;
     public const double MaxOpacity = 1.0;
 
-    /// <summary>1: before refinery orders were read by default. 2: the one-time switch-on for version 1 files has been made.</summary>
-    public int Version { get; set; } = 2;
+    /// <summary>
+    /// 1: before refinery orders were read by default. 2: the one-time switch-on for version 1 files has been made.
+    /// 3: the readable-height default moved to 1080, and the one-time move for files on the old 1440 or 2000 has been made.
+    /// </summary>
+    public int Version { get; set; } = 3;
 
     /// <summary>Ore names, case-insensitive.</summary>
     public HashSet<string> TargetOres { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -146,15 +149,19 @@ public sealed class Settings
 
     /// <summary>
     /// Captured frames (the game window's client area) lower than this many pixels are not read
-    /// (status ResolutionTooLow). Default 1440, so 1440p screens (including 3440x1440 ultrawides) are read. 0 reads
-    /// every frame. Negative values become 0 on load, and the old default of 2000 becomes 1440.
+    /// (status ResolutionTooLow). Default 1080, so 1080p screens (and everything larger) are read. 0 reads
+    /// every frame. Negative values become 0 on load. Files from before version 3 that still hold the old defaults (2000, and 1440
+    /// from 1.2.2 to 1.5.0) move to 1080 once; a version 3 file keeps whatever the player chose.
     /// </summary>
     public int MinReadableHeight { get; set; } = DefaultMinReadableHeight;
 
-    public const int DefaultMinReadableHeight = 1440;
+    public const int DefaultMinReadableHeight = 1080;
 
     /// <summary>The default before 1.2.2; a saved file that still holds it never chose it, so it moves to the new default.</summary>
     public const int OldDefaultMinReadableHeight = 2000;
+
+    /// <summary>The default from 1.2.2 to 1.5.0; a version 1 or 2 file that still holds it never chose it, so it moves to the new default.</summary>
+    public const int PreviousDefaultMinReadableHeight = 1440;
 
     /// <summary>
     /// Global hotkeys as text such as "Alt+Shift+W" (Ctrl is avoided: held in the game it makes the ship go down): at least one of Ctrl/Alt/Shift/Win plus one key, no

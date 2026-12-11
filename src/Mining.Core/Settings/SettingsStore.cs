@@ -94,6 +94,14 @@ public sealed class SettingsStore
             loaded.ReadRefineryTerminal = true;
             loaded.Version = 2;
         }
+        // Before version 3 the readable-height default was 2000 (until 1.2.2) or 1440: a file that still holds one never chose it,
+        // so it moves to the 1080 default once. A version 3 file keeps its 1440 (or any other value) as chosen.
+        if (loaded.Version < 3)
+        {
+            if (loaded.MinReadableHeight is Settings.OldDefaultMinReadableHeight or Settings.PreviousDefaultMinReadableHeight)
+                loaded.MinReadableHeight = Settings.DefaultMinReadableHeight;
+            loaded.Version = 3;
+        }
         return Normalise(loaded);
     }
 

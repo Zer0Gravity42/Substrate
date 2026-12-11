@@ -48,7 +48,7 @@ public sealed class SettingsTests : IDisposable
         store.Save(s);
         var loaded = store.Load();
 
-        Assert.Equal(2, loaded.Version);
+        Assert.Equal(3, loaded.Version);
         Assert.Equal(650, loaded.QualityThreshold);
         Assert.False(loaded.SoundsOn);
         Assert.True(loaded.SpeakQuality);
@@ -169,7 +169,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Empty(loaded.MethodBaseYields);
         Assert.Empty(loaded.StationModifierOverrides);
         Assert.Equal(1.0, loaded.OverlayOpacity);
-        Assert.Equal(1440, loaded.MinReadableHeight);
+        Assert.Equal(1080, loaded.MinReadableHeight);
         Assert.Empty(loaded.TargetOres);
         Assert.Empty(loaded.QualityOverrides);
         Assert.False(File.Exists(_path));
@@ -364,23 +364,23 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
-    public void Load_OldFileWithoutMinReadableHeight_DefaultsTo1440()
+    public void Load_OldFileWithoutMinReadableHeight_DefaultsTo1080()
     {
         File.WriteAllText(_path, "{ \"qualityThreshold\": 650 }");
 
         var loaded = new SettingsStore(_path).Load();
 
         Assert.Equal(650, loaded.QualityThreshold);
-        Assert.Equal(1440, loaded.MinReadableHeight);
+        Assert.Equal(1080, loaded.MinReadableHeight);
     }
 
     [Fact]
-    public void Load_AFileSavedWithTheOldDefaultOf2000_MovesTo1440_ButAChosenValueStays()
+    public void Load_AFileSavedWithTheOldDefaultOf2000_MovesTo1080_ButAChosenValueStays()
     {
         File.WriteAllText(_path, "{ \"minReadableHeight\": 2000 }");
-        Assert.Equal(1440, new SettingsStore(_path).Load().MinReadableHeight);
+        Assert.Equal(1080, new SettingsStore(_path).Load().MinReadableHeight);
 
-        File.WriteAllText(_path, "{ \"minReadableHeight\": 1800 }");
+        File.WriteAllText(_path, "{ \"version\": 3, \"minReadableHeight\": 1800 }");
         Assert.Equal(1800, new SettingsStore(_path).Load().MinReadableHeight);
     }
 
@@ -592,7 +592,38 @@ public sealed class SettingsTests : IDisposable
         var loaded = new SettingsStore(_path).Load();
 
         Assert.True(loaded.ReadRefineryTerminal);
-        Assert.Equal(2, loaded.Version);
+        Assert.Equal(3, loaded.Version);
+    }
+
+    [Fact]
+    public void The_resolution_gate_reads_1080p_frames_by_default() =>
+        Assert.Equal(1080, new Settings().MinReadableHeight);
+
+    [Fact]
+    public void A_version_two_file_at_the_old_1440_moves_to_1080_once()
+    {
+        File.WriteAllText(_path, "{ \"version\": 2, \"minReadableHeight\": 1440 }");
+
+        var loaded = new SettingsStore(_path).Load();
+
+        Assert.Equal(1080, loaded.MinReadableHeight);
+        Assert.Equal(3, loaded.Version);
+    }
+
+    [Fact]
+    public void A_version_one_file_at_the_oldest_2000_moves_to_1080()
+    {
+        File.WriteAllText(_path, "{ \"version\": 1, \"minReadableHeight\": 2000 }");
+
+        Assert.Equal(1080, new SettingsStore(_path).Load().MinReadableHeight);
+    }
+
+    [Fact]
+    public void A_version_three_file_keeps_a_players_chosen_1440()
+    {
+        File.WriteAllText(_path, "{ \"version\": 3, \"minReadableHeight\": 1440 }");
+
+        Assert.Equal(1440, new SettingsStore(_path).Load().MinReadableHeight);
     }
 
     [Fact]

@@ -274,10 +274,9 @@ instead of the game window** on the Reader tab in Settings. The app then copies 
 stay in front and nothing may cover it.
 
 Below a minimum height the app does not read and says "resolution too low to read reliably". The
-setting is `MinReadableHeight` in `settings.json` (default 2000, so a windowed or maximised 4K game
-still reads). This is a conservative default, not a measured limit: only native 4K frames have
-produced reads so far, and 1440 and 1080 were tested only with resampled copies of the 4K
-screenshots, which read nothing. Lower it only after real captures at a lower height pass the eval.
+setting is `MinReadableHeight` in `settings.json` (default 1080, so a windowed 1080p game reads, and so does
+anything larger). The default follows tester captures from 1920x1080 to 3840x2160 (the panel reader reads most of
+them in full). Lower it only after real captures at a lower height pass the eval.
 
 ## Reader state (interim)
 

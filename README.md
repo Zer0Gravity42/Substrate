@@ -32,11 +32,11 @@ closes, under a random ID. Settings turns them off (see "Sharing stats" below).
 
 ### Status
 
-Early and rough. Tested at 3840x2160 with the default FOV, 86.
+Early and rough. Tested on captures from 1920x1080 to 3840x2160, mostly with the default FOV, 86.
 
 | Ship | Close-up scan panel reader | Tested at |
 |---|---|---|
-| Argo MOLE | Templates cut from screenshots | 3840x2160, FOV 86 |
+| Argo MOLE | Templates cut from screenshots | 1920x1080 to 3840x2160, FOV 85 and 86 |
 | Gatac Hyun | Small neural text recogniser (see [NOTICE.md](NOTICE.md)) | 3840x2160, FOV 86 |
 
 > [!WARNING]
