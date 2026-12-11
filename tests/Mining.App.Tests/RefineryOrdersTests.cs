@@ -153,12 +153,12 @@ public class RefineryOrdersTests
     }
 
     [Fact]
-    public void Reading_the_terminal_is_off_until_turned_on_and_saved_in_settings()
+    public void Reading_the_terminal_is_on_by_default_and_can_be_turned_off_in_settings()
     {
         var settings = new Settings();
         var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
-        Assert.False(vm.ReadRefineryTerminal);
-        vm.ReadRefineryTerminal = true;
-        Assert.True(settings.ReadRefineryTerminal);
+        Assert.True(vm.ReadRefineryTerminal);
+        vm.ReadRefineryTerminal = false;
+        Assert.False(settings.ReadRefineryTerminal);
     }
 }

@@ -87,6 +87,13 @@ public sealed class SettingsStore
             return new Settings();
         }
 
+        // Version 1 files predate refinery orders being read by default: switch that on once for everyone (the player can
+        // still turn it off, and version 2 keeps that choice).
+        if (loaded.Version < 2)
+        {
+            loaded.ReadRefineryTerminal = true;
+            loaded.Version = 2;
+        }
         return Normalise(loaded);
     }
 

@@ -48,7 +48,7 @@ public sealed class SettingsTests : IDisposable
         store.Save(s);
         var loaded = store.Load();
 
-        Assert.Equal(1, loaded.Version);
+        Assert.Equal(2, loaded.Version);
         Assert.Equal(650, loaded.QualityThreshold);
         Assert.False(loaded.SoundsOn);
         Assert.True(loaded.SpeakQuality);
@@ -577,4 +577,28 @@ public sealed class SettingsTests : IDisposable
         Assert.Null(store.LoadProblem);
         Assert.Equal(700, loaded.QualityThreshold);
     }
-}
+
+    [Fact]
+    public void Refinery_orders_are_read_on_a_new_install()
+    {
+        Assert.True(new Settings().ReadRefineryTerminal);
+    }
+
+    [Fact]
+    public void A_version_one_file_with_the_reading_off_is_switched_on_once()
+    {
+        File.WriteAllText(_path, "{ \"version\": 1, \"readRefineryTerminal\": false }");
+
+        var loaded = new SettingsStore(_path).Load();
+
+        Assert.True(loaded.ReadRefineryTerminal);
+        Assert.Equal(2, loaded.Version);
+    }
+
+    [Fact]
+    public void A_version_two_file_keeps_the_players_choice_to_turn_the_reading_off()
+    {
+        File.WriteAllText(_path, "{ \"version\": 2, \"readRefineryTerminal\": false }");
+
+        Assert.False(new SettingsStore(_path).Load().ReadRefineryTerminal);
+    }}

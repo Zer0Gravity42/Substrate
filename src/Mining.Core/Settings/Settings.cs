@@ -12,7 +12,8 @@ public sealed class Settings
     public const double MinOpacity = 0.3;
     public const double MaxOpacity = 1.0;
 
-    public int Version { get; set; } = 1;
+    /// <summary>1: before refinery orders were read by default. 2: the one-time switch-on for version 1 files has been made.</summary>
+    public int Version { get; set; } = 2;
 
     /// <summary>Ore names, case-insensitive.</summary>
     public HashSet<string> TargetOres { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -110,10 +111,10 @@ public sealed class Settings
     public bool ShowBreakPill { get; set; } = true;
 
     /// <summary>
-    /// Reads refinery work orders off the refinery terminal when one is on screen (not while mining). Off by default: the
-    /// terminal reader has not yet been checked against captures of the terminal.
+    /// Reads refinery work orders off the refinery terminal when one is on screen (not while mining). On by default; a
+    /// version 1 settings file is switched on once when it loads (see SettingsStore).
     /// </summary>
-    public bool ReadRefineryTerminal { get; set; }
+    public bool ReadRefineryTerminal { get; set; } = true;
 
     /// <summary>The scanner's resistance already includes the first head's laser factor, so it is divided back out for the verdict.</summary>
     public bool ScanIncludesHead { get; set; }
