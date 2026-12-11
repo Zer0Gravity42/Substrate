@@ -66,10 +66,10 @@ public sealed class CareerTrackerTests : IDisposable
         var t = new CareerTracker(new CareerStore(null));
         var s = t.Snapshot([E("o1", "Stileron", 32, quality: 905)], T);
 
-        // 148 for the order, + First Batch 10 + High Grade 60
-        Assert.Equal(218, s.RefineryXp);
-        Assert.Equal(2, s.Rank);
-        Assert.Equal("Rookie", s.RankTitle);
+        // 168 for the order, + First Batch 40 + High Grade 240
+        Assert.Equal(448, s.RefineryXp);
+        Assert.Equal(3, s.Rank);
+        Assert.Equal("Apprentice", s.RankTitle);
         Assert.Contains("a18", s.Earned);
         Assert.Contains("a24", s.Earned);
     }

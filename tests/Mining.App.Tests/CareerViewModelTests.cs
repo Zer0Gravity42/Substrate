@@ -27,8 +27,8 @@ public class CareerViewModelTests
         vm.CareerTracker = new CareerTracker(new CareerStore(null));
 
         Assert.NotNull(vm.Career);
-        Assert.Equal(218, vm.Career!.RefineryXp);
-        Assert.Equal("Rookie", vm.Career.RankTitle);
+        Assert.Equal(448, vm.Career!.RefineryXp);
+        Assert.Equal("Apprentice", vm.Career.RankTitle);
     }
 
     [Fact]

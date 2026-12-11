@@ -2,7 +2,7 @@ using Mining.Core.Refining;
 
 namespace Mining.Core.Career;
 
-/// <summary>Refinery, survey and total XP. Refinery here includes refinery achievements; survey is already capped.</summary>
+/// <summary>Refinery, survey and total XP. Each includes the achievements of its bucket; survey has its scanning part capped.</summary>
 public sealed record XpTotals(long Refinery, long Survey)
 {
     public long Total => Refinery + Survey;
@@ -11,8 +11,8 @@ public sealed record XpTotals(long Refinery, long Survey)
 /// <summary>
 /// The career's XP maths. Pure. Refinery XP comes from the ledger: each finished order earns a base, plus its SCU in times
 /// the tier of each material (an order counts up to <see cref="CareerRules.SizeCapScu"/>), plus a quality bonus when it was
-/// read off the terminal; a typed order earns half. Survey XP (clusters and rocks) may reach only a quarter of refinery XP,
-/// so refining stays at least 80% of the total.
+/// read off the terminal; a typed order earns half. Scanning XP (clusters and rocks) counts up to 60% of refinery XP, and
+/// at least 800, so a player who only scans still ranks up. Achievement XP always counts in full.
 /// </summary>
 public static class CareerXp
 {
@@ -62,20 +62,20 @@ public static class CareerXp
     {
         ArgumentNullException.ThrowIfNull(counts);
         return (long)counts.DistinctClusters * CareerRules.ClusterXp + (long)counts.LegendaryClusters * CareerRules.LegendaryClusterBonus
-            + (long)Math.Floor(Math.Max(0, counts.RockXpTotal));
+            + (long)Math.Floor(Math.Max(0, counts.RockXpTotal) * CareerRules.RockXp);
     }
 
-    /// <summary>The most survey XP that counts: a quarter of refinery XP, and at least <see cref="CareerRules.SurveyStarter"/>.</summary>
+    /// <summary>The most scanning XP that counts: 60% of refinery XP, and at least <see cref="CareerRules.SurveyStarter"/>.</summary>
     public static long SurveyCap(long refineryXp) =>
         Math.Max(CareerRules.SurveyStarter, (long)Math.Floor(Math.Max(0, refineryXp) * CareerRules.SurveyShare));
 
-    /// <summary>Refinery and survey XP, each with the XP of the earned achievements in its bucket; the survey side is capped.</summary>
+    /// <summary>Refinery and survey XP, each with the XP of the earned achievements in its bucket; only the scanning part is capped.</summary>
     public static XpTotals Totals(IEnumerable<LedgerEntry> ledger, CareerCounts counts, IEnumerable<Achievement> earned)
     {
         ArgumentNullException.ThrowIfNull(earned);
         var list = earned.ToList();
         var refinery = RefineryXp(ledger) + list.Where(a => a.Bucket == XpBucket.Refinery).Sum(a => (long)a.Xp);
-        var survey = SurveyRaw(counts) + list.Where(a => a.Bucket == XpBucket.Survey).Sum(a => (long)a.Xp);
-        return new XpTotals(refinery, Math.Min(survey, SurveyCap(refinery)));
+        var scanning = Math.Min(SurveyRaw(counts), SurveyCap(refinery));
+        return new XpTotals(refinery, scanning + list.Where(a => a.Bucket == XpBucket.Survey).Sum(a => (long)a.Xp));
     }
 }

@@ -25,14 +25,14 @@ public class CareerPanelTests
     [Fact]
     public void The_rank_lines_show_where_the_player_stands()
     {
-        var vm = Vm(E("o1", "Stileron", 32, 905)); // 218 XP
+        var vm = Vm(E("o1", "Stileron", 32, 905)); // 448 XP
 
-        Assert.Equal("Rookie", vm.CareerRankText);
-        Assert.Equal("Rank 2 of 15", vm.CareerRankLine);
-        Assert.Equal("2", vm.CareerRankNumber);
-        Assert.Equal("218 / 250 XP", vm.CareerXpText);
-        Assert.Equal("Next: Apprentice at 250 XP", vm.CareerNextText);
-        Assert.Equal((218 - 100) / 150.0, vm.CareerBarFraction, 6);
+        Assert.Equal("Apprentice", vm.CareerRankText);
+        Assert.Equal("Rank 3 of 15", vm.CareerRankLine);
+        Assert.Equal("3", vm.CareerRankNumber);
+        Assert.Equal("448 / 500 XP", vm.CareerXpText);
+        Assert.Equal("Next: Journeyman at 500 XP", vm.CareerNextText);
+        Assert.Equal((448 - 250) / 250.0, vm.CareerBarFraction, 6);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public class CareerPanelTests
         var first = rows.Single(r => r.Name == "First Batch");
         Assert.True(first.Earned);
         Assert.Equal("Earned", first.ProgressText);
-        Assert.Equal("+10 XP", first.XpText);
+        Assert.Equal("+40 XP", first.XpText);
         Assert.Equal("1 / 12", rows.Single(r => r.Name == "Regular").ProgressText);
     }
 
@@ -106,11 +106,11 @@ public class CareerPanelTests
     [Fact]
     public void The_ladder_has_a_step_per_rank_and_marks_where_the_player_is()
     {
-        var vm = Vm(E("o1", "Stileron", 32, 905)); // rank 2
+        var vm = Vm(E("o1", "Stileron", 32, 905)); // rank 3
 
         Assert.Equal(15, vm.CareerLadder.Count);
-        Assert.Equal(["Trainee", "Rookie"], vm.CareerLadder.Where(s => s.Reached).Select(s => s.Title));
-        Assert.Equal("Rookie", Assert.Single(vm.CareerLadder, s => s.Current).Title);
+        Assert.Equal(["Trainee", "Rookie", "Apprentice"], vm.CareerLadder.Where(s => s.Reached).Select(s => s.Title));
+        Assert.Equal("Apprentice", Assert.Single(vm.CareerLadder, s => s.Current).Title);
     }
 
     [Fact]
@@ -118,10 +118,10 @@ public class CareerPanelTests
     {
         var vm = Vm(E("o1", "Stileron", 32, 905));
 
-        Assert.Equal("218 XP", vm.CareerXpTotalText);
-        Assert.Equal(218, vm.CareerRefineryWidth.Value);
+        Assert.Equal("448 XP", vm.CareerXpTotalText);
+        Assert.Equal(448, vm.CareerRefineryWidth.Value);
         Assert.Equal(0, vm.CareerScanWidth.Value);
-        Assert.Equal("Refinery 218", vm.CareerRefineryLegend);
+        Assert.Equal("Refinery 448", vm.CareerRefineryLegend);
         Assert.Equal("Scanning 0", vm.CareerScanLegend);
     }
 
@@ -135,7 +135,7 @@ public class CareerPanelTests
 
         Assert.Equal(5, log.Count);
         Assert.Equal("Refined 32 SCU Stileron", log[0].Text);
-        Assert.Equal("+148", log[0].XpText); // 10 base + 32 SCU x 4 + 10 for quality 900 (the career total of 218 adds two achievements)
+        Assert.Equal("+168", log[0].XpText); // 30 base + 32 SCU x 4 + 10 for quality 900 (the career total of 448 adds two achievements)
         Assert.Equal(CareerRules.RarityOf("Stileron").ToString(), log[0].Rarity);
         Assert.False(log[0].Typed);
         Assert.True(log[1].Typed);
@@ -171,10 +171,10 @@ public class CareerPanelTests
         var rows = vm.CareerGroups.SelectMany(g => g.Rows).ToList();
 
         var earned = rows.Single(r => r.Name == "First Batch");
-        Assert.Equal($"{earned.Ask} · Earned · +10 XP", earned.Detail);
+        Assert.Equal($"{earned.Ask} · Earned · +40 XP", earned.Detail);
 
         var locked = rows.Single(r => r.Name == "Regular");
-        Assert.Equal($"{locked.Ask}, not yet · 1 / 12 · +25 XP", locked.Detail);
+        Assert.Equal($"{locked.Ask}, not yet · 1 / 12 · +100 XP", locked.Detail);
 
         var hidden = rows.First(r => r.Name == "Hidden");
         Assert.Equal("Keep mining to find it.", hidden.Detail);

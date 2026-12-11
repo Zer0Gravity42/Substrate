@@ -76,7 +76,7 @@ public sealed class CareerTracker(CareerStore store)
             if (oreCount >= 4) c.RocksWith4Ores++;
             if (massKg > HeavyKg) c.RocksOver100t++;
             if (inertPct > FillerPct) c.RocksOver80Inert++;
-            c.RockXpTotal += CareerRules.RockXp * CareerRules.TierMultiplier(rarest);
+            c.RockXpTotal += CareerRules.TierMultiplier(rarest);
             TrySave();
             return true;
         }
@@ -95,7 +95,7 @@ public sealed class CareerTracker(CareerStore store)
             c.RocksBackfilled = true;
             var n = Math.Max(0, rocksScanned);
             c.Rocks += n;
-            c.RockXpTotal += n * CareerRules.RockXp;
+            c.RockXpTotal += n;
             TrySave();
         }
     }

@@ -30,7 +30,8 @@ public sealed class CareerCounts
     public int RocksOver100t { get; set; }
     public int RocksOver80Inert { get; set; }
 
-    /// <summary>Survey XP from rocks so far: one per rock, times the tier of its rarest ore.</summary>
+    /// <summary>Rocks so far, each weighted by the tier of its rarest ore (1 to 4). XP is this times <see cref="CareerRules.RockXp"/>.
+    /// The name is kept so career.json files from 1.3 still load: they held the same number.</summary>
     public double RockXpTotal { get; set; }
 
     /// <summary>The rocks scanned before the career existed were added (once, on the first run with a career).</summary>
