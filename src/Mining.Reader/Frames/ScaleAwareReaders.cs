@@ -65,33 +65,11 @@ public interface ISourceScaleAwarePanelReader : IPanelReader
 }
 
 /// <inheritdoc cref="ScaleAwarePingReader"/>
-public sealed class ScaleAwarePanelReader(IPanelReader inner, Func<Frame, int>? uiHeight = null) : IPacedPanelReader
+public sealed class ScaleAwarePanelReader(IPanelReader inner, Func<Frame, int>? uiHeight = null) : IPanelReader
 {
-    /// <summary>Passed to the inner reader when it rests between searches; ignored otherwise.</summary>
-    public bool MayRest
-    {
-        get => inner is not IPacedPanelReader paced || paced.MayRest;
-        set { if (inner is IPacedPanelReader paced) paced.MayRest = value; }
-    }
-
-    public bool LastLookRested { get; private set; }
-
     public PanelReading? Read(Frame f)
     {
-        LastLookRested = false;
         if (ScaleAware.Normalize(f, uiHeight) is not { } n) return null;
-        try
-        {
-            return ReadNormalized(n);
-        }
-        finally
-        {
-            LastLookRested = inner is IPacedPanelReader { LastLookRested: true };
-        }
-    }
-
-    private PanelReading? ReadNormalized(NormalizedFrame n)
-    {
         if ((inner is ISourceScaleAwarePanelReader scaled ? scaled.Read(n.Frame, n.Factor) : inner.Read(n.Frame)) is not { } p) return null;
         return p with
         {

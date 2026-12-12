@@ -55,7 +55,7 @@ public sealed class PanelStageTrace
 /// </list>
 /// Frames come normalised to the 2160 px reference (wrap it in <see cref="Frames.ScaleAwarePanelReader"/>).
 /// </summary>
-public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader, IPacedPanelReader
+public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
 {
     private double _sourceFactor = 1;
 
@@ -110,12 +110,6 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader, IPac
     /// </summary>
     public TimeSpan? SearchRest { get; init; }
 
-    /// <summary>Whether a look may rest (the pipeline says no while a panel is up: then every look is a full one).</summary>
-    public bool MayRest { get; set; } = true;
-
-    /// <summary>The last look rested between searches: it looked at nothing, or only glanced and found nothing.</summary>
-    public bool LastLookRested { get; private set; }
-
     /// <summary>The time now, for <see cref="SearchRest"/> (a monotonic clock by default).</summary>
     public Func<TimeSpan> Clock { get; init; } = () => TimeSpan.FromTicks(System.Diagnostics.Stopwatch.GetTimestamp() * TimeSpan.TicksPerSecond / System.Diagnostics.Stopwatch.Frequency);
 
@@ -160,15 +154,13 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader, IPac
         // there the full look comes now, about that place; when that reads nothing the glance rests for three looks, so
         // cockpit furniture that looks like a column there costs no more than the plain wait.
         var now = Clock();
-        LastLookRested = false;
-        var resting = MayRest && _last is null && SearchRest is { } rest && _lastSearch is { } searched && now - searched < rest;
+        var resting = _last is null && SearchRest is { } rest && _lastSearch is { } searched && now - searched < rest;
         if (resting)
         {
             if (_glanceQuiet > 0 || _spot is not { } spot)
             {
                 if (_glanceQuiet > 0) _glanceQuiet--;
                 trace.Reject = "resting between searches";
-                LastLookRested = true;
                 return null;
             }
             LabelColumn? seen;
@@ -177,7 +169,6 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader, IPac
             if (seen is null)
             {
                 trace.Reject = "resting between searches (nothing at the last panel's place)";
-                LastLookRested = true;
                 return null;
             }
             _glanceQuiet = 3;

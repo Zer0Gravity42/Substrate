@@ -22,19 +22,6 @@ public interface IPanelReader
     PanelReading? Read(Frame f);
 }
 
-/// <summary>
-/// A panel reader with its own rest between searches (it glances at the last panel's place meanwhile). The pipeline says
-/// when it may rest (<see cref="RockLookSchedule.MayRest"/>); a look it rested is not a look, so not a miss.
-/// </summary>
-public interface IPacedPanelReader : IPanelReader
-{
-    /// <summary>Whether the next look may rest instead of searching. True until the pipeline says otherwise.</summary>
-    bool MayRest { get; set; }
-
-    /// <summary>The last <see cref="IPanelReader.Read"/> rested: it made no look.</summary>
-    bool LastLookRested { get; }
-}
-
 public interface IForegroundProbe
 {
     bool GameIsForeground { get; }

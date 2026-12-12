@@ -315,7 +315,7 @@ public sealed class AppHost : IDisposable
             {
                 var pipeline = new ReadingPipeline(_frames, pingReader, readers.PanelReader, probe, catalog, TickSettings,
                     () => _prices.Cached, () => _yields.Cached, new AlertEngine(TickSettings, catalog), _log, health, () => DateTime.Now,
-                    () => _prices.MarketCached, OreQualities.Default, new RockLookSchedule());
+                    () => _prices.MarketCached, OreQualities.Default);
                 // Replay loops the folder: alert sounds play on the first pass only.
                 Func<OverlayState> read = source is ReplayFrameSource replaySource
                     ? () => ReplayAlerts.FirstPassOnly(pipeline.Tick(), replaySource.LastPass)

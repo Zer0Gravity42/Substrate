@@ -52,8 +52,6 @@ public sealed class ReadingPipeline
     private readonly PanelSteadier _steady = new();
     private readonly RockHold _hold;
     private readonly RockViewHold _view = new();
-    private readonly RockLookSchedule? _schedule; // null: a full panel look on every tick (tests, the harness)
-    private PanelView? _shown; // the panel shown after the last full look
 
     private readonly PresenceMemory<int> _loggedPingNumbers = new(AlertEngine.ForgetAfter);
     private string? _loggedPanelKey;
@@ -62,9 +60,8 @@ public sealed class ReadingPipeline
 
     public ReadingPipeline(IFrameSource frames, IPingReader pings, IPanelReader panel, IForegroundProbe focus, OreCatalog catalog,
         Func<Settings> settings, Func<PriceBook?> prices, Func<StationModifiers?> yields, AlertEngine alerts, SessionLog log, ReaderHealth health, Func<DateTime> clock,
-        Func<MarketBook?>? market = null, OreQualities? qualities = null, RockLookSchedule? lookSchedule = null)
+        Func<MarketBook?>? market = null, OreQualities? qualities = null)
     {
-        _schedule = lookSchedule;
         _market = market ?? (() => null);
         // Qualities are checked against each ore's own values only where a table is given (the app gives its own).
         _hold = new RockHold(catalog, qualities);
@@ -113,52 +110,23 @@ public sealed class ReadingPipeline
             return Idle(EngineStatus.ResolutionTooLow, ResolutionGate.TooLowText(frame.Height, settings.MinReadableHeight));
 
         var readings = _pings.Read(frame) ?? [];
+        // A panel from a reader that names its seat is settled over several looks first (the reference method).
+        var looked = _panel.Read(frame);
+        var steadied = looked is { Seat: not '\0' };
+        var settled = steadied ? _steady.Add(looked) : looked;
+        var panelReading = steadied ? _hold.Check(settled) : looked;
+        // The look was hard for the reader (corrected, held back, or labels with no figures): a frame worth keeping for training.
+        var doubt = ReadDoubt.Of(looked, settled, panelReading);
+
         var read = InterpretPings(readings, frame, settings);
-
-        // The rock panel gets a full look on the schedule's ticks only (the reference's lookForRock); the pings every tick.
-        // A tick with no look (skipped, or the reader rested) changes nothing about the rock: the panel stays as shown.
-        var looking = _schedule?.Skip(started) != true;
-        PanelReading? looked = null;
-        if (looking)
-        {
-            if (_panel is IPacedPanelReader paced && _schedule is not null)
-                paced.MayRest = _schedule.MayRest;
-            looked = _panel.Read(frame);
-            looking = _panel is not IPacedPanelReader { LastLookRested: true };
-        }
-
-        PanelView? panel;
-        PanelView? readPanel = null;
-        ReadDoubt? doubt = null;
-        if (looking)
-        {
-            // A panel from a reader that names its seat is settled over several looks first (the reference method).
-            var steadied = looked is { Seat: not '\0' };
-            var settled = steadied ? _steady.Add(looked) : looked;
-            var panelReading = steadied ? _hold.Check(settled) : looked;
-            // The look was hard for the reader (corrected, held back, or labels with no figures): a frame worth keeping for training.
-            doubt = ReadDoubt.Of(looked, settled, panelReading);
-            readPanel = panelReading is null ? null : BuildPanel(panelReading, settings);
-
-            // The rock's panel stays on view while its labels are seen, and for a few empty looks after (the reference method).
-            var labelsSeen = looked is not null;
-            panel = _view.Apply(_confirm.Panel(readPanel, steadied, labelsSeen), labelsSeen, read.Count > 0);
-            _shown = panel;
-
-            var figuresRead = looked is not null && !ReadDoubt.NoFigureRead(looked);
-            _schedule?.Looked(started, figuresRead, labelsSeen, settling: figuresRead && steadied && (settled is null || panelReading is null));
-        }
-        else
-        {
-            // A signature read while the view holds a rock whose last look found nothing: the player is scanning again.
-            if (read.Count > 0 && _view.SignatureRead())
-                _shown = null;
-            panel = _shown;
-        }
+        var readPanel = panelReading is null ? null : BuildPanel(panelReading, settings);
         RecordHealth(read, readPanel, started); // what the reader read, before the two-agreeing-reads rule
 
         // A number or a valid panel is shown, alerted and logged only when the next read agrees.
         var pings = _confirm.Pings(read, settings.TargetOres, started);
+        // The rock's panel stays on view while its labels are seen, and for a few empty looks after (the reference method).
+        var labelsSeen = looked is not null;
+        var panel = _view.Apply(_confirm.Panel(readPanel, steadied, labelsSeen), labelsSeen, read.Count > 0);
 
         var alerts = new List<Alert>();
         alerts.AddRange(_alerts.OnPings(pings.Select(p => (p.Result, p.Tag)).ToList()));
@@ -174,7 +142,6 @@ public sealed class ReadingPipeline
 
     private OverlayState Idle(EngineStatus status, string? detail)
     {
-        _shown = null;
         _confirm.Reset(); // nothing was read: the next read starts a new pair
         _steady.Reset();
         _view.Reset();

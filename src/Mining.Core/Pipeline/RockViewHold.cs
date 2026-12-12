@@ -19,7 +19,6 @@ public sealed class RockViewHold
 
     private PanelView? _view;
     private int _misses;
-    private bool _empty; // the last look found nothing
 
     /// <summary>Whether a panel is held (it may be shown again by <see cref="Apply"/>).</summary>
     public bool Holding => _view is not null;
@@ -28,15 +27,6 @@ public sealed class RockViewHold
     {
         _view = null;
         _misses = 0;
-        _empty = false;
-    }
-
-    /// <summary>A signature was read between looks: true (and the view is dropped) when the last look found nothing.</summary>
-    public bool SignatureRead()
-    {
-        if (_view is null || !_empty) return false;
-        Reset();
-        return true;
     }
 
     /// <summary>
@@ -53,17 +43,11 @@ public sealed class RockViewHold
             {
                 _view = shown;
                 _misses = 0;
-                _empty = false;
             }
             return shown;
         }
         if (_view is null) return null;
-        if (labelsSeen)
-        {
-            _empty = false;
-            return _view; // seen, not a miss
-        }
-        _empty = true;
+        if (labelsSeen) return _view; // seen, not a miss
         if (signatureRead || ++_misses > Misses)
         {
             Reset();
