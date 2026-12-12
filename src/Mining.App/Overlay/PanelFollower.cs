@@ -21,6 +21,7 @@ public sealed class PanelFollower
     private readonly Action<Action> _post;
     private readonly Func<Action, Task> _run;
     private PanelTracker? _tracker;
+    private PanelReading? _reading; // the read the tracker was cut for
     private TrackShift? _last;
     private (int X, int Y) _held;
     private int _generation;
@@ -109,7 +110,24 @@ public sealed class PanelFollower
     /// </summary>
     public void Restart(PanelReading? reading, Frame? frame, (int X, int Y) held)
     {
+        if (reading is not null && ReferenceEquals(reading, _reading) && _tracker is not null)
+        {
+            // The same read drawn again: a tick that did not look at the panel hands on the last one, with its own newer
+            // frame. The tracker cut from the read's frame keeps following; a new cut from this frame at the read's old
+            // place would take the sway since the read as no movement, and the group would slide back by it. Only what the
+            // drawing took in of the held-back drift moves the shift, the other way, so the panel stays still on screen.
+            if (held != _held)
+            {
+                _generation++; // a match still running added the old held drift
+                (_baseX, _baseY) = (_baseX + held.X - _held.X, _baseY + held.Y - _held.Y);
+                _held = held;
+                _heldAt = held;
+            }
+            _apply(_baseX + _slideX, _baseY + _slideY);
+            return;
+        }
         _generation++;
+        _reading = reading;
         _last = null;
         _held = held;
         var (wasX, wasY, wasFollowing) = (_baseX + _slideX, _baseY + _slideY, _tracker is not null);
@@ -162,6 +180,7 @@ public sealed class PanelFollower
     {
         _generation++;
         _tracker = null;
+        _reading = null;
         _last = null;
         (_baseX, _baseY, _slideX, _slideY) = (0, 0, 0, 0);
         _apply(0, 0);
