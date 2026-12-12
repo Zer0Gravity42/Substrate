@@ -38,11 +38,23 @@ public class CareerRulesTests
     [Fact]
     public void Achievement_xp_totals_match_the_spec()
     {
-        Assert.Equal(2150, CareerRules.Achievements.Where(a => a.Bucket == XpBucket.Refinery).Sum(a => a.Xp));
-        Assert.Equal(1685, CareerRules.Achievements.Where(a => a.Bucket == XpBucket.Survey).Sum(a => a.Xp));
-        Assert.Equal(1000, Find("Flawless").Xp);
-        Assert.Equal(10, Find("Blip").Xp);
-        Assert.Equal(400, Find("Long Range").Xp);
+        // Four times the 1.3 amounts (owner, 2026-12-11).
+        Assert.Equal(8600, CareerRules.Achievements.Where(a => a.Bucket == XpBucket.Refinery).Sum(a => a.Xp));
+        Assert.Equal(6740, CareerRules.Achievements.Where(a => a.Bucket == XpBucket.Survey).Sum(a => a.Xp));
+        Assert.Equal(4000, Find("Flawless").Xp);
+        Assert.Equal(40, Find("Blip").Xp);
+        Assert.Equal(1600, Find("Long Range").Xp);
+    }
+
+    [Fact]
+    public void Xp_rates_are_the_boosted_ones()
+    {
+        Assert.Equal(30, CareerRules.BaseOrderXp);
+        Assert.Equal(6, CareerRules.ClusterXp);
+        Assert.Equal(10, CareerRules.LegendaryClusterBonus);
+        Assert.Equal(3, CareerRules.RockXp);
+        Assert.Equal(800, CareerRules.SurveyStarter);
+        Assert.Equal(0.6, CareerRules.SurveyShare);
     }
 
     [Fact]

@@ -317,7 +317,7 @@
                         </ToggleButton>
                         <TextBlock x:Name="XpInfoText" Style="{StaticResource Hint}" Margin="0,6,0,0"
                                    Visibility="{Binding IsChecked, ElementName=XpInfoToggle, Converter={StaticResource BoolToVisible}}"
-                                   Text="Refinery orders give most of your XP. Rarer ore and bigger loads pay more. Scanning adds a little, up to a quarter of your refinery XP. Typed orders pay half. Clusters count from this version on. It all stays on this PC." />
+                                   Text="Refinery orders and achievements give most of your XP. Rarer ore and bigger loads pay more, and typed orders pay half. Scanning counts up to 800 XP, then up to 60% of your refinery XP. Achievements always count in full. Clusters count from 1.3 on. It all stays on this PC." />
                     </StackPanel>
                 </Border>
 
