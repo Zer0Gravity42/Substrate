@@ -197,6 +197,42 @@
             </Setter>
         </Style>
 
+        <!-- One half of a two-way switch (Snap / Freeform): put two in a Border of Field and Edge, same GroupName. The chosen one is
+             filled with the accent and read in on-accent; the other is the text colour on the field, and on Raised under the mouse.
+             The label is drawn here in the button's own colour, because the app-wide TextBlock style would paint it light. -->
+        <Style x:Key="SegmentButton" TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Ring" BorderThickness="1" BorderBrush="Transparent" CornerRadius="4" Padding="1">
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="3" Padding="14,3" MinWidth="64">
+                                <TextBlock x:Name="Caption" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                                           FontWeight="{TemplateBinding FontWeight}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Raised}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Focus}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Accent}" />
+                                <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- A collapsible card section: the header reads like a card label with an arrow; closed by default where used. -->
         <Style x:Key="Section" TargetType="Expander">
             <Setter Property="Foreground" Value="{DynamicResource Text}" />

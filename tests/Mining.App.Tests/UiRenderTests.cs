@@ -1272,6 +1272,80 @@ public class UiRenderTests
         });
     }
 
+    [Fact]
+    public void Snap_and_Freeform_are_two_buttons_in_the_header_and_pressing_one_turns_the_other_off()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var app = Application.Current;
+            try
+            {
+                foreach (var theme in Mining.App.Themes.ThemeManager.All)
+                {
+                    Mining.App.Themes.ThemeManager.Apply(app.Resources, theme.Id);
+                    var settings = new Settings { SnapBlueprintQualities = true };
+                    var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+                    vm.Blueprints.ChosenId = Mining.Core.Crafting.BlueprintBook.Default.All.First(b => b.Name == "Aril Arms").Id;
+                    var window = new MainWindow(vm, (_, _) => false)
+                    {
+                        WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                        Width = 1280, Height = 900,
+                    };
+                    window.Show();
+                    window.Shell.Select("blueprints");
+                    window.UpdateLayout();
+
+                    var buttons = AllOf<System.Windows.Controls.RadioButton>(window).Where(r => r.GroupName == "BlueprintQualityMode").ToList();
+                    Assert.Equal(["Snap", "Freeform"], buttons.Select(b => b.Content as string).ToArray());
+                    var (snap, free) = (buttons[0], buttons[1]);
+                    var slider = FindBlueprintSlider(window)!;
+
+                    // In the header row, right of the CRAFTING label and above the first ingredient
+                    var label = AllOf<TextBlock>(window).First(t => t.Text == "CRAFTING" && t.IsVisible);
+                    Assert.InRange(Math.Abs(snap.TranslatePoint(new Point(0, 0), window).Y - label.TranslatePoint(new Point(0, 0), window).Y), 0, 16);
+                    Assert.True(snap.TranslatePoint(new Point(0, 0), window).X > label.TranslatePoint(new Point(0, 0), window).X + label.ActualWidth);
+                    Assert.True(snap.TranslatePoint(new Point(0, 0), window).Y < slider.TranslatePoint(new Point(0, 0), window).Y);
+
+                    Assert.True(snap.IsChecked);
+                    Assert.False(free.IsChecked);
+                    Assert.Equal(Colour("OnAccent"), LabelColour(snap)); // selected: dark on the accent
+                    Assert.Equal(Colour("Text"), LabelColour(free));     // resting: the text colour on the field
+
+                    free.IsChecked = true; // pressing one turns the other off
+                    window.UpdateLayout();
+                    Assert.False(snap.IsChecked);
+                    Assert.False(settings.SnapBlueprintQualities);
+                    Assert.Equal(Colour("OnAccent"), LabelColour(free));
+                    Assert.Equal(Colour("Text"), LabelColour(snap));
+
+                    snap.IsChecked = true;
+                    Assert.False(free.IsChecked);
+                    Assert.True(settings.SnapBlueprintQualities);
+                    Draw((FrameworkElement)window.Content, 1280, 900, $"blueprint-segment-{theme.Id}.png"); // for a look; last, as it re-lays the page
+                    window.Close();
+
+                    System.Windows.Media.Color Colour(string key) => ((System.Windows.Media.SolidColorBrush)app.Resources[key]).Color;
+                    System.Windows.Media.Color LabelColour(System.Windows.Controls.RadioButton b) =>
+                        ((System.Windows.Media.SolidColorBrush)AllOf<TextBlock>(b).First().Foreground).Color;
+                }
+            }
+            finally
+            {
+                Mining.App.Themes.ThemeManager.Apply(app.Resources, null);
+            }
+        });
+    }
+
+    private static IEnumerable<T> AllOf<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (c is T hit) yield return hit;
+            foreach (var deep in AllOf<T>(c)) yield return deep;
+        }
+    }
+
     private static System.Windows.Controls.Slider? FindBlueprintSlider(DependencyObject root)
     {
         for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)

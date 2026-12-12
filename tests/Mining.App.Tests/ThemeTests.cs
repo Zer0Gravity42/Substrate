@@ -61,6 +61,17 @@ public class ThemeContrastTests
 
     [Theory]
     [MemberData(nameof(Ids))]
+    public void A_segment_button_label_reads_selected_resting_and_under_the_mouse(string id)
+    {
+        var t = ThemeManager.Find(id).Tokens;
+        // Selected: OnAccent on the accent fill. Resting: Text on the Field. Hovered: Text on Raised.
+        Assert.True(Contrast(t["OnAccent"], t["Accent"]) >= 4.5, $"{id}: OnAccent on Accent {Contrast(t["OnAccent"], t["Accent"]):F2}");
+        Assert.True(Contrast(t["Text"], t["Field"]) >= 4.5, $"{id}: Text on Field {Contrast(t["Text"], t["Field"]):F2}");
+        Assert.True(Contrast(t["Text"], t["Raised"]) >= 4.5, $"{id}: Text on Raised {Contrast(t["Text"], t["Raised"]):F2}");
+    }
+
+    [Theory]
+    [MemberData(nameof(Ids))]
     public void The_key_colour_follows_the_themes_accent(string id)
     {
         var t = ThemeManager.Find(id).Tokens;

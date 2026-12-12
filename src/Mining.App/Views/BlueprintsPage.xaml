@@ -224,15 +224,23 @@
                 <!-- Crafting: the ingredients, each with the quality it is typed at, and what that does. -->
                 <Border Style="{StaticResource CardBorder}" Visibility="{Binding HasChosen, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                     <StackPanel>
-                        <TextBlock Text="CRAFTING" Style="{StaticResource Label}" />
+                        <!-- The header row: the label on the left, the Snap / Freeform switch on the right. Snap: a quality counts as the
+                             nearest value its ore comes in. Freeform: it stays as typed. Saved in settings. -->
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Text="CRAFTING" Style="{StaticResource Label}" Margin="0" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                            <Border HorizontalAlignment="Right" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Edge}"
+                                    BorderThickness="1" CornerRadius="5" Padding="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Content="Snap" Style="{StaticResource SegmentButton}" GroupName="BlueprintQualityMode"
+                                                 IsChecked="{Binding SnapQualities}"
+                                                 ToolTip="Snap to game values: each ore comes in only eight qualities, and a number you type or drag moves to the nearest of them." />
+                                    <RadioButton Content="Freeform" Style="{StaticResource SegmentButton}" GroupName="BlueprintQualityMode"
+                                                 IsChecked="{Binding FreeformQualities}"
+                                                 ToolTip="Freeform: any quality from 0 to 1000, exactly as typed." />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
                         <TextBlock Text="Quality is 0 to 1000. Each ingredient's effect adds to the others when they change the same thing." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6" />
-                        <!-- Snap: a quality counts as the nearest value its ore comes in. Freeform: it stays as typed. Saved in settings. -->
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                            <RadioButton Content="Snap to game values" GroupName="BlueprintQualityMode" IsChecked="{Binding SnapQualities}" Margin="0,0,16,0"
-                                         ToolTip="Each ore comes in only eight qualities. A number you type or drag moves to the nearest of them." />
-                            <RadioButton Content="Freeform" GroupName="BlueprintQualityMode" IsChecked="{Binding FreeformQualities}"
-                                         ToolTip="Any quality from 0 to 1000, exactly as typed." />
-                        </StackPanel>
                         <ItemsControl ItemsSource="{Binding Slots}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
