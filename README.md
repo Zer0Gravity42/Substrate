@@ -7,7 +7,7 @@
   <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-FBC02D?style=flat-square&labelColor=121212"></a>
   <img alt="Windows 10 and 11, 64-bit" src="https://img.shields.io/badge/windows-10%20%7C%2011-FBC02D?style=flat-square&labelColor=121212">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-FBC02D?style=flat-square&labelColor=121212">
-  <img alt="Status: early" src="https://img.shields.io/badge/status-early-FF6D00?style=flat-square&labelColor=121212">
+  <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-FF6D00?style=flat-square&labelColor=121212">
 </p>
 
 ## Description
@@ -27,7 +27,7 @@ It fetches public prices and refinery data from [UEX](https://uexcorp.space); no
 
 ### Status
 
-Early and rough. Tested on captures from 1920x1080 to 3840x2160, mostly with the default FOV, 86.
+Usable, and still rough in places. Tested on captures from 1920x1080 to 3840x2160, mostly with the default FOV, 86.
 
 | Ship | Close-up scan panel reader | Tested at |
 |---|---|---|
