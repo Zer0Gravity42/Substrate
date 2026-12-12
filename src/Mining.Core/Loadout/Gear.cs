@@ -6,10 +6,10 @@ namespace Mining.Core.Loadout;
 
 /// <summary>A ship mining laser head. Power in the game's own units; resistance is the head's own factor in percent (+25 makes rock harder to break). Window is its change to the optimal charge window's size in percent (-40 narrows it).</summary>
 public sealed record LaserHead(string Name, int Size, int ModuleSlots, double MaxPower, double MinPower, double ResistancePct, double OptimalRange, double MaxRange,
-    double WindowPct = 0);
+    double WindowPct = 0, double InstabilityPct = 0, double RatePct = 0);
 
 /// <summary>A module in a head's slot. Power multiplies the head's power; resistance is its own factor in percent.</summary>
-public sealed record MiningModule(string Name, string Kind, double PowerMultiplier, double ResistancePct, int? Uses, double WindowPct = 0)
+public sealed record MiningModule(string Name, string Kind, double PowerMultiplier, double ResistancePct, int? Uses, double WindowPct = 0, double InstabilityPct = 0, double RatePct = 0)
 {
     /// <summary>An active module (Surge and the like) fires only for a while; a passive one is always on.</summary>
     public bool IsActive => string.Equals(Kind, "active", StringComparison.OrdinalIgnoreCase);

@@ -19,7 +19,13 @@ public sealed record StatRowVm(string Label, string Base, string Final, bool Cha
 public sealed record EditSegmentVm(string Label, string Value, bool IsSelected, ICommand Select);
 
 /// <summary>One choice in the parts list.</summary>
-public sealed record PartRowVm(string Name, string Line, bool IsFitted, ICommand Pick);
+/// <summary>One laser or module in the parts list. Ups and Downs are its arrows, as a gadget's are on its button.</summary>
+public sealed record PartRowVm(string Name, string Line, bool IsFitted, ICommand Pick,
+    IReadOnlyList<GadgetEffect>? Ups = null, IReadOnlyList<GadgetEffect>? Downs = null)
+{
+    public IReadOnlyList<GadgetEffect> Ups { get; } = Ups ?? [];
+    public IReadOnlyList<GadgetEffect> Downs { get; } = Downs ?? [];
+}
 
 /// <summary>The ship editor page: the ship from above with a marker on each head seat, the stats, and the parts list.</summary>
 public sealed partial class MainViewModel
@@ -217,7 +223,9 @@ public sealed partial class MainViewModel
                 {
                     var head = _gear.FindHead(name);
                     var line = head is null ? "" : $"{head.MaxPower.ToString("N0", Inv)} power · {Signed(head.ResistancePct)} % resistance · {head.ModuleSlots.ToString(Inv)} module " + (head.ModuleSlots == 1 ? "slot" : "slots");
-                    return new PartRowVm(ShortHead(name), line, name == slot.Head, new RelayCommand(() => ChoosePart(name)));
+                    var arrows = head is null ? [] : GadgetEffects.ForHead(head);
+                    return new PartRowVm(ShortHead(name), line, name == slot.Head, new RelayCommand(() => ChoosePart(name)),
+                        arrows.Where(e => e.Up).ToList(), arrows.Where(e => !e.Up).ToList());
                 }).ToList();
             }
             var current = slot.ModuleSlots[_editSegment].Selected;
@@ -228,7 +236,9 @@ public sealed partial class MainViewModel
             {
                 var module = _gear.FindModule(name);
                 var line = module is null ? "Leave the slot empty" : ModuleLine(module);
-                return new PartRowVm(name == NoneChoice ? "Empty" : ShortModule(name), line, name == current, new RelayCommand(() => ChoosePart(name)));
+                var arrows = module is null ? [] : GadgetEffects.ForModule(module);
+                return new PartRowVm(name == NoneChoice ? "Empty" : ShortModule(name), line, name == current, new RelayCommand(() => ChoosePart(name)),
+                    arrows.Where(e => e.Up).ToList(), arrows.Where(e => !e.Up).ToList());
             }).ToList();
         }
     }

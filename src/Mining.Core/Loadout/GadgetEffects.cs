@@ -27,13 +27,25 @@ public static class GadgetEffects
     // carries the way the stat moves: "Resistance (less)". The cluster figure is how much ore a break leaves, so when it
     // goes up the inert material goes down: that line says "Inert materials (less)" under the good arrow.
     private static IEnumerable<GadgetEffect> All(Gadget g) =>
+        Changes(0, g.ResistancePct, g.InstabilityPct, g.WindowPct, g.RatePct, g.ClusterPct);
+
+    /// <summary>The arrows for a laser head: resistance, instability, charge window and charge rate (a head has no power to show).</summary>
+    public static IReadOnlyList<GadgetEffect> ForHead(LaserHead head) =>
+        Changes(0, head.ResistancePct, head.InstabilityPct, head.WindowPct, head.RatePct, 0).ToList();
+
+    /// <summary>The arrows for a module: its power as a percentage change of the head's power, then resistance, instability, window and rate.</summary>
+    public static IReadOnlyList<GadgetEffect> ForModule(MiningModule module) =>
+        Changes((module.PowerMultiplier - 1) * 100, module.ResistancePct, module.InstabilityPct, module.WindowPct, module.RatePct, 0).ToList();
+
+    private static IEnumerable<GadgetEffect> Changes(double power, double resistance, double instability, double window, double rate, double cluster) =>
         new (double Change, string Label, bool RaisingIsGood, bool Inverse)[]
         {
-            (g.ResistancePct, "Resistance", false, false),
-            (g.InstabilityPct, "Instability", false, false),
-            (g.WindowPct, "Charge window", true, false),
-            (g.RatePct, "Charge rate", true, false),
-            (g.ClusterPct, "Inert materials", true, true),
+            (power, "Power", true, false),
+            (resistance, "Resistance", false, false),
+            (instability, "Instability", false, false),
+            (window, "Charge window", true, false),
+            (rate, "Charge rate", true, false),
+            (cluster, "Inert materials", true, true),
         }
         .Where(x => x.Change != 0)
         .Select(x => new GadgetEffect(x.Change > 0, Math.Abs(x.Change) >= LargeAt,

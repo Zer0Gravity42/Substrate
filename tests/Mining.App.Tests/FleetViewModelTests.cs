@@ -198,6 +198,30 @@ public class FleetViewModelTests
     }
 
     [Fact]
+    public void A_module_in_the_parts_list_shows_its_power_and_resistance_arrows()
+    {
+        var vm = MoleVm();
+        vm.SelectSegment(0);
+
+        var brandt = vm.EditParts.Single(p => p.Name.StartsWith("Brandt", StringComparison.Ordinal));
+
+        Assert.Equal(["↑ Power (more)", "↑ Resistance (more)"], brandt.Ups.Select(e => e.Arrow + " " + e.Label));
+        Assert.Empty(brandt.Downs);
+    }
+
+    [Fact]
+    public void A_laser_in_the_parts_list_shows_its_arrows_as_a_gadget_does()
+    {
+        var vm = MoleVm();
+        vm.SelectSegment(-1);
+
+        var arbor = vm.EditParts.Single(p => p.Name.StartsWith("Arbor MH2", StringComparison.Ordinal));
+
+        Assert.Equal(["↑ Resistance (more)", "↑ Charge window (more)"], arbor.Ups.Select(e => e.Arrow + " " + e.Label));
+        Assert.Equal(["↓ Instability (less)"], arbor.Downs.Select(e => e.Arrow + " " + e.Label));
+    }
+
+    [Fact]
     public void The_modules_are_listed_alphabetically_with_empty_first()
     {
         var vm = MoleVm();
