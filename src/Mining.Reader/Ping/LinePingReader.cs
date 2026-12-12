@@ -241,6 +241,23 @@ public sealed class LinePingReader : IPingReader, IPingJudge
     }
 
     /// <summary>
+    /// Reads the row of a tag another reader found but could not read (its text box): a Number by the line model alone, so it
+    /// must repeat before it is shown. Null when the tag has no text box or row, the row holds no known number, or the other
+    /// reader saw more than <see cref="MaxRowSurplus"/> figures beyond the line's.
+    /// </summary>
+    public PingReading? ReadFound(Frame f, PingReading found)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        ArgumentNullException.ThrowIfNull(found);
+        if (found.TextBounds is not { } text || LineAround(text, f) is not { } crop) return null;
+        var (line, mean) = _read(f, crop);
+        if (SignatureIn(line) is not { } number || !Known(number.Value)) return null;
+        if ((found.Raw ?? "").Count(char.IsAsciiDigit) - number.Digits > MaxRowSurplus) return null;
+        return new PingReading(PingReadKind.Number, found.Bounds, number.Value, line.Trim(),
+            Math.Clamp(Math.Min(mean, ReadConfirmer.SingleFrameConfidence - 0.01), 0, 1), Reason: Alone, TextBounds: text);
+    }
+
+    /// <summary>
     /// The first grouped number in a line: one to three figures, a comma or full stop, three figures, and no figure after.
     /// O and o are read as 0, l, I and | as 1, the full-width comma and full stop as their plain forms.
     /// </summary>
@@ -296,7 +313,8 @@ public sealed class LinePingReader : IPingReader, IPingJudge
 /// The <paramref name="first"/> reader's answer, with the tags it could not read filled in by the <paramref name="second"/>:
 /// a Number or Ship from the first stands; where the first gave nothing or an Unclear, a Number from the second on the
 /// same tag (<see cref="ReadConfirmer.Near"/>) takes its place, and the second's readings away from every tag of the
-/// first are added. The second is not asked when the first read every tag it found. A second reading that is the first's
+/// first are added. An Unclear the second did not read is read on its own row by the judge (a tag the first found in a HUD
+/// the second's finder does not see). The second is not asked when the first read every tag it found. A second reading that is the first's
 /// figures with one more in front is the pin read as a figure (26,800 for 6,800) and is dropped.
 /// </summary>
 public sealed class SecondLookPingReader(IPingReader first, IPingReader second, IPingJudge? judge = null) : IPingReader
@@ -311,13 +329,14 @@ public sealed class SecondLookPingReader(IPingReader first, IPingReader second, 
         if (judge is not null) a = a.Select(r => r.Kind == PingReadKind.Number ? Judged(f, r) : r).ToList();
         if (a.Count > 0 && a.All(r => r.Kind is PingReadKind.Number or PingReadKind.Ship)) return a;
         var b = second.Read(f);
-        if (b.Count == 0) return a;
+        if (b.Count == 0 && judge is null) return a;
 
         var result = new List<PingReading>(a.Count + b.Count);
         foreach (var r in a)
         {
             if (r.Kind != PingReadKind.Unclear) { result.Add(r); continue; }
-            var better = b.FirstOrDefault(s => s.Kind == PingReadKind.Number && ReadConfirmer.Near(s.Bounds, r.Bounds) && !PinAsFigure(s, r));
+            var better = b.FirstOrDefault(s => s.Kind == PingReadKind.Number && ReadConfirmer.Near(s.Bounds, r.Bounds) && !PinAsFigure(s, r))
+                ?? (judge?.ReadFound(f, r) is { } row && !PinAsFigure(row, r) ? row : null);
             result.Add(better ?? r);
         }
         foreach (var s in b)
@@ -367,8 +386,11 @@ public sealed class SecondLookPingReader(IPingReader first, IPingReader second, 
 /// <summary>What the line model makes of a number another reader read off a row (see <see cref="LinePingReader.Judge"/>).</summary>
 public enum LineVerdict { None, Agrees, Differs, Doubts }
 
-/// <summary>Reads the row of a number another reader read and says whether it agrees.</summary>
+/// <summary>Reads the row of a number another reader read and says whether it agrees, or the row of a tag it could not read.</summary>
 public interface IPingJudge
 {
     (LineVerdict Verdict, int Value) Judge(Frame f, PingReading first);
+
+    /// <summary>The number on the row of a tag another reader found but could not read, or null.</summary>
+    PingReading? ReadFound(Frame f, PingReading found);
 }

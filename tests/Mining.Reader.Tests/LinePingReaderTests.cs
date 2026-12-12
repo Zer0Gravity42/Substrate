@@ -278,6 +278,37 @@ public class LineJudgeTests
         return (r, l);
     }
 
+    private static PingReading Found(string raw) => new(PingReadKind.Unclear, Tag, Raw: raw, TextBounds: Text);
+
+    [Fact]
+    public void A_tag_the_first_reader_found_but_could_not_read_is_read_on_its_row_and_must_repeat()
+    {
+        var l = new Line("2,000", 0.97);
+        var reader = new LinePingReader(l.Read);
+        var r = Assert.Single(new SecondLookPingReader(new Canned(Found("????,??")), reader, reader).Read(Big));
+        Assert.Equal((PingReadKind.Number, (int?)2000, PingReasons.LineModelAlone, Tag), (r.Kind, r.Number, r.Reason, r.Bounds));
+        Assert.True(r.Confidence < ReadConfirmer.SingleFrameConfidence);
+    }
+
+    [Fact]
+    public void A_found_tag_whose_row_holds_no_known_signature_stays_unclear()
+    {
+        var l = new Line("18,780", 0.97);
+        var reader = new LinePingReader(l.Read);
+        var r = Assert.Single(new SecondLookPingReader(new Canned(Found("1?,???")), reader, reader).Read(Big));
+        Assert.Equal(PingReadKind.Unclear, r.Kind);
+    }
+
+    [Fact]
+    public void An_unclear_tag_with_no_text_box_is_left_alone()
+    {
+        var l = new Line("2,000", 0.97);
+        var reader = new LinePingReader(l.Read);
+        var r = Assert.Single(new SecondLookPingReader(new Canned(new PingReading(PingReadKind.Unclear, Tag)), reader, reader).Read(Big));
+        Assert.Equal(PingReadKind.Unclear, r.Kind);
+        Assert.Equal(0, l.Calls);
+    }
+
     [Fact]
     public void When_the_line_model_agrees_the_number_needs_one_read()
     {
