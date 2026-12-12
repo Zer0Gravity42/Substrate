@@ -45,7 +45,6 @@ public sealed partial class MainViewModel : ObservableObject
     private string? _logUnavailable;
     private string _readerTemplateText = "";
     private string _readerStatusText = Services.ReaderStartup.StartingText;
-    private string? _ocrWarning;
     private int _logCount = -1;
 
     public MainViewModel(Func<Settings> get, Action<Settings> save, OreCatalog catalog)
@@ -160,18 +159,6 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _readerStatusText = value ?? "";
             Raise();
-        }
-    }
-
-    /// <summary>Text recognition's warning right now (a timeout pause, a failed read), shown on its own warning line; null when fine.</summary>
-    public string? OcrWarning
-    {
-        get => _ocrWarning;
-        set
-        {
-            if (_ocrWarning == value) return;
-            _ocrWarning = value;
-            Raise(nameof(OcrWarning), nameof(WarningText));
         }
     }
 
@@ -364,8 +351,6 @@ public sealed partial class MainViewModel : ObservableObject
             // Every warning on its own line: the health snapshot keeps only the latest one (ReaderHealth.RecordWarning),
             // so the reader warnings from start-up and text recognition's live warning are listed here themselves.
             var lines = new List<string>(_readerWarnings);
-            if (_ocrWarning is { } ocr && !lines.Contains(ocr))
-                lines.Add(ocr);
             lines.AddRange(_hotkeyWarnings);
             if (_latest?.Health.Warning is { } w && !lines.Any(l => l.Contains(w, StringComparison.OrdinalIgnoreCase)))
                 lines.Add(w);
@@ -902,13 +887,6 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Read the screen instead of the game window, so Windows draws no capture border (used from the next frame).</summary>
-    /// <summary>Windows text recognition as an extra ping reader (off by default; used from the next start).</summary>
-    public bool UseWindowsTextRecognition
-    {
-        get => _get().UseWindowsTextRecognition;
-        set { Change(s => s.UseWindowsTextRecognition = value); Raise(); }
-    }
-
     public bool CaptureScreenCopy
     {
         get => _get().CaptureScreenCopy;

@@ -77,7 +77,6 @@ public sealed class AppHost : IDisposable
     private readonly UploadService _upload; // its own task; never the read thread
     private readonly RefineryLookGate _refineryGate = new(); // read thread only
     private RefineryTerminalReader? _refineryReader; // read thread only
-    private RefineryTerminalReader? _refineryBarsOnly; // finds the terminal's bars before the text readers are up, for auto capture
     private readonly Mining.Core.Training.RefineryCaptureGate _refineryCapture = new(); // read thread only
     private readonly Mining.Core.Training.AutoFolderBudget _autoFolder = new(); // read thread only
     private readonly int? _uiHeight;
@@ -270,11 +269,10 @@ public sealed class AppHost : IDisposable
         {
             var health = new ReaderHealth();
             Func<Frame, int>? uiHeight = options.UiHeight is int fixedHeight ? _ => fixedHeight : null;
-            // The font digit set (about 0.5 s) and Windows text recognition load on a pool thread: the window shows at
-            // once with the status "starting", and the first read waits for them on the read thread.
-            var setupOptions = new ReaderSetupOptions(options.FontsFolder ?? paths.Fonts, PanelTemplatesFolder: ReaderSetup.DefaultPanelTemplatesFolder(paths),
-                GatacHud: () => Mining.Core.Logging.GameLogShip.HyunHud(_logShipClass, Mining.Core.Training.TrainingCapture.ManufacturerOfShip(_settings.LoadoutShip) == "gatac"),
-                TextRecognition: _settings.Snapshot().UseWindowsTextRecognition);
+            // The readers' models load on a pool thread: the window shows at once with the status "starting", and the first
+            // read waits for them on the read thread.
+            var setupOptions = new ReaderSetupOptions(PanelTemplatesFolder: ReaderSetup.DefaultPanelTemplatesFolder(paths),
+                GatacHud: () => Mining.Core.Logging.GameLogShip.HyunHud(_logShipClass, Mining.Core.Training.TrainingCapture.ManufacturerOfShip(_settings.LoadoutShip) == "gatac"));
             var readers = _readers = new ReaderStartup(() => ReaderSetup.Load(paths, health, catalog, uiHeight, setupOptions));
             ViewModel.ReaderStatusText = ReaderStartup.StartingText;
             readers.Loaded.ContinueWith(t => Post(() => OnReadersLoaded(t)), TaskScheduler.Default);
@@ -622,7 +620,7 @@ public sealed class AppHost : IDisposable
             }
             var seat = state.Panel?.Reading.Seat ?? state.Doubt?.Look.Seat ?? '\0';
             var hud = Mining.Core.Training.ShipForCapture.Decide(seat, _logShipClass, s.LoadoutShip, s.TrainingManufacturer).Manufacturer;
-            var mode = _readers?.Setup is { } setup ? (setup.TwoReaderMode ? "two" : "one") : "starting";
+            var mode = _readers?.Setup is { } setup ? "one" : "starting";
             var context = new Mining.Core.Stats.StatsContext(_gameBuild, _logSystem, gear.FindShip(s.LoadoutShip)?.Name, hud, s.TrainingFov,
                 _statsWidth, _statsHeight, mode, s.BreakMode == Mining.Core.Loadout.BreakMode.Crew ? "crew" : "solo",
                 Mining.Core.Stats.StatsLoadout.From(s), reading => Mining.Core.Loadout.RockRig.Verdict(reading, s, gear)?.Verdict);
@@ -655,7 +653,6 @@ public sealed class AppHost : IDisposable
     {
         _stalls?.Mark("read");
         ViewModel.Latest = state;
-        ViewModel.OcrWarning = _readers?.OcrWarning;
         if (!ReferenceEquals(ViewModel.Prices, _prices.Cached))
             ViewModel.Prices = _prices.Cached;
         if (!ReferenceEquals(ViewModel.Market, _prices.MarketCached))
@@ -824,10 +821,7 @@ public sealed class AppHost : IDisposable
             var capturing = settings.AutoTrainingCapture && !_refineryCapture.Full
                 && !_autoFolder.Exceeded(Mining.Core.Training.AutoCaptureExport.AutoFolder(settings.TrainingFolder), now);
             if (!_refineryGate.Due(now) || !(reading || capturing)) return;
-            if (_refineryReader is null && _readers?.Setup is { } setup)
-                _refineryReader = new RefineryTerminalReader(setup.TextReader);
-            var reader = _refineryReader ?? (reading ? null : _refineryBarsOnly ??= new RefineryTerminalReader(null));
-            if (reader is null) return; // readers still loading
+            var reader = _refineryReader ??= new RefineryTerminalReader();
             var bars = reader.FindBars(frame);
             _refineryGate.Looked(now, bars.Count > 0);
             if (bars.Count > 0 && capturing && _refineryCapture.Due(now)) CaptureRefinery(seen, state, bars);

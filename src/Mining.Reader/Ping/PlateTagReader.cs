@@ -23,10 +23,8 @@ public sealed record PlateTagOptions
 /// text, and digits as their own components; the glyphs are named by our own classifier.
 /// <para>
 /// A number is returned only when all of these hold: the pin is found; the glyph count is 4 to 7 with the comma in the
-/// fourth place from the right; every glyph is named with the options' minimum probability; and, when text recognition
-/// is given, it does not <em>contradict</em> the digits (an empty or partial read says nothing; a complete read that
-/// differs, or a partial read that is not a piece of the digits, refuses). Anything else that has a pin comes back
-/// Unclear with the reason, so the overlay can show "Reading…". Without a pin nothing is returned, which lets a
+/// fourth place from the right; and every glyph is named with the options' minimum probability. Anything else that
+/// has a pin comes back Unclear with the reason, so the overlay can show "Reading…". Without a pin nothing is returned, which lets a
 /// fallback reader look at the whole frame.
 /// </para>
 /// Region and size limits are fractions of the frame height (2160 reference). Never throws.
@@ -36,16 +34,13 @@ public sealed class PlateTagReader : IPingReader
     public const string ReasonGlyphCount = "glyph count";
     public const string ReasonUnsureGlyph = "unsure glyph";
     public const string ReasonFormat = "not a thousands number";
-    public const string ReasonOcrDisagrees = "text recognition disagrees";
 
     private readonly GlyphNet _net;
-    private readonly ITextReader? _ocr;
     private readonly PlateTagOptions _o;
 
-    public PlateTagReader(GlyphNet net, ITextReader? ocr = null, PlateTagOptions? options = null)
+    public PlateTagReader(GlyphNet net, PlateTagOptions? options = null)
     {
         _net = net ?? throw new ArgumentNullException(nameof(net));
-        _ocr = ocr;
         _o = options ?? new PlateTagOptions();
     }
 
@@ -140,28 +135,7 @@ public sealed class PlateTagReader : IPingReader
         if (digits[0] == '0' || !int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n))
             return Unclear(bounds, text, ReasonFormat, minP, raw);
 
-        if (_ocr is { Available: true } && text is { } t
-            && Contradicts(digits, AgreeingPingReader.ReadDigits(_ocr, f, t, bounds)))
-            return Unclear(bounds, text, ReasonOcrDisagrees, minP, raw);
-
         return new PingReading(PingReadKind.Number, bounds, n, raw, minP, TextBounds: text);
-    }
-
-    /// <summary>
-    /// Whether text recognition's digits contradict the network's. An empty, absent or non-digit read says nothing, and
-    /// so does a shorter read that is a piece of the network's digits in order (OCR often drops digits); a complete or
-    /// longer read that differs, or a shorter one that is not a piece, contradicts.
-    /// </summary>
-    public static bool Contradicts(string digits, string? ocr)
-    {
-        if (string.IsNullOrEmpty(ocr) || ocr == digits) return false;
-        if (ocr.Length >= digits.Length) return true;
-        var j = 0;
-        foreach (var c in digits)
-        {
-            if (j < ocr.Length && ocr[j] == c) j++;
-        }
-        return j != ocr.Length;
     }
 
     private static PingReading Unclear(PixelRect bounds, PixelRect? text, string reason, double confidence, string? raw) =>

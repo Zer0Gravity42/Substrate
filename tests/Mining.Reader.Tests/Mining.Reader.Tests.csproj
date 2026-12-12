@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
-    <!-- Raised from net10.0-windows to reference Mining.Reader.Ocr (WinRT OCR); pinned to the locally cached SDK projection. -->
+    <!-- The Windows 10 target Mining.Reader needs for window capture; pinned to the locally cached SDK projection. -->
     <WindowsSdkPackageVersion>10.0.19041.57</WindowsSdkPackageVersion>
     <RootNamespace>Mining.Reader.Tests</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -25,7 +25,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Mining.Reader\Mining.Reader.csproj" />
-    <ProjectReference Include="..\..\src\Mining.Reader.Ocr\Mining.Reader.Ocr.csproj" />
   </ItemGroup>
 
 </Project>

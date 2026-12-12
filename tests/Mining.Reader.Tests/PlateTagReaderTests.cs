@@ -165,21 +165,6 @@ public class PlateTagReaderTests
         Assert.Equal((hue, sat, val), (h, s, v));
     }
 
-    [Theory]
-    [InlineData("21500", "21500", false)]   // the same
-    [InlineData("21500", "", false)]        // OCR read nothing
-    [InlineData("21500", null, false)]
-    [InlineData("21500", "21", false)]      // a piece of the digits
-    [InlineData("21500", "2500", false)]    // dropped digit, still in order
-    [InlineData("21500", "21800", true)]    // a complete read that differs
-    [InlineData("21500", "215000", true)]   // a longer read
-    [InlineData("21500", "31", true)]       // a short read that is not a piece
-    [InlineData("3400", "3400", false)]
-    public void Text_recognition_only_vetoes_a_contradiction(string digits, string? ocr, bool contradicts)
-    {
-        Assert.Equal(contradicts, PlateTagReader.Contradicts(digits, ocr));
-    }
-
     // ---------------------------------------------------------------- the reader on synthetic frames
 
     private static Frame Blank(int w = 3840, int h = 2160, byte b = 20, byte g = 20, byte r = 20)

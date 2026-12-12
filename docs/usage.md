@@ -96,13 +96,10 @@ are running.
   figure shaped like a ping signature (one to three digits, a point or comma, then three digits) that is in the
   ore table, so it needs no harvested templates and no fonts. Read alone, a number must agree on three reads
   within 20 seconds before it shows.
-- **Template matching**, when you have harvested templates and the fonts in place, runs first with every v1
+- **Template matching**, when you have harvested templates, runs first with every v1
   rule: rock icon, ship rule, confidence floor and margin, thousands format. The line model then checks each
   number it reads. When the line model is sure of a different number it wins; when it only lost a digit or is
   unsure, the template reading stands. A number both readers agree on can show after a single read.
-- **Windows text recognition (OCR)** is off by default and nothing needs it. To use it as an extra reader, tick
-  **Also read pings with Windows text recognition** in Settings and restart. It needs the Windows **English (United
-  States)** language with its text recognition (OCR) part (Settings > Time & language > Language & region).
 
 A tag that reads the same number at the same place for about 15 seconds without moving is treated as a mark on
 the screen, not a ping, and is ignored for the next minute.
@@ -449,7 +446,7 @@ Not yet checked; each could change what the tool does or whether it should be us
 The ping marker (orange pin plus the signature number, near the top centre) is read first by `PlateTagReader`: it looks in
 one region for the pin, cuts the digits out, and names each with a small trained network (`models/glyphnet.bin` beside
 the exe; see `ml/README.md`). A number is shown only when every glyph is sure and the thousands comma is where it
-belongs; Windows text recognition, when available, can only veto a number it contradicts. A marker that is found but not
+belongs. A marker that is found but not
 read shows the grey "Reading…" tag. The older readers still look at the whole frame when there is no such marker.
 On 23 labelled Argo markers at default FOV it read 23 right, none wrong, and nothing on 54 frames without a marker
 (about 3 ms a frame). The app window's reader status says whether the network is loaded. Default FOV only for now.

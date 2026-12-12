@@ -4,7 +4,6 @@ using Mining.Core.Ores;
 using Mining.Core.Pipeline;
 using Mining.Core.Reading;
 using Mining.Reader.Frames;
-using Mining.Reader.Ocr;
 using Mining.Reader.Panel;
 using Mining.Reader.Ping;
 using Mining.Reader.Templates;
@@ -12,47 +11,30 @@ using Mining.Reader.Templates;
 namespace Mining.App.Services;
 
 /// <summary>
-/// Where the fonts are, and (for tests) how text recognition and the font digit set are made. Null members take the
-/// app's defaults: <see cref="AppPaths.Fonts"/>, <see cref="OcrTextReader"/> (en-US) and <see cref="FontGlyphSynth.LoadDigits"/>.
+/// For tests and tools: where the glyph network and the panel templates are, and which seats to look for first. Null
+/// members take the app's defaults.
 /// </summary>
-public sealed record ReaderSetupOptions(string? FontsFolder = null, Func<ITextReader>? CreateOcr = null,
-    Func<string, TemplateSet>? SynthesiseDigits = null, string? GlyphNetPath = null, string? PanelTemplatesFolder = null,
-    Func<bool>? GatacHud = null, bool TextRecognition = true);
+public sealed record ReaderSetupOptions(string? GlyphNetPath = null, string? PanelTemplatesFolder = null, Func<bool>? GatacHud = null);
 
 /// <summary>
 /// Builds the screen readers the same way ReaderEval does, each wrapped to read at the 2160 px reference with the
 /// frame's own height as the UI height. A missing, empty or corrupt folder never throws: the reader runs with what it
 /// has and the problem is listed in <see cref="Warnings"/>.
 /// <para>
-/// Pings, decided once here (universal reader Task 6a):
-/// <list type="bullet">
-/// <item>Fonts found (Blender Pro in the fonts folder) and Windows text recognition available: two-reader mode. The
-/// template reader matches the harvested templates ∪ the font-synthesised digits, and every number must also be read
-/// identically by text recognition (<see cref="AgreeingPingReader"/>, uniqueness gate off: agreement replaces it).</item>
-/// <item>Fonts missing: the v1 reader, unchanged (harvested templates only, the uniqueness check on), with a warning.
-/// Text recognition is not started.</item>
-/// <item>Text recognition unavailable (no en-US language pack, engine error): exactly the v1 reader too, with the
-/// recogniser's own warning.</item>
-/// </list>
-/// Panels are read by one reader for every seat (see the panel part of Load). Building the font set (about 0.5 s) and the recogniser
-/// takes time: call <see cref="Load"/> off the UI thread (see <see cref="ReaderStartup"/>). Dispose after the read loop
-/// has stopped: it disposes text recognition.
+/// Pings: the plate tag reader (glyph network) first, then the template reader when there are harvested digits, and the
+/// line model as the second look over both. Panels are read by one reader for every seat (see the panel part of Load).
+/// Loading the models takes time: call <see cref="Load"/> off the UI thread (see <see cref="ReaderStartup"/>).
 /// </para>
 /// </summary>
 public sealed class ReaderSetup : IDisposable
 {
-    private readonly ITextReader? _ocr;
-
-    private ReaderSetup(IPingReader ping, IPanelReader panel, IReadOnlyList<string> warnings, string description, ITextReader? ocr,
-        bool twoReader, string modeText, IReadOnlyList<char> untrained, int pingDigitTemplates, IReadOnlyList<string> status)
+    private ReaderSetup(IPingReader ping, IPanelReader panel, IReadOnlyList<string> warnings, string description,
+        IReadOnlyList<char> untrained, int pingDigitTemplates, IReadOnlyList<string> status)
     {
         PingReader = ping;
         PanelReader = panel;
         Warnings = warnings;
         Description = description;
-        _ocr = ocr;
-        TwoReaderMode = twoReader;
-        ModeText = modeText;
         UntrainedDigits = untrained;
         PingDigitTemplates = pingDigitTemplates;
         StatusLines = status;
@@ -61,7 +43,7 @@ public sealed class ReaderSetup : IDisposable
     /// <summary>Scale-aware ping reader (frame pixels in, frame pixels out).</summary>
     public IPingReader PingReader { get; }
 
-    /// <summary>The template reader inside <see cref="PingReader"/> (reader A in two-reader mode, the v1 reader otherwise).</summary>
+    /// <summary>The template reader inside <see cref="PingReader"/> (harvested digit templates).</summary>
     public TemplatePingReader PingTemplates { get; private init; } = null!;
 
     /// <summary>Scale-aware panel reader, or one that never finds a panel when there are no panel templates.</summary>
@@ -73,26 +55,14 @@ public sealed class ReaderSetup : IDisposable
     /// <summary>Which characters are trained, per reader.</summary>
     public string Description { get; }
 
-    /// <summary>Fonts found and text recognition available: every ping number needs both readers to agree.</summary>
-    public bool TwoReaderMode { get; }
-
-    /// <summary>"two-reader mode", or "v1 mode: &lt;why&gt;".</summary>
-    public string ModeText { get; }
-
-    /// <summary>Digits with no harvested template (in two-reader mode they come from the font templates alone).</summary>
+    /// <summary>Digits with no harvested template.</summary>
     public IReadOnlyList<char> UntrainedDigits { get; }
 
-    /// <summary>The digit templates the ping reader matches against (harvested, plus the font digits in two-reader mode).</summary>
+    /// <summary>The digit templates the template ping reader matches against.</summary>
     public int PingDigitTemplates { get; }
 
-    /// <summary>The app window's reader status: mode, fonts, text recognition, trained digits, template counts.</summary>
+    /// <summary>The app window's reader status: readers loaded, trained digits, template counts.</summary>
     public IReadOnlyList<string> StatusLines { get; }
-
-    /// <summary>Text recognition's warning right now (a timeout pause, a failed read), or null; null outside two-reader mode.</summary>
-    public string? OcrWarning => TwoReaderMode ? _ocr?.Warning : null;
-
-    /// <summary>Windows text recognition when it started (it needs the fonts too), else null: the refinery terminal reader reads with it.</summary>
-    public ITextReader? TextReader => _ocr;
 
     /// <param name="uiHeight">The UI height of a frame; null = the frame's own height (live capture of the game window).</param>
     public static ReaderSetup Load(AppPaths paths, ReaderHealth health, OreCatalog catalog, Func<Frame, int>? uiHeight = null,
@@ -102,7 +72,6 @@ public sealed class ReaderSetup : IDisposable
         ArgumentNullException.ThrowIfNull(health);
         ArgumentNullException.ThrowIfNull(catalog);
         options ??= new ReaderSetupOptions();
-        var fontsFolder = options.FontsFolder ?? paths.Fonts;
 
         var warnings = new List<string>();
         var status = new List<string>();
@@ -127,95 +96,27 @@ public sealed class ReaderSetup : IDisposable
         var lineModel = Mining.Reader.Text.LineTextModel.TryLoad(lineFolder, out var lineWarning);
         var fallbackWarnings = net is null && lineModel is null ? warnings : [];
 
-        // Fonts first: without them there is nothing for text recognition to agree with, so it is not started.
-        // LoadDigits throws for fonts that are there but cannot be read, so they are reported as such, not as "not found".
-        var font = SynthesiseDigits(options.SynthesiseDigits ?? FontGlyphSynth.LoadDigits, fontsFolder, out var fontProblem);
-        ITextReader? ocr = null;
-        string mode;
-        if (font.Templates.Count == 0)
-        {
-            mode = fontProblem is null ? "v1 mode: fonts not found" : "v1 mode: fonts could not be read";
-            fallbackWarnings.Add(fontProblem is null
-                ? $"fonts not found in {fontsFolder}: Hyun and other ships will not read until they are copied there"
-                : $"fonts in {fontsFolder} could not be read ({fontProblem}): Hyun and other ships will not read until they are fixed");
-            status.Add(fontProblem is null ? $"Fonts: not found in {fontsFolder}" : $"Fonts: could not be read in {fontsFolder} ({fontProblem})");
-            status.Add("Text recognition (OCR): not started (no fonts to agree with)");
-        }
-        else
-        {
-            status.Add($"Fonts: found in {fontsFolder} ({font.Templates.Count} font digit templates)");
-            if (!options.TextRecognition)
-            {
-                // Off (the default): no recogniser is started, and the font digits are not used alone (they need the second read).
-                mode = "v1 mode: Windows text recognition is off";
-                status.Add("Text recognition (OCR): off (the setting is off by default; the text-line model is the second reader)");
-            }
-            else
-            {
-                ocr = CreateOcr(options.CreateOcr, out var ocrProblem);
-                if (ocr is { Available: true })
-                {
-                    mode = "two-reader mode";
-                    status.Add("Text recognition (OCR): available");
-                }
-                else
-                {
-                    mode = "v1 mode: Windows text recognition unavailable";
-                    var why = ocrProblem ?? ocr?.Warning ?? "Windows text recognition is unavailable; the second reader is off.";
-                    warnings.Add(why);
-                    status.Add($"Text recognition (OCR): unavailable: {why}");
-                }
-            }
-        }
-        var twoReader = mode == "two-reader mode";
-
-        if (net is not null && ocr is null && options.TextRecognition)
-            ocr = CreateOcr(options.CreateOcr, out _);   // for its veto only; the mode text above is about the older readers
-
-        IPingReader ping;
-        TemplatePingReader templates;
-        int pingDigits;
-        if (twoReader)
-        {
-            var union = new TemplateSet();
-            foreach (var t in digits.Templates) union.Add(t);
-            foreach (var t in font.Templates) union.Add(t);
-            pingDigits = union.Templates.Count;
-            // The uniqueness gate is off: agreement replaces it (Task 4b ruling; 0 shared wrong agreements measured). In its
-            // place, a glyph whose runner-up is a font-only digit must lead it by the wider measured margin (final review I1).
-            templates = new TemplatePingReader(union, icons, health, catalog) { FontOnlyDigits = untrained };
-            ping = new AgreeingPingReader(templates, ocr!, keepUniquenessGate: false, untrained, catalog);
-            text.Append("Ping digits: ").Append(Trained(digits)).Append(" harvested + ").Append(font.Templates.Count).Append(" from the fonts");
-            status.Add($"Digits from your screenshots: {Trained(digits)}"
-                + (untrained.Count == 0 ? "" : $"; from the fonts only (read only when OCR agrees): {string.Join(" ", untrained)}"));
-        }
-        else
-        {
-            // Exactly v1: the harvested templates alone, the uniqueness check on while digits are missing.
-            var v1 = new TemplatePingReader(digits, icons, health);
-            templates = v1;
-            ping = v1;
-            pingDigits = digits.Templates.Count;
-            text.Append("Ping digits: ").Append(Trained(digits));
-            text.Append(v1.MissingCharacters.Count == 0 ? " (complete)" : $" (missing {string.Join(" ", v1.MissingCharacters)})");
-            if (v1.IncompleteWarning is { } pingWarning)
-                fallbackWarnings.Add($"{pingWarning}: every numeric ping reads \"Reading…\" until those digits have templates");
-            status.Add($"Digits from your screenshots: {Trained(digits)}"
-                + (v1.MissingCharacters.Count == 0 ? " (complete)" : $" (missing {string.Join(" ", v1.MissingCharacters)})"));
-        }
-        status.Insert(0, twoReader
-            ? "Ping reader: two-reader mode (template matching and Windows text recognition must read the same number)"
-            : $"Ping reader: {mode} (harvested templates only)");
+        // The template reader: the harvested templates alone, the uniqueness check on while digits are missing.
+        var templates = new TemplatePingReader(digits, icons, health);
+        IPingReader ping = templates;
+        var pingDigits = digits.Templates.Count;
+        text.Append("Ping digits: ").Append(Trained(digits));
+        text.Append(templates.MissingCharacters.Count == 0 ? " (complete)" : $" (missing {string.Join(" ", templates.MissingCharacters)})");
+        if (templates.IncompleteWarning is { } pingWarning)
+            fallbackWarnings.Add($"{pingWarning}: every numeric ping reads \"Reading…\" until those digits have templates");
+        status.Add($"Digits from your screenshots: {Trained(digits)}"
+            + (templates.MissingCharacters.Count == 0 ? " (complete)" : $" (missing {string.Join(" ", templates.MissingCharacters)})"));
+        status.Insert(0, "Ping reader: template matching on harvested digits");
         status.Insert(1, net is not null
             ? "Plate tag reader (Argo, default FOV): glyph network loaded; it reads the marker first, the readers below are its fallback"
             : $"Plate tag reader: off ({netProblem})");
         // The first readers: the plate tag reader, then the template reader. With no harvested digit templates the template
         // reader can read nothing and would only search every frame a second time, so it is left out.
-        var noTemplates = !twoReader && digits.Templates.Count == 0;
+        var noTemplates = digits.Templates.Count == 0;
         IPingReader? firstReaders = noTemplates && lineModel is not null ? null : ping;
         if (net is not null)
         {
-            var plate = new PlateTagReader(net, ocr is { Available: true } ? ocr : null);
+            var plate = new PlateTagReader(net);
             firstReaders = firstReaders is null ? plate : new FallbackPingReader(plate, firstReaders);
         }
         // The line model, the reference's second reader: it reads the row of every number the first readers read (agreeing,
@@ -264,13 +165,12 @@ public sealed class ReaderSetup : IDisposable
             var namesNotByLetters = false;
             if (columns.Count > 0 && numerals.Count > 0)
             {
-                namesNotByLetters = lineModel is not null || ocr is { Available: true };
+                namesNotByLetters = lineModel is not null;
                 var lineSeats = Mining.Reader.Panel.Shape.ShapePanelReader.LineSeats.ToHashSet();
                 var otherSeats = Mining.Reader.Panel.Shape.PanelLayouts.Default.ByLetter.Keys.Where(k => !lineSeats.Contains(k)).ToHashSet();
                 // The seats of the ship in use are looked for first (the Loadout page's ship until the game log names it).
                 Func<IReadOnlySet<char>?>? preferred = options.GatacHud is { } gatac ? () => gatac() ? lineSeats : otherSeats : null;
                 var shape = new Mining.Reader.Panel.Shape.ShapePanelReader(panelSet, columns, numerals, health, catalog,
-                    lineReader: ocr is { Available: true } ? new OcrPanelText(ocr) : null,
                     words: Mining.Reader.Panel.Shape.LabelColumnShape.LoadWords(Path.Combine(models, "panel-columns")),
                     preferredSeats: preferred,
                     lineText: lineModel is null ? null : new Mining.Reader.Panel.LineModelPanelText(lineModel))
@@ -281,7 +181,7 @@ public sealed class ReaderSetup : IDisposable
                 };
                 panel = new ScaleAwarePanelReader(shape, uiHeight);
                 status.Add($"Panel reader: label-column shapes for seats {shape.Seats}, numerals {string.Join(", ", numerals.Keys)}; names by "
-                    + (lineModel is not null ? "the line model" : ocr is { Available: true } ? "text recognition" : "template letters (no line model or text recognition: turret names will not read)"));
+                    + (lineModel is not null ? "the line model" : "template letters (no line model: turret names will not read)"));
                 if (!shape.Seats.Contains('A'))
                     status.Add($"Panel reader: no Hyun label column ({Path.Combine(models, "panel-columns", "A.col")}): the Hyun's panel will not read");
             }
@@ -295,12 +195,9 @@ public sealed class ReaderSetup : IDisposable
                 warnings.Add(letters);
         }
         status.Add($"Panel templates read from {panelFolder}");
-        status.Add($"Templates: {digits.Templates.Count} harvested"
-            + (twoReader ? $" + {font.Templates.Count} font" : "")
-            + $" digit, {icons.Templates.Count} icon, {panelSet.Templates.Count} panel");
+        status.Add($"Templates: {digits.Templates.Count} harvested digit, {icons.Templates.Count} icon, {panelSet.Templates.Count} panel");
 
-        return new ReaderSetup(new ScaleAwarePingReader(new StillValueFilter(ping), uiHeight), panel, warnings, text.ToString(), ocr, twoReader, mode,
-            untrained, pingDigits, status) { PingTemplates = templates };
+        return new ReaderSetup(new ScaleAwarePingReader(new StillValueFilter(ping), uiHeight), panel, warnings, text.ToString(), untrained, pingDigits, status) { PingTemplates = templates };
     }
 
     /// <summary>The line reader's model folder name (textline.onnx and its character list), beside the panel templates.</summary>
@@ -333,35 +230,9 @@ public sealed class ReaderSetup : IDisposable
         return paths.PanelTemplates;
     }
 
-    /// <summary>Disposes text recognition (its worker thread). Call after the read loop has stopped.</summary>
-    public void Dispose() => (_ocr as IDisposable)?.Dispose();
-
-    private static TemplateSet SynthesiseDigits(Func<string, TemplateSet> synthesise, string folder, out string? problem)
+    /// <summary>Nothing to release now; kept so the read loop's shutdown stays the same.</summary>
+    public void Dispose()
     {
-        problem = null;
-        try
-        {
-            return synthesise(folder);
-        }
-        catch (Exception ex)
-        {
-            problem = $"{ex.GetType().Name}: {ex.Message}";
-            return new TemplateSet();
-        }
-    }
-
-    private static ITextReader? CreateOcr(Func<ITextReader>? create, out string? problem)
-    {
-        problem = null;
-        try
-        {
-            return create is null ? new OcrTextReader() : create();
-        }
-        catch (Exception ex)
-        {
-            problem = $"Windows text recognition could not start ({ex.GetType().Name}: {ex.Message}); the second reader is off.";
-            return null;
-        }
     }
 
     private static TemplateSet LoadSet(string folder, string what, List<string> warnings)

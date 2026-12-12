@@ -632,4 +632,18 @@ public sealed class SettingsTests : IDisposable
         File.WriteAllText(_path, "{ \"version\": 2, \"readRefineryTerminal\": false }");
 
         Assert.False(new SettingsStore(_path).Load().ReadRefineryTerminal);
-    }}
+    }
+
+    [Fact]
+    public void A_file_with_the_retired_text_recognition_setting_loads_and_drops_it_on_save()
+    {
+        File.WriteAllText(_path, "{ \"version\": 3, \"useWindowsTextRecognition\": true, \"minReadableHeight\": 1440 }");
+
+        var store = new SettingsStore(_path);
+        var loaded = store.Load();
+        Assert.Equal(1440, loaded.MinReadableHeight);
+        store.Save(loaded);
+        Assert.DoesNotContain("TextRecognition", File.ReadAllText(_path), StringComparison.OrdinalIgnoreCase);
+        Assert.Null(typeof(Settings).GetProperty("UseWindowsTextRecognition"));
+    }
+}

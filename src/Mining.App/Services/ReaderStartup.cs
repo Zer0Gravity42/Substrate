@@ -14,7 +14,7 @@ namespace Mining.App.Services;
 public sealed class ReaderStartup : IDisposable
 {
     /// <summary>The reader status shown while the readers load.</summary>
-    public const string StartingText = "Ping reader: starting (loading the templates, the fonts and Windows text recognition)…";
+    public const string StartingText = "Ping reader: starting (loading the templates and models)…";
 
     private readonly object _gate = new();
     private bool _disposed;
@@ -38,9 +38,6 @@ public sealed class ReaderStartup : IDisposable
 
     /// <summary>The readers once loaded, or null while loading or after a failed load.</summary>
     public ReaderSetup? Setup => Loaded.IsCompletedSuccessfully ? Loaded.Result : null;
-
-    /// <summary>Text recognition's warning right now, or null (also while loading).</summary>
-    public string? OcrWarning => Setup?.OcrWarning;
 
     public IPingReader PingReader { get; }
 

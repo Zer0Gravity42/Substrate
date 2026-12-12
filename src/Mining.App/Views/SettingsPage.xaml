@@ -275,13 +275,6 @@
 
                     <Border Style="{StaticResource CardBorder}">
                         <StackPanel>
-                            <TextBlock Text="TEXT RECOGNITION" Style="{StaticResource Label}" />
-                            <CheckBox Content="Also read pings with Windows text recognition" IsChecked="{Binding UseWindowsTextRecognition}" />
-                            <TextBlock Text="Off by default. The app reads pings without it. It needs the English (United States) language with its text recognition part, and applies from the next start." Style="{StaticResource Hint}" Margin="26,4,0,0" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource CardBorder}">
-                        <StackPanel>
                             <TextBlock Text="CAPTURE" Style="{StaticResource Label}" />
                             <CheckBox Content="Read the screen instead of the game window (no yellow capture border)" IsChecked="{Binding CaptureScreenCopy}" />
                             <TextBlock Text="Windows can draw a yellow border round the game while it is captured. Copying the screen avoids it. The game has to stay in front and nothing may cover it." Style="{StaticResource Hint}" Margin="26,4,0,0" />

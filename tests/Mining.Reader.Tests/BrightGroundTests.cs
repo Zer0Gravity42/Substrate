@@ -69,7 +69,7 @@ public class BrightGroundTests
         Fill(f, 1904, 657, 100, 46, 120, 90, 170);   // the plate: hue 131, value 170, above the level the band teaches (160)
         for (var i = 0; i < 5; i++) Fill(f, 1912 + i * 17, 672, 13, 19, 255, 255, 255);
 
-        var reading = Assert.Single(new PlateTagReader(GlyphNet.FromBytes(ZeroNet()), null).Read(f));
+        var reading = Assert.Single(new PlateTagReader(GlyphNet.FromBytes(ZeroNet())).Read(f));
 
         Assert.Equal(PlateTagReader.ReasonUnsureGlyph, reading.Reason); // glyphs were cut (a zero network cannot name them)
         Assert.Equal(5, reading.Raw!.Length);

@@ -8,38 +8,12 @@ using Xunit.Abstractions;
 
 namespace Mining.Reader.Tests;
 
-/// <summary>Fixtures present and Windows text recognition available; skips cleanly otherwise.</summary>
-public sealed class PanelOcrFixtureFactAttribute : FactAttribute
-{
-    private static readonly Lazy<string?> WhyNoOcr = new(() =>
-    {
-        using var reader = new Mining.Reader.Ocr.OcrTextReader();
-        return reader.Available ? null : $"Windows text recognition unavailable: {reader.Warning}";
-    });
-
-    public PanelOcrFixtureFactAttribute()
-    {
-        if (new FixtureFactAttribute().Skip is { } why) Skip = why;
-        else if (WhyNoOcr.Value is { } noOcr) Skip = noOcr;
-    }
-}
-
 /// <summary>Fixtures and the Blender Pro fonts present; skips cleanly otherwise.</summary>
 public sealed class FontsFixtureFactAttribute : FactAttribute
 {
     public FontsFixtureFactAttribute()
     {
         if (new FixtureFactAttribute().Skip is { } why) Skip = why;
-        else if (FontsFactAttribute.FontsFolder() is null) Skip = "Blender Pro fonts not in tools/webfonts";
-    }
-}
-
-/// <summary>Fixtures, the Blender Pro fonts and Windows text recognition all present; skips cleanly otherwise.</summary>
-public sealed class PanelOcrFontsFixtureFactAttribute : FactAttribute
-{
-    public PanelOcrFontsFixtureFactAttribute()
-    {
-        if (new PanelOcrFixtureFactAttribute().Skip is { } why) Skip = why;
         else if (FontsFactAttribute.FontsFolder() is null) Skip = "Blender Pro fonts not in tools/webfonts";
     }
 }
@@ -242,8 +216,6 @@ public class PanelReaderFixtureTests(ITestOutputHelper output)
         Assert.Equal(3, results.Count(r => r.Read!.Badge == Badge.Easy));
     }
 
-    private static readonly Lazy<Mining.Reader.Ocr.OcrTextReader> Ocr = new(() => new Mining.Reader.Ocr.OcrTextReader());
-
     /// <summary>Both harvested sets (Argo and Hyun) as one.</summary>
     private static TemplateSet Harvested()
     {
@@ -254,9 +226,6 @@ public class PanelReaderFixtureTests(ITestOutputHelper output)
         Assert.True(union.Templates.Count > 0, "no panel templates: run ReaderEval harvest-panel first");
         return union;
     }
-
-    /// <summary>The two-reader panel reader: both harvested sets (Argo and Hyun) as one, and Windows OCR.</summary>
-    private static TemplatePanelReader TwoReaders() => new(Harvested(), new TemplateSet(), Ocr.Value);
 
     private sealed class NoOcr : IPanelTextSource
     {
@@ -309,126 +278,6 @@ public class PanelReaderFixtureTests(ITestOutputHelper output)
     /// Two readers on every labelled panel (Argo snips and the provisional Hyun panels, 045110 included): every panel
     /// is found, and no row, mass or SCU is wrong. A badge read as Unknown is counted and printed (it raises no alert);
     /// any other badge must equal its label. Refusals are printed, not asserted.
-    /// </summary>
-    [PanelOcrFixtureFact]
-    public void Fixtures_TwoReaders_EveryPanelFound_NoWrongOreOrValue()
-    {
-        var reader = TwoReaders();
-        var results = ReadAll(reader, n => n.StartsWith(ArgoPrefix, StringComparison.Ordinal) || HyunPanels.Contains(n));
-        var report = Score(results);
-        var unknownBadges = results.Count(r => r.Read is { Badge: Badge.Unknown });
-        output.WriteLine($"two readers: rows exact {report.PanelRowsExact}/{report.PanelRowsExpected}, panels read {results.Count(r => r.Read?.TotalScu is not null)}/{results.Count}, wrong value {report.PanelWrongValue}, badges Unknown {unknownBadges}/{results.Count}");
-
-        Assert.Equal(8, results.Count);
-        foreach (var (name, expected, read) in results)
-        {
-            Assert.True(read is not null, $"{name}: no panel");
-            Assert.True(expected.Panel is not null, $"{name}: no panel label");
-            if (read.TotalScu is not null) Assert.True(PanelValidator.Validate(read, OreCatalog.Default).IsValid, $"{name}: an invalid reading was not refused");
-            Assert.Equal(0, EvalScorer.PanelWrongOre(expected.Panel, read, OreCatalog.Default));
-            Assert.Equal(0, EvalScorer.PanelWrongValue(expected.Panel, read, OreCatalog.Default));
-            if (read.Badge != Badge.Unknown)
-                Assert.True(EvalScorer.BadgeMatches(expected.Panel.Badge, read.Badge), $"{name}: badge {read.Badge}, want {expected.Panel.Badge}");
-        }
-        Assert.Equal(0, report.PanelWrongValue);
-    }
-
-    /// <summary>
-    /// The two-reader scorecard with the font-synthesised panel set added to both harvested sets (Task 5b), on all 8
-    /// labelled panels. Asserted: every panel found, no wrong row, no wrong ore, no wrong value, badges right. Correct
-    /// and refused rows are measured and printed, not asserted (refusing is safe; no read is forced). Measured at the
-    /// time of writing: 0 correct / 29 refused / 0 wrong. Since Task 6c OCR's 'ø', 'S' and 'B' count as 0, 5 and 8 in
-    /// numbers; the Argo panels are still refused by OCR reading nothing (a quality 0, a mass) or a template '?' (a percent),
-    /// the Hyun panels by the templates (synthetic glyphs score 0.6-0.75 against the Hyun's 9-10 px text, under the 0.85
-    /// floor). So the no-wrong-row check holds on refusals only today.
-    /// </summary>
-    [PanelOcrFontsFixtureFact]
-    public void Fixtures_TwoReaders_WithSyntheticPanelSet_NoWrongRow()
-    {
-        var harvested = Harvested();
-        var synthetic = FontGlyphSynth.Panel(FontsFactAttribute.FontsFolder()!, TemplatePanelReader.SyntheticCharacters());
-        var reader = new TemplatePanelReader(harvested, synthetic, Ocr.Value);
-        output.WriteLine($"{harvested.Templates.Count} harvested + {synthetic.Templates.Count} synthetic templates");
-
-        var results = ReadAll(reader, n => n.StartsWith(ArgoPrefix, StringComparison.Ordinal) || HyunPanels.Contains(n));
-        var report = Score(results);
-        var readRows = results.Sum(r => r.Read is null ? 0 : r.Read.Rows.Count);
-        var wrongRows = readRows - report.PanelRowsExact;
-        output.WriteLine($"two readers + synthetic panel set (measured): rows correct {report.PanelRowsExact} / refused {report.PanelRowsExpected - readRows} / wrong {wrongRows} of {report.PanelRowsExpected}");
-
-        Assert.Equal(8, results.Count);
-        Assert.Equal(29, report.PanelRowsExpected);
-        Assert.Equal(0, wrongRows);
-        foreach (var (name, expected, read) in results)
-        {
-            Assert.True(read is not null, $"{name}: no panel");
-            if (read.TotalScu is not null) Assert.True(PanelValidator.Validate(read, OreCatalog.Default).IsValid, $"{name}: an invalid reading was not refused");
-            Assert.Equal(0, EvalScorer.PanelWrongOre(expected.Panel!, read, OreCatalog.Default));
-            Assert.Equal(0, EvalScorer.PanelWrongValue(expected.Panel!, read, OreCatalog.Default));
-            if (read.Badge != Badge.Unknown)
-                Assert.True(EvalScorer.BadgeMatches(expected.Panel!.Badge, read.Badge), $"{name}: badge {read.Badge}, want {expected.Panel.Badge}");
-        }
-    }
-
-    /// <summary>
-    /// The OCR tuning (Task 5b) on the labelled row values (each row's percent and quality, from the .panel.txt
-    /// transcriptions), every field cropped as the reader crops it: OCR says the label for more of them than with the
-    /// Task 5 preset (one copy of each crop, no ink floor). Measured at the time of writing (Windows OCR en-US): 22 of 58
-    /// with the Task 5 preset, 35 with the shipped one. Asserted: at least 10 more (OCR versions differ between PCs).
-    /// </summary>
-    [PanelOcrFixtureFact]
-    public void Fixtures_PanelOcr_ShippedPreset_ReadsMoreRowValuesThanTask5()
-    {
-        var oldPreset = new OcrPanelText(Ocr.Value) { Repeat = 1, InkFloor = 0 };
-        var newPreset = new OcrPanelText(Ocr.Value);
-        int total = 0, agreeOld = 0, agreeNew = 0;
-        foreach (var labels in Directory.EnumerateFiles(Screens, "*.panel.txt").Order(StringComparer.Ordinal))
-        {
-            var name = Path.GetFileName(labels)[..^".panel.txt".Length];
-            var expected = Expected.Load(Path.Combine(Screens, name + ".expected.json"));
-            var raw = FrameLoader.FromPng(Path.Combine(Screens, name + ".png"));
-            var frame = FrameNormalizer.ToReference(raw, expected.ScreenHeight ?? raw.Height).Frame;
-            var layout = Assert.Single(PanelLocator.Find(PanelLocator.Analyse(frame), TemplatePanelReader.SearchMinScale * TemplatePanelReader.ReferenceCapHeight,
-                TemplatePanelReader.SearchMaxScale * TemplatePanelReader.ReferenceCapHeight));
-            var text = PanelHarvester.LoadLabels(labels);
-            var items = new List<PanelOcrItem>();
-            var truths = new List<(string Percent, string Quality, int First, int Last)>();
-            var afterComposition = false;
-            for (var i = 0; i < layout.Lines.Count; i++)
-            {
-                var label = i + 1 < text.Count ? text[i + 1].Trim() : "-";
-                var tokens = label.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                var fields = TemplatePanelReader.GeometricFields(layout.Lines[i]);
-                var first = items.Count;
-                foreach (var (x0, x1) in fields)
-                    items.Add(new PanelOcrItem(new Mining.Core.Reading.PixelRect(x0, layout.Lines[i].Bounds.Y, x1 - x0 + 1, layout.Lines[i].Bounds.Height)));
-                if (tokens.Length > 0 && tokens[0] == "COMPOSITION") afterComposition = true;
-                else if (afterComposition && tokens.Length >= 3 && tokens[0].EndsWith('%') && fields.Count >= 2)
-                    truths.Add((tokens[0], tokens[^1], first, items.Count - 1));
-            }
-            foreach (var (preset, isNew) in new[] { (oldPreset, false), (newPreset, true) })
-            {
-                var said = preset.Read(frame, items);
-                var agree = truths.Sum(t =>
-                    (TemplatePanelReader.Disagreement(t.Percent, said[t.First].Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(), "") is null ? 1 : 0)
-                    + (TemplatePanelReader.Disagreement(t.Quality, said[t.Last], "") is null ? 1 : 0));
-                if (isNew) agreeNew += agree;
-                else agreeOld += agree;
-            }
-            total += 2 * truths.Count;
-        }
-        output.WriteLine($"row percents and qualities: {total}; OCR says the label: Task 5 preset {agreeOld}, shipped preset {agreeNew}");
-
-        Assert.Equal(58, total);
-        Assert.True(agreeNew >= agreeOld + 10, $"shipped preset {agreeNew}, Task 5 preset {agreeOld}");
-    }
-
-    /// <summary>
-    /// Each Argo panel read with templates harvested from the other two only. Two panels show the same
-    /// rock (030422, 033009), so 034833 is the one held-out result on a rock the templates never saw;
-    /// 030422 is also drawn in a narrower glyph style than the other two. Gated only on safety: a
-    /// held-out panel may read Unclear, never a wrong ore or value. Today every held-out panel reads
-    /// no panel at all, so these checks are VACUOUS: they are no evidence that a held-out panel is safe.
     /// </summary>
     [FixtureFact]
     public void Fixtures_ArgoLeaveOnePanelOut_ReadsNoPanel_WrongOreCheckVacuous()

@@ -548,7 +548,7 @@ public sealed class ShapePanelReader : Frames.ISourceScaleAwarePanelReader
             }
             parts.Add((lineBox, share, quality, nameBox, letters));
         }
-        // Names by the line model when it is loaded (the reference method), else by the other line reader (Windows OCR).
+        // Names by the line model when it is loaded (the reference method), else by the other line reader if one was given.
         listClock.Dispose();
         IPanelTextSource? namer = _lineText is not null ? _lineText : _lineReader is { Available: true } ? _lineReader : null;
         var namesClock = StageClock.Time("rock list names (line model)");

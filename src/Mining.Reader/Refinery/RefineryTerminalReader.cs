@@ -21,10 +21,9 @@ namespace Mining.Reader.Refinery;
 /// not handled.
 /// </para>
 /// <para>
-/// Two steps: <see cref="FindBars"/> samples every few pixels and needs no text recognition, so it can run about once a
-/// second; <see cref="Read"/> runs text recognition over each panel and parses it by its labels
-/// (<see cref="TerminalPanelText"/>). Fields are not yet read from fixed places measured in the bar's width: that is the
-/// next step once captures say where they are.
+/// <see cref="FindBars"/> samples every few pixels and needs no text reading, so it can run about once a second (it also
+/// decides when a terminal frame is saved for training). <see cref="Read"/> reads no fields yet: it returns nothing until
+/// the panels are read with the line model from fixed places measured in the bar's width.
 /// </para>
 /// </summary>
 public sealed class RefineryTerminalReader : IRefineryScreenReader
@@ -40,10 +39,6 @@ public sealed class RefineryTerminalReader : IRefineryScreenReader
     internal const double HeaderAbove = 0.12;
     internal const double PyroTitleLeft = 0.9, PyroTitleWidth = 1.8, PyroTitleAbove = 0.45, PyroTitleBelow = 0.2;
 
-    private readonly ITextReader? _text;
-
-    /// <param name="text">Text recognition for the fields; null or unavailable reads bars only (no panels, no notice).</param>
-    public RefineryTerminalReader(ITextReader? text) => _text = text;
 
     public IReadOnlyList<RefineryBar> FindBars(Frame frame)
     {
@@ -57,32 +52,8 @@ public sealed class RefineryTerminalReader : IRefineryScreenReader
         }
     }
 
-    public RefineryScreenReading Read(Frame frame, IReadOnlyList<RefineryBar> bars, bool lookForNotice)
-    {
-        if (_text is not { Available: true } text) return RefineryScreenReading.Empty;
-        try
-        {
-            var panels = new List<RefineryPanelReading>();
-            foreach (var bar in bars.OrderBy(b => b.Bar.X))
-            {
-                var region = Clip(frame, new PixelRect(bar.Bar.X, bar.Bar.Y, bar.Bar.Width, (int)(bar.Bar.Width * PanelHeightPerBarWidth)));
-                if (region.Width <= 0 || region.Height <= 0) continue;
-                var lines = ReadTall(text, frame, region);
-                var table = bar.Kind == RefineryPanelKind.Setup ? lines : RefineryTableReader.Refine(text, frame, bar.Bar, lines);
-                var panel = TerminalPanelText.Parse(bar.Kind, table) with { Bar = bar.Bar };
-                if (bar.Kind == RefineryPanelKind.Processing && panel.Seconds <= 0 && RefineryTableReader.ReadTime(text, frame, bar.Bar, lines) is > 0 and var seconds)
-                    panel = panel with { Seconds = seconds };
-                panels.Add(panel);
-            }
-            var station = bars.Count > 0 ? StationText(frame, bars, text) : "";
-            var delivered = lookForNotice && DeliveredNotice(frame, text);
-            return new RefineryScreenReading(panels, station, delivered);
-        }
-        catch (Exception e) when (e is ArgumentException or InvalidOperationException)
-        {
-            return RefineryScreenReading.Empty;
-        }
-    }
+    /// <summary>Reads no fields yet (see the class comment): always <see cref="RefineryScreenReading.Empty"/>.</summary>
+    public RefineryScreenReading Read(Frame frame, IReadOnlyList<RefineryBar> bars, bool lookForNotice) => RefineryScreenReading.Empty;
 
     // ------------------------------------------------------------------ bars
 
@@ -322,74 +293,6 @@ public sealed class RefineryTerminalReader : IRefineryScreenReader
     // ------------------------------------------------------------------ text
 
     /// <summary>The station's name over the panels: the line that names a known station, else the longest line read there.</summary>
-    // The Windows recogniser enlarges what it reads 3 times only while the piece stays under its size limit (about 2600 px). A whole
-    // panel (664 x 1332 px at 4K) is over it and was read at 1x: the small table numbers came out wrong (first real captures,
-    // 2026-12-07). So a panel is read in slices of this height, overlapping by more than the tallest lettering (the time).
-    internal const double SliceHeightPerBarWidth = 0.6, SliceOverlapPerBarWidth = 0.14;
-
-    /// <summary>
-    /// The lines of a tall region, read in overlapping slices. A line cut by a slice's inner edge is left to the slice that has
-    /// it whole; one seen whole by two slices is taken once.
-    /// </summary>
-    internal static IReadOnlyList<OcrLine> ReadTall(ITextReader text, Frame frame, PixelRect region)
-    {
-        var slice = Math.Max(1, (int)(SliceHeightPerBarWidth * region.Width));
-        var overlap = Math.Min(slice / 2, (int)(SliceOverlapPerBarWidth * region.Width));
-        var bottom = region.Y + region.Height;
-        var kept = new List<OcrLine>();
-        for (var top = region.Y; ; top += slice - overlap)
-        {
-            var height = Math.Min(slice, bottom - top);
-            var last = top + height >= bottom;
-            foreach (var line in text.ReadLines(frame, new PixelRect(region.X, top, region.Width, height), OcrPrep.Panel))
-            {
-                var b = line.Bounds;
-                if (top > region.Y && b.Y <= top) continue; // cut by this slice's top edge: the slice above has it whole
-                if (!last && b.Y + b.Height >= top + height) continue; // cut by its bottom edge: the next has it whole
-                if (kept.Any(k => Overlaps(k.Bounds, b))) continue; // seen whole in both slices
-                kept.Add(line);
-            }
-            if (last) break;
-        }
-        return kept;
-    }
-
-    private static bool Overlaps(PixelRect a, PixelRect b)
-    {
-        var w = Math.Min(a.X + a.Width, b.X + b.Width) - Math.Max(a.X, b.X);
-        var h = Math.Min(a.Y + a.Height, b.Y + b.Height) - Math.Max(a.Y, b.Y);
-        return w > 0 && h > 0 && (double)w * h >= 0.5 * Math.Min((double)a.Width * a.Height, (double)b.Width * b.Height);
-    }
-
-    private static string StationText(Frame f, IReadOnlyList<RefineryBar> bars, ITextReader text)
-    {
-        var first = bars.OrderBy(b => b.Bar.X).First().Bar;
-        var unit = first.Width;
-        var region = Clip(f, new PixelRect(first.X - (int)(StationLeft * unit), first.Y - (int)(StationAbove * unit),
-            (int)((StationLeft - StationRight) * unit), (int)((StationAbove - StationBelow) * unit)));
-        var lines = region.Width <= 0 || region.Height <= 0
-            ? []
-            : text.ReadLines(f, region, OcrPrep.Panel).Select(l => l.Text.Trim()).Where(t => t.Length > 0).ToList();
-        // Pyro's terminals put the station's name as the big title at the screen's top left, 0.28 to 0.34 of a bar's width over
-        // the panel (measured at Pyro Gateway), well above where Levski's header stands; the column beside the panel carries
-        // "STATION PROFILE" and "// MATERIAL SPECIALIZATIONS", which are not stations. So that band is read too, wide enough
-        // for the longest names, and a line that names a known station wins from either place.
-        var title = Clip(f, new PixelRect(first.X - (int)(PyroTitleLeft * unit), first.Y - (int)(PyroTitleAbove * unit),
-            (int)(PyroTitleWidth * unit), (int)((PyroTitleAbove - PyroTitleBelow) * unit)));
-        var titles = title.Width <= 0 || title.Height <= 0
-            ? []
-            : text.ReadLines(f, title, OcrPrep.Panel).Select(l => l.Text.Trim()).Where(t => t.Length > 0).ToList();
-        return titles.Concat(lines).FirstOrDefault(l => RefineryStations.FromHeader(l).Length > 0)
-               ?? lines.OrderByDescending(l => l.Length).FirstOrDefault() ?? "";
-    }
-
-    /// <summary>Whether "WORK ORDER DELIVERED" is read near the middle of the screen.</summary>
-    private static bool DeliveredNotice(Frame f, ITextReader text)
-    {
-        var region = Clip(f, new PixelRect(f.Width * 3 / 10, f.Height * 3 / 10, f.Width * 4 / 10, f.Height * 35 / 100));
-        return text.ReadLines(f, region, OcrPrep.Panel).Any(l => IsDeliveredText(l.Text));
-    }
-
     internal static bool IsDeliveredText(string? text)
     {
         var key = TerminalText.Key(text);

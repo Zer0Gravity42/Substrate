@@ -46,7 +46,7 @@ public class UniversalPingSetupTests
             foreach (var f in Directory.GetFiles(Line)) File.Copy(f, Path.Combine(models, "textline", Path.GetFileName(f)));
         }
         return ReaderSetup.Load(new AppPaths(dir.Path), new ReaderHealth(), OreCatalog.Default, null,
-            new ReaderSetupOptions(Path.Combine(dir.Path, "no-fonts"), () => new FakeOcr(false), _ => new TemplateSet(), net ?? ReaderModeTests.NoNet,
+            new ReaderSetupOptions(net ?? ReaderModeTests.NoNet,
                 Path.Combine(models, "panel"), GatacHud: () => false));
     }
 

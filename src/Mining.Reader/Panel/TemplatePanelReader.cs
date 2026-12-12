@@ -179,16 +179,10 @@ public sealed partial class TemplatePanelReader : IPanelReader
     {
     }
 
-    /// <summary>Two readers: templates and Windows OCR (one call per panel, see <see cref="OcrPanelText"/>).</summary>
-    /// <param name="harvested">Templates harvested from labelled panels: all that is used while OCR is unavailable (v1).</param>
+    /// <summary>Two readers: templates and a panel text source (one call per panel).</summary>
+    /// <param name="harvested">Templates harvested from labelled panels: all that is used while the text source is unavailable (v1).</param>
     /// <param name="synthetic">Font-synthesised panel templates (<see cref="FontGlyphSynth.Panel"/>), used with
-    /// <paramref name="harvested"/> only while OCR reads; may be empty (the app's default).</param>
-    public TemplatePanelReader(TemplateSet harvested, TemplateSet synthetic, ITextReader ocr, ReaderHealth? health = null, OreCatalog? catalog = null, string? label = null)
-        : this(harvested, synthetic, new OcrPanelText(ocr ?? throw new ArgumentNullException(nameof(ocr))), health, catalog, label)
-    {
-    }
-
-    /// <summary>Two readers: templates and any panel text source (see the <see cref="ITextReader"/> overload).</summary>
+    /// <paramref name="harvested"/> only while the text source reads; may be empty.</param>
     public TemplatePanelReader(TemplateSet harvested, TemplateSet synthetic, IPanelTextSource ocr, ReaderHealth? health = null, OreCatalog? catalog = null, string? label = null)
         : this(Union(harvested, synthetic), health, catalog, ocr ?? throw new ArgumentNullException(nameof(ocr)), new TemplatePanelReader(harvested, null, catalog, label), label)
     {

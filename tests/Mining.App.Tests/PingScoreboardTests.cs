@@ -47,8 +47,8 @@ public class PingScoreboardTests
                 File.Copy(f, Path.Combine(models, "textline", Path.GetFileName(f)));
             var net = Path.Combine(root, "models", "glyphnet.bin");
             using var setup = ReaderSetup.Load(new AppPaths(dir), new ReaderHealth(), OreCatalog.Default, null,
-                new ReaderSetupOptions(Path.Combine(dir, "no-fonts"), () => null!, _ => new TemplateSet(), net, Path.Combine(models, "panel"),
-                    GatacHud: () => false, TextRecognition: false));
+                new ReaderSetupOptions(net, Path.Combine(models, "panel"),
+                    GatacHud: () => false));
 
             int right = 0, wrong = 0, missed = 0;
             var misses = new List<string>();

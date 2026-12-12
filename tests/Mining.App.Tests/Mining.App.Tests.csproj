@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- Raised with Mining.App (it references Mining.Reader.Ocr); pinned to the locally cached SDK projection. -->
+    <!-- The Windows 10 target Mining.Reader needs for window capture; pinned to the locally cached SDK projection. -->
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <WindowsSdkPackageVersion>10.0.19041.57</WindowsSdkPackageVersion>
     <RootNamespace>Mining.App.Tests</RootNamespace>

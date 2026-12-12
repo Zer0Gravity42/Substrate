@@ -28,7 +28,7 @@ internal static class PingMargins
             Console.Error.WriteLine("ping-margins needs the fonts, harvested digit templates and icon templates");
             return 2;
         }
-        var untrained = AgreementEval.Untrained(harvested);
+        var untrained = TemplatePingReader.RequiredCharacters.Where(c => c != "," && !harvested.TrainedNames.Contains(c)).Select(c => c[0]).ToList();
         var floor = TemplatePingReader.ConfidenceFloor;
         var margin = TemplatePingReader.AmbiguityMargin;
         Console.WriteLine($"harvested digits: {string.Join(" ", harvested.TrainedNames.Order(StringComparer.Ordinal))}; font-only: {string.Join(" ", untrained)}; floor {floor}, margin {margin}, font-only runner-up margin now {TemplatePingReader.FontOnlyRunnerUpMargin}");

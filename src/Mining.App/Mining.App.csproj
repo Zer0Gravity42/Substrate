@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <!-- Raised from net10.0-windows to reference Mining.Reader.Ocr (two-reader mode); pinned to the locally cached SDK projection. -->
+    <!-- The Windows 10 target Mining.Reader needs for window capture; pinned to the locally cached SDK projection. -->
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <WindowsSdkPackageVersion>10.0.19041.57</WindowsSdkPackageVersion>
     <RootNamespace>Mining.App</RootNamespace>
@@ -35,7 +35,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Mining.Core\Mining.Core.csproj" />
     <ProjectReference Include="..\Mining.Reader\Mining.Reader.csproj" />
-    <ProjectReference Include="..\Mining.Reader.Ocr\Mining.Reader.Ocr.csproj" />
     <!-- The updater exe, built and copied beside the app (the app starts a temp copy of it to install an update). -->
     <ProjectReference Include="..\Mining.Updater\Mining.Updater.csproj" />
   </ItemGroup>

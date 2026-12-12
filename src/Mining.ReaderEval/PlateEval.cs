@@ -3,23 +3,21 @@ using Mining.Core.Pipeline;
 using Mining.Core.Reading;
 using Mining.Reader;
 using Mining.Reader.Eval;
-using Mining.Reader.Ocr;
 using Mining.Reader.Ping;
 
 /// <summary>
-/// <c>plate-eval &lt;folder&gt; --glyphnet &lt;file&gt; [--ocr on|off]</c>: reads every *.png of a folder with the plate tag
+/// <c>plate-eval &lt;folder&gt; --glyphnet &lt;file&gt;</c>: reads every *.png of a folder with the plate tag
 /// reader. A frame with an *.expected.json is labelled (its first ping's number); a frame without one must show no tag.
 /// Prints correct / refused / wrong for the labelled frames, every number read on a tagless frame (must be none), and
 /// the read time. Exit code 1 when anything wrong was read.
 /// </summary>
 internal static class PlateEval
 {
-    public static int Run(string folder, string glyphnet, bool useOcr)
+    public static int Run(string folder, string glyphnet)
     {
         var net = GlyphNet.TryLoad(glyphnet, out var problem);
         if (net is null) { Console.Error.WriteLine(problem); return 2; }
-        ITextReader? ocr = useOcr ? new OcrTextReader() : null;
-        var reader = new PlateTagReader(net, ocr);
+        var reader = new PlateTagReader(net);
         int correct = 0, refused = 0, wrong = 0, falseNumbers = 0, labelled = 0, tagless = 0, oneFrame = 0, oneFrameWrong = 0;
         var times = new List<double>();
         foreach (var png in Directory.GetFiles(folder, "*.png").Order(StringComparer.Ordinal))
@@ -51,8 +49,7 @@ internal static class PlateEval
         times.Sort();
         Console.WriteLine($"labelled {labelled}: correct {correct}, refused {refused}, WRONG {wrong}; tagless {tagless}: numbers read {falseNumbers}");
         Console.WriteLine($"clean enough to show off one frame (weakest glyph >= {Mining.Core.Pipeline.ReadConfirmer.SingleFrameConfidence:0.00}): {oneFrame}, of them WRONG {oneFrameWrong}");
-        if (times.Count > 0) Console.WriteLine($"read time per frame ms: median {times[times.Count / 2]:0.0}, p90 {times[(int)(times.Count * 0.9)]:0.0}, max {times[^1]:0.0} ({(useOcr ? "with" : "without")} text recognition)");
-        (ocr as IDisposable)?.Dispose();
+        if (times.Count > 0) Console.WriteLine($"read time per frame ms: median {times[times.Count / 2]:0.0}, p90 {times[(int)(times.Count * 0.9)]:0.0}, max {times[^1]:0.0}");
         return wrong + falseNumbers == 0 ? 0 : 1;
     }
 

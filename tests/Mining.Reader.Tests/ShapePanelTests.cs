@@ -111,11 +111,11 @@ public class ShapePanelTests
     private static ShapePanelReader LiveReader(bool lineReader = false)
     {
         var models = LivePanelFactAttribute.Models!;
-        var ocr = lineReader ? new Mining.Reader.Ocr.OcrTextReader() : null;
+        var line = lineReader ? Mining.Reader.Text.LineTextModel.TryLoad(Path.Combine(models, "textline"), out _) : null;
         return new ShapePanelReader(TemplateSet.Load(Path.Combine(models, "panel")), LabelColumnShape.LoadFolder(Path.Combine(models, "panel-columns")),
             NumeralShapes.LoadFolder(Path.Combine(models, "panel-numerals")),
-            lineReader: ocr is { Available: true } ? new Mining.Reader.Panel.OcrPanelText(ocr) : null,
-            words: LabelColumnShape.LoadWords(Path.Combine(models, "panel-columns")));
+            words: LabelColumnShape.LoadWords(Path.Combine(models, "panel-columns")),
+            lineText: line is null ? null : new Mining.Reader.Panel.LineModelPanelText(line));
     }
 
     private static void AssertLindinium(Mining.Core.Reading.PanelReading? r, double resistance)

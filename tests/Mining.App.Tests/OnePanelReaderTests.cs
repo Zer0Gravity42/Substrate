@@ -44,7 +44,7 @@ public class OnePanelReaderTests
 
     private static ReaderSetup Load(TempDir dir, string panelFolder) =>
         ReaderSetup.Load(new AppPaths(dir.Path), new ReaderHealth(), OreCatalog.Default, null,
-            new ReaderSetupOptions(Path.Combine(dir.Path, "no-fonts"), () => new FakeOcr(false), _ => new TemplateSet(), ReaderModeTests.NoNet,
+            new ReaderSetupOptions(ReaderModeTests.NoNet,
                 panelFolder, GatacHud: () => false));
 
     [ModelsFact]

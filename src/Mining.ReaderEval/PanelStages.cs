@@ -37,7 +37,6 @@ internal static partial class PanelStages
         var preferText = Opt("--prefer");
         var old = Flag("--old");
         var brief = Flag("--brief");
-        var useOcr = Flag("--ocr");
         var noPin = Flag("--no-pin");
         // --stages: what each stage costs a look; --warm: each frame looked at a second time with the first look kept, as the
         // live loop's next look at a panel that stayed (timed apart; its result must match the first look's)
@@ -55,17 +54,15 @@ internal static partial class PanelStages
         var shapes = LabelColumnShape.LoadFolder(columnsFolder);
         Console.WriteLine($"panel templates: {set.Templates.Count} from {panelFolder}; label columns: {string.Concat(shapes.Select(s => $"{s.Letter}({s.Frames} frames) "))}from {columnsFolder}");
         var numerals = NumeralShapes.LoadFolder(Opt("--numerals") ?? Path.Combine(Path.GetDirectoryName(columnsFolder) ?? ".", "panel-numerals"));
-        Mining.Reader.Ocr.OcrTextReader? ocr = useOcr ? new Mining.Reader.Ocr.OcrTextReader() : null;
-        if (ocr is { Available: false }) Console.WriteLine($"line reader unavailable: {ocr.Warning}");
         var words = noPin ? null : LabelColumnShape.LoadWords(columnsFolder);
         var lineFolder = Opt("--line-model") ?? Path.Combine(Path.GetDirectoryName(columnsFolder) ?? ".", "textline");
         using var lineModel = Mining.Reader.Text.LineTextModel.TryLoad(lineFolder, out _);
         var prefer = preferText is { } p ? (IReadOnlySet<char>)p.ToHashSet() : null;
-        var reader = new ShapePanelReader(set, shapes, numerals, lineReader: ocr is null ? null : new OcrPanelText(ocr), words: words,
+        var reader = new ShapePanelReader(set, shapes, numerals, words: words,
             preferredSeats: prefer is null ? null : () => prefer,
             lineText: lineModel is null ? null : new LineModelPanelText(lineModel));
         Console.WriteLine($"line model: {(lineModel is null ? "none" : lineFolder)}");
-        Console.WriteLine($"numeral shapes: {string.Join(", ", numerals.Values.Select(n => $"{n.Font} ({n.Counts.Sum()} glyphs)"))}; line reader for names: {(ocr is { Available: true } ? "Windows OCR" : "none (template letters)")}");
+        Console.WriteLine($"numeral shapes: {string.Join(", ", numerals.Values.Select(n => $"{n.Font} ({n.Counts.Sum()} glyphs)"))}");
         var oldReader = old ? new TemplatePanelReader(set) : null;
         var map = expectFolder is not null && File.Exists(Path.Combine(expectFolder, "map.txt"))
             ? File.ReadAllLines(Path.Combine(expectFolder, "map.txt")).Select(l => l.Split('=', 2)).Where(p => p.Length == 2)
