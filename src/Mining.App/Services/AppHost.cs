@@ -47,7 +47,6 @@ public sealed class AppHost : IDisposable
     private readonly LastFrameSource? _frames;
     private readonly SessionLog? _log;
     private readonly ReadLoop? _loop;
-    private readonly Mining.Core.Pipeline.ReadPace _pace = new(); // dispatcher thread only
     private readonly ReadingRecorder? _recorder;
     private readonly HudColourTracker? _hud;
     private readonly MisreadSaver _misreads;
@@ -340,7 +339,7 @@ public sealed class AppHost : IDisposable
                         CountCareer(state);
                     return state;
                 }
-                _loop = new ReadLoop(Tick, state => Post(() => { _pace.Observe(state); OnState(state); }),
+                _loop = new ReadLoop(Tick, state => Post(() => OnState(state)),
                     ex => Post(() => ViewModel.Notify($"Read failed: {ex.Message}")));
             }
         }
@@ -424,9 +423,7 @@ public sealed class AppHost : IDisposable
         _stalls = new UiStallWatch(System.Windows.Threading.Dispatcher.CurrentDispatcher, Path.Combine(_paths.Root, "ui-stalls.txt"));
         _tickTimer.Tick += (_, _) =>
         {
-            var now = DateTime.UtcNow;
-            if (_loop is not null && _pace.Due(now) && _loop.Pump())
-                _pace.Started(now);
+            _loop?.Pump();
         };
         _tickTimer.Start();
         _priceTimer.Tick += async (_, _) => await RefreshPricesAsync();
