@@ -9,9 +9,8 @@ namespace Mining.Reader.Hud;
 /// is due (from start, and again after a ship change) and a game tag is on screen, samples the tag's
 /// box. The first sample is kept until the next ship change; after that a new colour needs two
 /// agreeing samples (see <see cref="Accept"/>). Pass only Resource and Complex tags: other pings may
-/// be false positives over a saturated sky. <see cref="Current"/> is the
-/// sampled colour, else the last one, else <see cref="KnownShipColours.ByShipLabel"/>, else
-/// <see cref="KnownShipColours.Default"/>. Never throws. Thread-safe.
+/// be false positives over a saturated sky. <see cref="Current"/> is the colour <see cref="KnownShipColours.ByShipLabel"/>
+/// gives for the ship, else the sampled colour (the last one), else <see cref="KnownShipColours.Default"/>. Never throws. Thread-safe.
 /// </summary>
 public sealed class HudColourTracker
 {
@@ -83,9 +82,8 @@ public sealed class HudColourTracker
     {
         get
         {
-            Rgb? last;
-            lock (_gate) last = _last;
-            if (last is { } c) return c;
+            // A ship the app knows keeps its own colour: over a bright sky the box is hard to tell from the sky, and the
+            // sample comes out as the sky's colour. Other ships take the sample.
             try
             {
                 if (KnownShipColours.ByShipLabel(_shipLabel?.Invoke()) is { } known) return known;
@@ -94,7 +92,9 @@ public sealed class HudColourTracker
             {
                 // A failing label source must never break drawing.
             }
-            return KnownShipColours.Default;
+            Rgb? last;
+            lock (_gate) last = _last;
+            return last ?? KnownShipColours.Default;
         }
     }
 

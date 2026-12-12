@@ -297,6 +297,38 @@ public class HudColourTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Tracker_keeps_a_known_ships_colour_whatever_the_sky_samples_as()
+    {
+        // Over a bright teal sky the box is hard to tell from the sky, and the sample comes out as the sky's colour.
+        var t = new HudColourTracker(new ShipChangeDetector(ShipChangeDetector.DefaultRegion), () => "GAMA_Hyun");
+        var (f, tag) = BoxFrame(new Rgb(0, 127, 176));
+
+        Assert.Equal(Indigo, t.Observe(f, [tag]));
+        Assert.Equal(Indigo, t.Current);
+    }
+
+    [Fact]
+    public void Tracker_follows_the_ship_label_when_it_changes()
+    {
+        var label = "GAMA_Hyun";
+        var t = new HudColourTracker(new ShipChangeDetector(ShipChangeDetector.DefaultRegion), () => label);
+        Assert.Equal(Indigo, t.Current);
+
+        label = "ARGO_MOLE";
+
+        Assert.Equal(KnownShipColours.Default, t.Current);
+    }
+
+    [Fact]
+    public void Tracker_samples_a_ship_it_does_not_know()
+    {
+        var t = new HudColourTracker(new ShipChangeDetector(ShipChangeDetector.DefaultRegion), () => "MISC_Prospector");
+        var (f, tag) = BoxFrame(Indigo);
+
+        Near(Indigo, t.Observe(f, [tag]), 12);
+    }
+
+    [Fact]
     public void Tracker_resamples_after_a_ship_change_and_keeps_the_last_colour_when_that_fails()
     {
         var t = new HudColourTracker(new ShipChangeDetector(ShipChangeDetector.DefaultRegion));
