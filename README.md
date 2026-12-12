@@ -82,7 +82,7 @@ Later versions install from inside the app (see Updates).
   </tr>
   <tr>
     <td align="center"><img src="docs/readme/icons/loadout-ship.svg" width="24" alt=""></td>
-    <td>In the app window: your ships and their mining gear, and colour themes.</td>
+    <td>In the app window: your ships and their mining gear, and colour themes. The loadout switches to the ship your game log names, and each head, module and gadget shows what it raises or lowers.</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/readme/icons/blueprints.svg" width="24" alt=""></td>

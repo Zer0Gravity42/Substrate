@@ -423,9 +423,10 @@ Not yet checked; each could change what the tool does or whether it should be us
 - **CIG's current guidance on third-party tools.** The tool only reads the screen, but the current
   rules have not been checked.
 - **UEX terms and attribution** for using its API (prices, refinery yields, marketplace listings).
-- **Other ships' HUD colours.** Only Argo orange (MOLE) and indigo (Gatac Hyun) have been sampled.
-  The tag colour is sampled from the game's own tag; when sampling fails it falls back to the last
-  sampled colour, then the Argo orange default, which may be wrong for other ships.
+- **Other ships' HUD colours.** Only Argo orange (MOLE) and cobalt (Gatac Hyun) have been measured.
+  For those two the app uses the known colour of the ship your game log names (else the loadout's
+  ship). Other ships' colours are sampled from the game's own tag; when sampling fails the app falls
+  back to the last sampled colour, then the Argo orange default, which may be wrong for other ships.
 - **Resistance 47 % vs 67 %.** The scan panel header and the effective-power line show different
   resistance values (later: 49 % vs 70 %, with the MOLE INFO screen showing 0.71). Which one the
   game uses for the break is unconfirmed; needs a test on a known rock.
