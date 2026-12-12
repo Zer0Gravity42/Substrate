@@ -445,7 +445,7 @@ public sealed partial class TemplatePingReader : IPingReader
             var x1 = members.Max(m => m.Tag.Bounds.X + m.Tag.Bounds.Width);
             var y1 = members.Max(m => m.Tag.Bounds.Y + m.Tag.Bounds.Height);
             reads.Add(new PingReading(PingReadKind.Ship, new PixelRect(x0, y0, x1 - x0, y1 - y0),
-                Raw: string.Join(" ", members.Select(m => m.Raw).Where(r => r.Length > 0)), UnknownIcon: members.Any(m => m.Icon == TagIcon.Unknown)));
+                Raw: string.Join(" ", members.Select(m => m.Raw).Where(r => r.Length > 0)), UnknownIcon: members.Any(m => !m.Tag.ShipStrip && m.Icon == TagIcon.Unknown))); // a strip box's icon is never classified
             confident = true;
         }
 

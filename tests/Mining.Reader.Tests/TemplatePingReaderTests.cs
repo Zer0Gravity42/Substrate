@@ -802,6 +802,9 @@ public class TemplatePingReaderTests
         Assert.DoesNotContain(reads, r => r.Kind == PingReadKind.Number);
         foreach (var box in new[] { a, b, c })
             Assert.True(Contains(ship.Bounds, box), $"Ship bounds {ship.Bounds} do not contain {box}");
+        // A strip box's icon is never classified (it is a ship's signature), so it is not an unknown ping icon: flagged, every
+        // ship on screen went into the unclear-read log and the unknown-tag captures.
+        Assert.False(ship.UnknownIcon);
     }
 
     [Fact]
