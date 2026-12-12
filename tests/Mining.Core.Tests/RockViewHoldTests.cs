@@ -30,6 +30,21 @@ public class RockViewHoldTests
     }
 
     [Fact]
+    public void A_signature_between_looks_drops_the_view_only_when_the_last_look_found_nothing()
+    {
+        var hold = new RockViewHold();
+        var view = Settled();
+        hold.Apply(view, true, false);
+        Assert.False(hold.SignatureRead()); // the last look read the panel
+        hold.Apply(null, false, false);
+        hold.Apply(null, true, false);
+        Assert.False(hold.SignatureRead()); // nor once a look found its labels again
+        hold.Apply(null, false, false);
+        Assert.True(hold.SignatureRead());
+        Assert.False(hold.Holding);
+    }
+
+    [Fact]
     public void Eight_empty_looks_in_a_row_keep_the_view_and_the_ninth_drops_it()
     {
         Assert.Equal(8, RockViewHold.Misses);

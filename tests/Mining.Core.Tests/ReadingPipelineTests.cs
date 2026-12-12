@@ -282,6 +282,40 @@ public sealed class ReadingPipelineTests : IDisposable
         Assert.Null(pipeline.Tick().Panel);
     }
 
+    private ReadingPipeline Paced(FakePacedPanel panel, RockLookSchedule? schedule = null) => new(_frames, _pings, panel, _focus, Catalog,
+        () => _settings, () => _book, () => _yields, new AlertEngine(() => _settings, Catalog, () => _now), _log, _health, () => _now,
+        lookSchedule: schedule);
+
+    [Fact]
+    public void ALookTheReaderRested_IsNotAMiss_SoTheHeldPanelStays()
+    {
+        _settings.QualityThreshold = 590;
+        var panel = new FakePacedPanel { Reading = RockB() };
+        var pipeline = Paced(panel);
+        Assert.NotNull(Twice(pipeline).Panel!.Summary);
+
+        panel.Rest = true;
+        for (var i = 0; i < 3 * RockViewHold.Misses; i++)
+            Assert.NotNull(pipeline.Tick().Panel?.Summary);
+    }
+
+    [Fact]
+    public void WhileAPanelIsUp_TheReaderGetsAFullLookEverySevenTenths_AndMayNotRest()
+    {
+        _settings.QualityThreshold = 590;
+        var panel = new FakePacedPanel { Reading = RockB() with { Seat = 'A' } };
+        var pipeline = Paced(panel, new RockLookSchedule());
+        for (var i = 0; i < 6; i++) { pipeline.Tick(); _now = _now.AddMilliseconds(200); } // settle
+        var before = panel.Calls;
+        for (var i = 0; i < 35; i++) { Assert.NotNull(pipeline.Tick().Panel); _now = _now.AddMilliseconds(200); }
+        Assert.Equal(9, panel.Calls - before); // 7 s of 200 ms ticks: a look every 0.8 s (the 0.7 s wait lands on the next tick)
+        Assert.False(panel.MayRest);
+
+        panel.Reading = null;
+        for (var i = 0; i < 25; i++) { pipeline.Tick(); _now = _now.AddMilliseconds(200); } // four empty looks 0.8 s apart, then the next look
+        Assert.True(panel.MayRest);
+    }
+
     [Fact]
     public void ALookTheSteadierCorrected_IsMarkedHard_WithTheRawLook_AndCleanLooksAreNot()
     {
@@ -1081,6 +1115,22 @@ public sealed class ReadingPipelineTests : IDisposable
             if (Throw is not null)
                 throw Throw;
             return Readings;
+        }
+    }
+
+    private sealed class FakePacedPanel : IPacedPanelReader
+    {
+        public PanelReading? Reading { get; set; }
+        public bool Rest { get; set; }
+        public int Calls { get; private set; }
+        public bool MayRest { get; set; } = true;
+        public bool LastLookRested { get; private set; }
+
+        public PanelReading? Read(Frame f)
+        {
+            Calls++;
+            LastLookRested = Rest && MayRest;
+            return LastLookRested ? null : Reading;
         }
     }
 

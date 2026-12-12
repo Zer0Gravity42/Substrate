@@ -369,3 +369,26 @@ public class FrameNormalizerTests
         Assert.NotSame(first, FrameNormalizer.ToReference(b, 1080));
         Assert.NotSame(FrameNormalizer.ToReference(b, 1080), FrameNormalizer.ToReference(b, 1440));
     }}
+
+/// <summary>The scale wrapper passes the pipeline's rest permission and the reader's rest through.</summary>
+public class ScaleAwarePanelRestTests
+{
+    private sealed class Paced : IPacedPanelReader
+    {
+        public bool MayRest { get; set; } = true;
+        public bool LastLookRested { get; set; }
+        public PanelReading? Read(Frame f) => null;
+    }
+
+    [Fact]
+    public void The_wrapper_forwards_may_rest_and_last_look_rested()
+    {
+        var inner = new Paced();
+        IPacedPanelReader wrapper = new ScaleAwarePanelReader(inner, _ => 2160);
+        wrapper.MayRest = false;
+        Assert.False(inner.MayRest);
+        inner.LastLookRested = true;
+        Assert.Null(wrapper.Read(new Frame(64, 64, new byte[64 * 64 * 4])));
+        Assert.True(wrapper.LastLookRested);
+    }
+}

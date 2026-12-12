@@ -440,3 +440,35 @@ public sealed class GlanceTimingFactAttribute : FactAttribute
         else if (new LivePanelFactAttribute().Skip is { } why) Skip = why;
     }
 }
+
+/// <summary>The rest between searches is the pipeline's to allow: while a panel is up every look is a full one.</summary>
+public class ShapePanelRestTests
+{
+    private static ShapePanelReader Resting(Func<TimeSpan> clock)
+    {
+        var models = LivePanelFactAttribute.Models!;
+        return new ShapePanelReader(TemplateSet.Load(Path.Combine(models, "panel")), LabelColumnShape.LoadFolder(Path.Combine(models, "panel-columns")),
+            NumeralShapes.LoadFolder(Path.Combine(models, "panel-numerals")),
+            words: LabelColumnShape.LoadWords(Path.Combine(models, "panel-columns")))
+        { SearchRest = TimeSpan.FromSeconds(1.5), Clock = clock };
+    }
+
+    [LivePanelFact]
+    public void An_empty_screen_rests_between_searches_and_says_so_unless_the_pipeline_forbids_it()
+    {
+        var now = TimeSpan.Zero;
+        var reader = Resting(() => now);
+        var empty = new Mining.Core.Pipeline.Frame(3840, 2160, new byte[3840 * 2160 * 4]);
+
+        Assert.Null(reader.Read(empty));
+        Assert.False(reader.LastLookRested); // the first look searches
+        now += TimeSpan.FromMilliseconds(200);
+        Assert.Null(reader.Read(empty));
+        Assert.True(reader.LastLookRested);
+
+        reader.MayRest = false;
+        now += TimeSpan.FromMilliseconds(200);
+        Assert.Null(reader.Read(empty));
+        Assert.False(reader.LastLookRested); // a full search
+    }
+}

@@ -32,7 +32,8 @@ public sealed record ReadDoubt(string Reason, PanelReading Look)
         return Key(look) == Key(settled) ? null : new ReadDoubt(Corrected, look);
     }
 
-    private static bool NoFigureRead(PanelReading look) =>
+    /// <summary>The look found the labels and read none of the figures.</summary>
+    public static bool NoFigureRead(PanelReading look) =>
         look.Figures is { Count: > 0 } figures
             ? figures.All(f => !f.Placed || f.Likeness.Count == 0)
             : look.MassKg is null && look.ResistancePct is null && look.Instability is null;
