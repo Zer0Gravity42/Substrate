@@ -13,8 +13,11 @@ public static class KnownShipColours
     /// </summary>
     public static Rgb Default { get; } = new(213, 128, 55);
 
-    /// <summary>The Gatac Hyun indigo, 5C5CDC (the Task 16 placeholder).</summary>
-    public static Rgb GatacHyun { get; } = new(0x5C, 0x5C, 0xDC);
+    /// <summary>
+    /// The Gatac Hyun cobalt, #606CFF: the median of the sampler's reading of two Hyun tag captures (capture-20261203-044353 and
+    /// -044409). It replaces the indigo #5C5CDC, which was a placeholder that matched no tag.
+    /// </summary>
+    public static Rgb GatacHyun { get; } = new(0x60, 0x6C, 0xFF);
 
     /// <summary>The colour for a ship label (case-insensitive: "Hyun" = indigo, "MOLE" or "Argo" = the Argo orange); null when unknown.</summary>
     public static Rgb? ByShipLabel(string? label)
