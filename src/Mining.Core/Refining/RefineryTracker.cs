@@ -50,6 +50,7 @@ public sealed class RefineryTracker
     private string _collectStation = "";
     private DateTimeOffset _collectUntil;
     private int _toCollect;
+    private string _collectWhy = "";
 
     public RefineryTracker(RefineryBook book, Func<string>? newId = null)
     {
@@ -375,6 +376,8 @@ public sealed class RefineryTracker
             _toCollect++;
             _collectStation = station;
             _collectUntil = now + CollectWindow;
+            _collectWhy = "";
+            _notes.Add($"delivered notice at {station}");
         }
         _noticeUp = read.Delivered;
         if (_toCollect == 0 || now > _collectUntil || !RefineryStations.Same(_collectStation, station)) return false;
@@ -382,7 +385,14 @@ public sealed class RefineryTracker
         bool Shown(RefineryOrder o, RefineryScreenReading r) =>
             r.Panels.Any(p => p.Kind is RefineryPanelKind.Processing or RefineryPanelKind.Completed && Overlap(o.Parts, PartsOf(p, refinedOnly: false)));
         var gone = _book.All.Where(o => o.Auto && o.IsDone(now) && RefineryStations.Same(o.Station, station) && !Shown(o, read) && !Shown(o, before)).ToList();
-        if (gone.Count != 1) return false;
+        if (gone.Count != 1)
+        {
+            // Said once for each reason, while the notice is up: the log is how a collect that did nothing is found out.
+            var why = $"none taken off: {gone.Count} done orders not on screen";
+            if (why != _collectWhy) _notes.Add(why);
+            _collectWhy = why;
+            return false;
+        }
         _book.Remove(gone[0].Id);
         _toCollect--;
         _notes.Add($"{Describe(gone[0])} collected");

@@ -83,6 +83,8 @@ public sealed class AppHost : IDisposable
     private RefineryTerminalReader? _refineryReader; // read thread only
     private static readonly RefineryTerminalReader RefineryBarsOnly = new();
     private readonly Mining.Core.Training.RefineryCaptureGate _refineryCapture = new(); // read thread only
+    // Frames saved while the delivered notice is looked for (no bars on screen): the collect screen, which has no panels.
+    private readonly Mining.Core.Training.RefineryCaptureGate _noticeCapture = new(); // read thread only
     private readonly Mining.Core.Training.AutoFolderBudget _autoFolder = new(); // read thread only
     private readonly int? _uiHeight;
     /// <summary>The player's mining counts (live only; null in replay). Counted on the read thread, saved now and then and at exit.</summary>
@@ -850,6 +852,7 @@ public sealed class AppHost : IDisposable
             if (!reading) return;
             var anyDone = ViewModel.AnyRefineryOrderDone;
             if (bars.Count == 0 && !_refineryGate.WantNotice(now, anyDone)) return;
+            if (bars.Count == 0 && capturing && _noticeCapture.Due(now)) CaptureRefinery(seen, state, bars);
             var read = reader.Read(frame, bars, lookForNotice: anyDone);
             if (read.Panels.Count == 0 && !read.Delivered) return;
             Post(() =>

@@ -210,6 +210,44 @@ public class RefineryTrackerTests
     }
 
     [Fact]
+    public void The_delivered_notice_and_what_came_of_it_are_noted()
+    {
+        var t = Tracker();
+        TakeTwice(t, T0, e => Processing(0, 60 - e, ("Iron", 874, 235)));
+        var done = T0.AddSeconds(120);
+        t.Take(Levski, Screen(Completed(0, ("Iron", 874, 235))), done);
+        t.Take(Levski, Screen(Completed(0, ("Iron", 874, 235))), done.AddSeconds(1));
+        t.TakeNotes();
+
+        // Collected: the notice comes up over an empty list; the look before it still showed the order.
+        var notice = new RefineryScreenReading([], "LEVSKI", true);
+        t.Take(Levski, notice, done.AddSeconds(3));
+        t.Take(Levski, notice, done.AddSeconds(4));
+        var notes = t.TakeNotes();
+        Assert.Contains(notes, n => n.Contains("delivered notice", StringComparison.Ordinal) && n.Contains("Levski"));
+        Assert.Contains(notes, n => n.Contains("collected", StringComparison.Ordinal));
+        Assert.Empty(_book.All);
+    }
+
+    [Fact]
+    public void A_delivered_notice_that_takes_nothing_off_says_why_once()
+    {
+        var t = Tracker();
+        TakeTwice(t, T0, e => Processing(0, 60 - e, ("Iron", 874, 235)));
+        TakeTwice(t, T0.AddSeconds(5), e => Processing(1, 60 - e, ("Gold", 600, 20)));
+        var after = T0.AddSeconds(120); // both done, neither on screen
+        t.TakeNotes();
+        var notice = new RefineryScreenReading([], "LEVSKI", true);
+        t.Take(Levski, notice, after);
+        t.Take(Levski, notice, after.AddSeconds(1));
+        t.Take(Levski, notice, after.AddSeconds(2));
+        var notes = t.TakeNotes();
+        Assert.Equal(2, _book.All.Count);
+        var why = Assert.Single(notes, n => n.Contains("none taken off", StringComparison.Ordinal));
+        Assert.Contains("2 done orders", why, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_delivered_notice_takes_off_nothing_when_it_cannot_tell_which()
     {
         var t = Tracker();
