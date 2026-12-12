@@ -4,10 +4,11 @@ Refinery work orders can now be tracked on their own, in two ways:
 
 - **From the game log (works now).** When the game logs "A Refinery Work Order has been Completed at <station>", the
   order at that station due nearest that moment is marked DONE (typed orders too). Nothing to turn on.
-- **From the refinery terminal (being rebuilt).** The app finds the terminal's work-order panels while you are not
-  mining, and saves a training frame when automatic capture is on, but it reads no fields at the moment: the old reader
-  needed Windows text recognition, which is gone. The fields will be read with the line model from fixed places measured
-  in each panel's header bar (`src/Mining.Reader/Refinery/RefineryTerminalReader.cs`).
+- **From the refinery terminal.** While you are not mining, the app looks for the terminal's work-order panels (Levski's
+  grey header bars, or the hatched blocks of the rest stops) and reads each one with the line model from fixed places
+  measured in its header (`src/Mining.Reader/Refinery/RefineryTerminalReader.cs`). A panel counts only when its title
+  reads SETUP, PROCESSING or COMPLETED. On a labelled sheet of 54 tester and own captures (Levski, Pyro Gateway, CRU-L1 at
+  1080p to 4K, and 30 frames with no terminal) it reads 96% of the labelled fields and finds no panel where there is none.
 
 The order book behind it (agreement between readings, quotes, matching, completion, collection, the orders file) is
 tested and does not depend on the screen reader.

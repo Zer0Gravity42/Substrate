@@ -23,7 +23,17 @@ public enum RefineryPanelKind
 /// One work-order panel's header bar as found on the screen: where it is (its width is the panel's width, and every field
 /// in the panel sits at a fixed place measured in that width) and what kind of panel the band under it says it is.
 /// </summary>
-public sealed record RefineryBar(PixelRect Bar, RefineryPanelKind Kind);
+public sealed record RefineryBar(PixelRect Bar, RefineryPanelKind Kind, RefineryTheme Theme = RefineryTheme.Levski);
+
+/// <summary>
+/// How a terminal dresses its panels: Levski's light grey bar over each, with the state's colour in a band under it, or
+/// the rest stops' hatched block at each panel's top left (the "bar" is then where Levski's would stand).
+/// </summary>
+public enum RefineryTheme
+{
+    Levski,
+    Pyro,
+}
 
 /// <summary>
 /// One material row of a panel. Unknowns are -1 (counts) or "" (names). SETUP rows carry Quantity (cSCU in the hold);
@@ -56,6 +66,14 @@ public sealed record RefineryPanelReading(
 {
     /// <summary>Where the panel's bar was, in frame pixels (for the tools; not compared).</summary>
     public PixelRect Bar { get; init; }
+
+    /// <summary>SETUP only: IN MANIFEST and TO REFINE (cSCU); -1 where not read.</summary>
+    public int Manifest { get; init; } = -1;
+
+    public int ToRefine { get; init; } = -1;
+
+    /// <summary>SETUP only: the method as read, before it was matched to a name (for the tools).</summary>
+    public string MethodText { get; init; } = "";
 }
 
 /// <summary>
@@ -64,6 +82,12 @@ public sealed record RefineryPanelReading(
 /// </summary>
 public sealed record RefineryScreenReading(IReadOnlyList<RefineryPanelReading> Panels, string StationText, bool Delivered)
 {
+    /// <summary>The station's CURRENT CAPACITY in percent; -1 where not read.</summary>
+    public int Capacity { get; init; } = -1;
+
+    /// <summary>The station's workload: light 0, moderate 1, heavy 2, extreme 3; -1 where not read.</summary>
+    public int Workload { get; init; } = -1;
+
     public static readonly RefineryScreenReading Empty = new([], "", false);
 }
 

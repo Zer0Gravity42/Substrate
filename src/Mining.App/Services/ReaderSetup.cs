@@ -46,6 +46,9 @@ public sealed class ReaderSetup : IDisposable
     /// <summary>The template reader inside <see cref="PingReader"/> (harvested digit templates).</summary>
     public TemplatePingReader PingTemplates { get; private init; } = null!;
 
+    /// <summary>The line model reading one line of the refinery terminal; null when the model is not there.</summary>
+    public Mining.Reader.Ping.LinePingReader.LineRead? TerminalLineRead { get; private init; }
+
     /// <summary>Scale-aware panel reader, or one that never finds a panel when there are no panel templates.</summary>
     public IPanelReader PanelReader { get; }
 
@@ -197,7 +200,11 @@ public sealed class ReaderSetup : IDisposable
         status.Add($"Panel templates read from {panelFolder}");
         status.Add($"Templates: {digits.Templates.Count} harvested digit, {icons.Templates.Count} icon, {panelSet.Templates.Count} panel");
 
-        return new ReaderSetup(new ScaleAwarePingReader(new StillValueFilter(ping), uiHeight), panel, warnings, text.ToString(), untrained, pingDigits, status) { PingTemplates = templates };
+        return new ReaderSetup(new ScaleAwarePingReader(new StillValueFilter(ping), uiHeight), panel, warnings, text.ToString(), untrained, pingDigits, status)
+        {
+            PingTemplates = templates,
+            TerminalLineRead = lineModel is null ? null : (f, r) => { var l = lineModel.ReadLineCubic(f, r); return (l.Text, l.Mean); },
+        };
     }
 
     /// <summary>The line reader's model folder name (textline.onnx and its character list), beside the panel templates.</summary>

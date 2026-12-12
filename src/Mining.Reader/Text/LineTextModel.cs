@@ -172,5 +172,81 @@ public sealed class LineTextModel : IDisposable
         return (text.ToString().Trim(), any ? least : 0, kept > 0 ? sum / kept : 0);
     }
 
+    /// <summary>
+    /// Like <see cref="ReadLine"/>, the crop prepared as the reference line reader prepares it: resized to 48 high by cubic
+    /// interpolation (a = -0.75, edges repeated, rounded to bytes), as wide as its aspect rounded to the nearest pixel.
+    /// </summary>
+    public (string Text, double Least, double Mean) ReadLineCubic(Frame f, PixelRect region)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        var x0 = Math.Max(0, region.X);
+        var y0 = Math.Max(0, region.Y);
+        var x1 = Math.Min(f.Width, region.X + region.Width);
+        var y1 = Math.Min(f.Height, region.Y + region.Height);
+        if (x1 - x0 < 2 || y1 - y0 < 2) return ("", 0, 0);
+        try
+        {
+            var input = PrepareCubic(f, x0, y0, x1 - x0, y1 - y0);
+            using var results = _session.Run([NamedOnnxValue.CreateFromTensor(_inputName, input)]);
+            var output = results.First().AsTensor<float>();
+            var dims = output.Dimensions;
+            return DecodeLine(output.ToArray(), dims[1], dims[2], _chars);
+        }
+        catch (Exception e) when (e is OnnxRuntimeException or InvalidOperationException or ArgumentException)
+        {
+            return ("", 0, 0);
+        }
+    }
+
+    /// <summary>The cubic weights of the usual image library (a = -0.75) for a fraction t.</summary>
+    private static void CubicWeights(double t, Span<double> w)
+    {
+        const double a = -0.75;
+        w[0] = ((a * (t + 1) - 5 * a) * (t + 1) + 8 * a) * (t + 1) - 4 * a;
+        w[1] = ((a + 2) * t - (a + 3)) * t * t + 1;
+        w[2] = ((a + 2) * (1 - t) - (a + 3)) * (1 - t) * (1 - t) + 1;
+        w[3] = 1 - w[0] - w[1] - w[2];
+    }
+
+    internal static DenseTensor<float> PrepareCubic(Frame f, int x, int y, int w, int h)
+    {
+        var nw = Math.Clamp((int)Math.Round(w * (double)InputHeight / h, MidpointRounding.AwayFromZero), 1, InputWidth);
+        var t = new DenseTensor<float>([1, 3, InputHeight, InputWidth]);
+        var px = f.Bgra;
+        Span<double> wy = stackalloc double[4];
+        Span<double> wx = stackalloc double[4];
+        double sxScale = (double)w / nw, syScale = (double)h / InputHeight;
+        for (var oy = 0; oy < InputHeight; oy++)
+        {
+            var fy = (oy + 0.5) * syScale - 0.5;
+            var iy = (int)Math.Floor(fy);
+            CubicWeights(fy - iy, wy);
+            for (var ox = 0; ox < nw; ox++)
+            {
+                var fx = (ox + 0.5) * sxScale - 0.5;
+                var ix = (int)Math.Floor(fx);
+                CubicWeights(fx - ix, wx);
+                for (var c = 0; c < 3; c++)
+                {
+                    double v = 0;
+                    for (var j = 0; j < 4; j++)
+                    {
+                        var yy = Math.Clamp(iy - 1 + j, 0, h - 1);
+                        double row = 0;
+                        for (var i = 0; i < 4; i++)
+                        {
+                            var xx = Math.Clamp(ix - 1 + i, 0, w - 1);
+                            row += wx[i] * px[((y + yy) * f.Width + x + xx) * 4 + c];
+                        }
+                        v += wy[j] * row;
+                    }
+                    var b = Math.Clamp(Math.Round(v, MidpointRounding.ToEven), 0, 255);
+                    t[0, c, oy, ox] = (float)(b / 127.5 - 1.0);
+                }
+            }
+        }
+        return t;
+    }
+
     public void Dispose() => _session.Dispose();
 }

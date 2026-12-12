@@ -74,6 +74,7 @@ if (args.Length > 0 && args[0] == "panel-wordboot") return PanelLabelBoot.RunWor
 
 // panel-stages prints the scan-panel reader stage by stage (see PanelStages).
 if (args.Length > 0 && args[0] == "panel-stages") return PanelStages.Run(args);
+if (args.Length > 1 && args[0] == "refinery-sheet") return RefineryEval.Run(args);
 if (args.Length > 1 && args[0] == "ship-log") return ShipLogEval.Run(args.Skip(1).ToList());
 
 // capture-once has its own flags (--overwrite, --prefix): parsed apart from the shared options below.

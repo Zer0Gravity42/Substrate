@@ -77,6 +77,7 @@ public sealed class AppHost : IDisposable
     private readonly UploadService _upload; // its own task; never the read thread
     private readonly RefineryLookGate _refineryGate = new(); // read thread only
     private RefineryTerminalReader? _refineryReader; // read thread only
+    private static readonly RefineryTerminalReader RefineryBarsOnly = new();
     private readonly Mining.Core.Training.RefineryCaptureGate _refineryCapture = new(); // read thread only
     private readonly Mining.Core.Training.AutoFolderBudget _autoFolder = new(); // read thread only
     private readonly int? _uiHeight;
@@ -821,7 +822,9 @@ public sealed class AppHost : IDisposable
             var capturing = settings.AutoTrainingCapture && !_refineryCapture.Full
                 && !_autoFolder.Exceeded(Mining.Core.Training.AutoCaptureExport.AutoFolder(settings.TrainingFolder), now);
             if (!_refineryGate.Due(now) || !(reading || capturing)) return;
-            var reader = _refineryReader ??= new RefineryTerminalReader();
+            // Fields are read with the line model once the readers have loaded; until then bars are only found.
+            if (_refineryReader is null && _readers?.Setup is { } loaded) _refineryReader = new RefineryTerminalReader(loaded.TerminalLineRead);
+            var reader = _refineryReader ?? RefineryBarsOnly;
             var bars = reader.FindBars(frame);
             _refineryGate.Looked(now, bars.Count > 0);
             if (bars.Count > 0 && capturing && _refineryCapture.Due(now)) CaptureRefinery(seen, state, bars);
