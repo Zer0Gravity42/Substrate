@@ -64,6 +64,81 @@ public class OreQualitiesTests
         Assert.True(new LookCheck().Accept(Rock("GOLD (ORE)", 303)));
     }
 
+    [Theory]
+    [InlineData(590, 553)]   // 37 below 553, 54 above
+    [InlineData(600, 644)]   // 47 above 553, 44 below 644
+    [InlineData(553, 553)]   // a value of the ore stays
+    [InlineData(456, 359)]   // half way between 359 and 553: the lower one
+    [InlineData(0, 359)]     // below the lowest
+    [InlineData(-40, 359)]
+    [InlineData(5000, 1000)] // above the highest
+    public void A_quality_snaps_to_the_nearest_value_the_ore_comes_in(int typed, int expected)
+    {
+        Assert.Equal(expected, Table().Snap("Gold", typed));
+    }
+
+    [Fact]
+    public void An_ore_the_table_does_not_know_is_left_as_typed()
+    {
+        Assert.Equal(123, Table().Snap("Quantainium", 123));
+        Assert.Equal(456, OreQualities.Empty.Snap("Gold", 456));
+        Assert.False(Table().Knows(""));
+    }
+
+    [Fact]
+    public void A_snap_never_lands_below_the_least_quality_the_blueprint_takes()
+    {
+        var t = Table();
+        Assert.Equal(553, t.Snap("Gold", 400, atLeast: 500));   // 359 is nearer, but too low
+        Assert.Equal(644, t.Snap("Gold", 600, atLeast: 554));
+        Assert.Equal(1000, t.Snap("Gold", 100, atLeast: 1000));
+        Assert.Equal(359, t.Snap("Gold", 400, atLeast: 0));
+    }
+
+    [Fact]
+    public void Nearest_works_on_any_list_of_values()
+    {
+        Assert.Equal(20, OreQualities.Nearest([10, 20, 30], 24));
+        Assert.Equal(20, OreQualities.Nearest([30, 10, 20], 25)); // a tie goes down; order does not matter
+        Assert.Equal(7, OreQualities.Nearest([], 7));
+    }
+
+    [Fact]
+    public void Ingredient_names_with_an_ore_mark_find_their_ore()
+    {
+        var t = OreQualities.Load(new MemoryStream(Encoding.UTF8.GetBytes(
+            """{ "ores": { "Saldynium": [301, 575, 1000], "Pressurized Ice": [322, 1000] } }""")));
+        Assert.True(t.Knows("Saldynium ore"));  // the blueprints' name for the harvested ore
+        Assert.True(t.Knows("SALDYNIUM (ORE)"));
+        Assert.True(t.Knows("pressurized ice"));
+        Assert.Equal(575, t.Snap("Saldynium ore", 600));
+    }
+
+    [Fact]
+    public void Every_blueprint_ingredient_has_its_game_values()
+    {
+        var t = OreQualities.Default;
+        var unknown = Mining.Core.Crafting.BlueprintBook.Default.All
+            .SelectMany(b => b.Slots).Select(s => s.Ingredient).Distinct()
+            .Where(i => !t.Knows(i)).ToList();
+        Assert.Empty(unknown);
+    }
+
+    [Fact]
+    public void The_shipped_table_is_the_game_files_values()
+    {
+        // From crafting/qualityquantization in the 4.10.201 game files. The wiki's 4.9 table had Gold 359, Quartz 552,
+        // Corundum 318, Janalite 623 and 929, and lacked Carinite's 273.
+        var t = OreQualities.Default;
+        Assert.Contains("game files", t.Source);
+        Assert.Equal([264, 553, 644, 786, 864, 916, 959, 1000], t.ValuesOf("Gold"));
+        Assert.Equal([330, 522, 641, 710, 899, 914, 969, 1000], t.ValuesOf("Quartz"));
+        Assert.Equal([309, 504, 665, 793, 886, 904, 971, 1000], t.ValuesOf("Corundum"));
+        Assert.Equal([269, 596, 632, 732, 898, 926, 964, 1000], t.ValuesOf("Janalite"));
+        Assert.Equal([273, 554, 647, 716, 880, 909, 959, 1000], t.ValuesOf("Carinite"));
+        Assert.Equal([391, 515, 663, 794, 807, 938, 978, 1000], t.ValuesOf("Yormandi eye"));
+    }
+
     [Fact]
     public void The_shipped_table_knows_the_qualities_seen_in_play()
     {

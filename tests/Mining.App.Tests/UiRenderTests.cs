@@ -1203,7 +1203,7 @@ public class UiRenderTests
     {
         Ui.Value.Invoke(() =>
         {
-            var settings = new Settings();
+            var settings = new Settings { SnapBlueprintQualities = false }; // freeform: the ball goes where the click is
             var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
             vm.Blueprints.ChosenId = Mining.Core.Crafting.BlueprintBook.Default.All.First(b => b.Name == "Aril Arms").Id;
             var window = new MainWindow(vm, (_, _) => false)
@@ -1215,7 +1215,7 @@ public class UiRenderTests
             window.Shell.Select("blueprints");
             window.UpdateLayout();
 
-            var slider = FindSlider(window);
+            var slider = FindBlueprintSlider(window);
             Assert.NotNull(slider);
             Assert.True(Mining.App.Views.SliderJump.GetEnabled(slider!), "the house slider style turns the jump on");
             var track = (System.Windows.Controls.Primitives.Track)slider!.Template.FindName("PART_Track", slider);
@@ -1234,18 +1234,50 @@ public class UiRenderTests
             Assert.True(Mining.App.Views.SliderJump.MoveTo(slider, new Point(50000, 0)));
             Assert.Equal(1000, slider.Value);
             window.Close();
-
-            static System.Windows.Controls.Slider? FindSlider(DependencyObject root)
-            {
-                for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
-                {
-                    var c = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
-                    if (c is System.Windows.Controls.Slider sl && sl.IsVisible) return sl;
-                    if (FindSlider(c) is { } deep) return deep;
-                }
-                return null;
-            }
         });
+    }
+
+    [Fact]
+    public void In_snap_a_click_on_the_slider_lands_on_a_quality_the_ore_comes_in()
+    {
+        Ui.Value.Invoke(() =>
+        {
+            var settings = new Settings { SnapBlueprintQualities = true };
+            var vm = new MainViewModel(() => settings, _ => { }, OreCatalog.Default);
+            vm.Blueprints.ChosenId = Mining.Core.Crafting.BlueprintBook.Default.All.First(b => b.Name == "Aril Arms").Id;
+            var window = new MainWindow(vm, (_, _) => false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false,
+                Width = 1280, Height = 900,
+            };
+            window.Show();
+            window.Shell.Select("blueprints");
+            window.UpdateLayout();
+
+            var corundum = OreQualities.Default.ValuesOf("Corundum"); // Aril Arms' first ingredient
+            var slider = FindBlueprintSlider(window)!;
+            Assert.Contains((int)slider.Value, corundum); // opens on 504, not 500
+            var track = (System.Windows.Controls.Primitives.Track)slider.Template.FindName("PART_Track", slider);
+            foreach (var at in new[] { 0.15, 0.62, 0.8, 0.97 })
+            {
+                Assert.True(Mining.App.Views.SliderJump.MoveTo(slider, new Point(track.ActualWidth * at, track.ActualHeight / 2)));
+                track.UpdateLayout();
+                Assert.Contains((int)slider.Value, corundum);
+                Assert.Equal((int)slider.Value, vm.Blueprints.Slots[0].Quality);
+            }
+            window.Close();
+        });
+    }
+
+    private static System.Windows.Controls.Slider? FindBlueprintSlider(DependencyObject root)
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (c is System.Windows.Controls.Slider sl && sl.IsVisible) return sl;
+            if (FindBlueprintSlider(c) is { } deep) return deep;
+        }
+        return null;
     }
 
     [Fact]

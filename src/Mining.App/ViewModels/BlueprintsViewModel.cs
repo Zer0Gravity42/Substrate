@@ -25,23 +25,30 @@ public sealed record BlueprintResultLine(string Label, string ValueText, bool Is
 /// <summary>
 /// One ingredient on the open blueprint. The quality is typed (0..1000); a value that is not a number, or is out of range, keeps the
 /// last good one. <see cref="NeedsText"/> says the least quality the game accepts, when there is one.
+/// While snapping is on and the ingredient's game values are known (<paramref name="values"/>), the quality counts as the nearest of
+/// them, never below the least quality; while typing, the box keeps what was typed and <see cref="SnapNote"/> says the value used, and
+/// <see cref="Commit"/> puts that value in the box.
 /// </summary>
 public sealed class BlueprintSlotRow : ObservableObject
 {
     private readonly Action _changed;
+    private readonly IReadOnlyList<int> _values;
+    private readonly Func<bool> _snap;
     private int _quality;
     private string _qualityText;
 
     public BlueprintSlotRow(string name, string ingredient, bool isOre, double quantity, int minQuality, bool useCubicScu, int quality, Action changed,
-        bool hasEffect = true)
+        bool hasEffect = true, IReadOnlyList<int>? values = null, Func<bool>? snap = null)
     {
         HasEffect = hasEffect;
         Name = name;
         Ingredient = ingredient;
         IsOre = isOre;
         MinQuality = minQuality;
-        _quality = quality;
-        _qualityText = quality.ToString(CultureInfo.InvariantCulture);
+        _values = values ?? [];
+        _snap = snap ?? (() => false);
+        _quality = Apply(quality);
+        _qualityText = _quality.ToString(CultureInfo.InvariantCulture);
         _changed = changed;
         QuantityText = isOre
             ? (useCubicScu ? (quantity * 100).ToString("0.#", CultureInfo.InvariantCulture) + " cSCU" : quantity.ToString("0.##", CultureInfo.InvariantCulture) + " SCU")
@@ -60,8 +67,14 @@ public sealed class BlueprintSlotRow : ObservableObject
     public double QualityValue
     {
         get => _quality;
-        set => QualityText = Math.Round(Math.Clamp(double.IsNaN(value) ? CraftMaths.NeutralQuality : value, 0, 1000))
-            .ToString(CultureInfo.InvariantCulture);
+        set
+        {
+            // A drag lands on its value straight away: the box shows the snapped number too.
+            _quality = Apply((int)Math.Round(Math.Clamp(double.IsNaN(value) ? CraftMaths.NeutralQuality : value, 0, 1000)));
+            _qualityText = _quality.ToString(CultureInfo.InvariantCulture);
+            Raise(nameof(QualityText), nameof(Quality), nameof(QualityValue), nameof(SnapNote));
+            _changed();
+        }
     }
 
     public string QualityText
@@ -72,15 +85,49 @@ public sealed class BlueprintSlotRow : ObservableObject
             if (!int.TryParse(value?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var q) || q < 0 || q > 1000)
             {
                 _qualityText = value ?? ""; // show what was typed; the value stays the last good one
-                Raise(nameof(QualityText));
+                Raise(nameof(QualityText), nameof(SnapNote));
                 return;
             }
-            _qualityText = q.ToString(CultureInfo.InvariantCulture);
-            _quality = q;
-            Raise(nameof(QualityText), nameof(Quality), nameof(QualityValue));
+            _qualityText = q.ToString(CultureInfo.InvariantCulture); // the box is not changed while the user types
+            _quality = Apply(q);
+            Raise(nameof(QualityText), nameof(Quality), nameof(QualityValue), nameof(SnapNote));
             _changed();
         }
     }
+
+    /// <summary>True when the game's values for this ingredient are known, so it can snap.</summary>
+    public bool CanSnap => _values.Count > 0;
+
+    /// <summary>"Uses 647" while the box holds a number that counts as another; empty otherwise.</summary>
+    public string SnapNote =>
+        int.TryParse(_qualityText.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var typed) && typed != _quality
+            ? $"Uses {_quality.ToString(CultureInfo.InvariantCulture)}"
+            : "";
+
+    /// <summary>Said in snap mode for an ingredient whose game values are not known: its quality is taken as typed.</summary>
+    public string NoValuesText => _snap() && !CanSnap && HasEffect ?"The game's values for this one aren't known, so the number is used as typed." : "";
+
+    /// <summary>Typing is done (the box lost focus, or Enter): the box shows the quality in use.</summary>
+    public void Commit()
+    {
+        _qualityText = _quality.ToString(CultureInfo.InvariantCulture);
+        Raise(nameof(QualityText), nameof(SnapNote));
+    }
+
+    /// <summary>The snap setting changed: in snap, the quality moves onto the nearest value; going freeform changes no number.</summary>
+    public void SnapChanged()
+    {
+        var before = _quality;
+        _quality = Apply(_quality);
+        _qualityText = _quality.ToString(CultureInfo.InvariantCulture);
+        Raise(nameof(QualityText), nameof(Quality), nameof(QualityValue), nameof(SnapNote), nameof(NoValuesText));
+        if (_quality != before) _changed();
+    }
+
+    private int Apply(int quality) =>
+        _snap() && CanSnap
+            ? OreQualities.Snap(_values, quality, MinQuality)
+            : quality;
 
     public string NeedsText => MinQuality > 0 ? $"Needs {MinQuality.ToString(CultureInfo.InvariantCulture)}+" : "";
 
@@ -112,6 +159,7 @@ public sealed class BlueprintsViewModel : ObservableObject
     private readonly Action<string> _notify;
     private readonly Action _targetsChanged;
     private readonly Func<string, string, CancellationToken, Task<string?>>? _pictures;
+    private readonly OreQualities _qualities;
     private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
     private string? _picturePath;
     private string? _shownPicture;
@@ -127,9 +175,10 @@ public sealed class BlueprintsViewModel : ObservableObject
     public BlueprintsViewModel(
         BlueprintBook book, Func<OwnedBlueprintBook> owned, Func<Settings> get, Action<Settings> save,
         IEnumerable<string> oreNames, Action<string> notify, Action targetsChanged,
-        Func<string, string, CancellationToken, Task<string?>>? pictures = null)
+        Func<string, string, CancellationToken, Task<string?>>? pictures = null, OreQualities? qualities = null)
     {
         _pictures = pictures;
+        _qualities = qualities ?? OreQualities.Default;
         _book = book ?? BlueprintBook.Empty;
         _owned = owned ?? (() => new OwnedBlueprintBook());
         _get = get ?? throw new ArgumentNullException(nameof(get));
@@ -398,6 +447,29 @@ public sealed class BlueprintsViewModel : ObservableObject
     public IReadOnlyList<BlueprintSlotRow> Slots => _slots;
 
     /// <summary>
+    /// Snap: each quality counts as the nearest value its ore comes in. Saved in settings; turning it on moves the open blueprint's
+    /// qualities onto those values.
+    /// </summary>
+    public bool SnapQualities
+    {
+        get => _get().SnapBlueprintQualities;
+        set
+        {
+            if (_get().SnapBlueprintQualities == value) return;
+            _save(WithSettings(s => s.SnapBlueprintQualities = value));
+            foreach (var slot in _slots) slot.SnapChanged();
+            Raise(nameof(SnapQualities), nameof(FreeformQualities));
+        }
+    }
+
+    /// <summary>Freeform: each quality stays exactly as typed. The other side of <see cref="SnapQualities"/>, for the page's second option.</summary>
+    public bool FreeformQualities
+    {
+        get => !SnapQualities;
+        set => SnapQualities = !value;
+    }
+
+    /// <summary>
     /// What the open blueprint does at the qualities typed, one line a property. No line for a property no ingredient changes.
     /// </summary>
     public IReadOnlyList<BlueprintResultLine> Results
@@ -451,7 +523,7 @@ public sealed class BlueprintsViewModel : ObservableObject
             ? []
             : b.Slots.Select(s => new BlueprintSlotRow(s.Name, s.Ingredient, s.IsOre, s.Quantity, s.MinQuality,
                 useCubicScu: _get().UseCubicScu, quality: CraftMaths.NeutralQuality, changed: RaiseResults,
-                hasEffect: s.Effects.Count > 0)).ToList();
+                hasEffect: s.Effects.Count > 0, values: _qualities.ValuesOf(s.Ingredient), snap: () => _get().SnapBlueprintQualities)).ToList();
 
     private void RaiseResults() => Raise(nameof(Results));
 

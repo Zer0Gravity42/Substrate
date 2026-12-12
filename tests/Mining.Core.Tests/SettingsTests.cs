@@ -81,6 +81,19 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Blueprint_qualities_snap_by_default_and_a_freeform_choice_is_kept()
+    {
+        Assert.True(new Settings().SnapBlueprintQualities);
+
+        var store = new SettingsStore(_path);
+        store.Save(new Settings { SnapBlueprintQualities = false });
+        Assert.False(store.Load().SnapBlueprintQualities);
+
+        File.WriteAllText(_path, """{ "Version": 3, "TargetOres": ["Gold"] }"""); // a file from before the choice
+        Assert.True(store.Load().SnapBlueprintQualities);
+    }
+
+    [Fact]
     public void Load_TargetsAndOverrides_AreCaseInsensitive()
     {
         var store = new SettingsStore(_path);

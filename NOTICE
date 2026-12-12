@@ -4,9 +4,9 @@ The mining gear tables (src/Mining.Core/Data/mining-gear.json: laser heads, modu
 extracted from Star Citizen's game files by scripts/Update-Gear.ps1. That data belongs to Cloud Imperium Games.
 Star Citizen is a trademark of Cloud Imperium Rights LLC. Substrate is a fan-made tool and is not endorsed by Cloud Imperium Games.
 
-The ore quality table (src/Mining.Core/Data/ore-quality.json) comes from the Star Citizen Wiki's "Ore quality" page
-(starcitizen.tools), under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). That file is shared under
-the same licence.
+The ore quality table (src/Mining.Core/Data/ore-quality.json: the qualities each ore and gem comes in) is extracted from
+Star Citizen's game files by scripts/blueprints/make_ore_quality.py, the same way as the gear table. That data belongs to
+Cloud Imperium Games.
 
 Where each ore is found and the blueprints that use it (src/Mining.Core/Data/ore-atlas.json) come from SCMDB
 (https://scmdb.net), which extracts them from the game files. SCMDB's data is under CC BY-NC-ND 4.0

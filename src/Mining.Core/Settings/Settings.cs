@@ -27,6 +27,12 @@ public sealed class Settings
     /// <summary>Blueprint quantities in cSCU (hundredths of an SCU) rather than SCU. Off by default.</summary>
     public bool UseCubicScu { get; set; } = false;
 
+    /// <summary>
+    /// Blueprint qualities snap to the values each ore comes in (on), or stay as typed (off). On by default: a quality between two
+    /// values is one no ore in the game has, so its result could never be crafted.
+    /// </summary>
+    public bool SnapBlueprintQualities { get; set; } = true;
+
     /// <summary>Global quality threshold, 0..1000.</summary>
     public int QualityThreshold { get; set; } = 800;
 

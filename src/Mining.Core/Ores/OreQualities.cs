@@ -5,9 +5,10 @@ namespace Mining.Core.Ores;
 
 /// <summary>
 /// The qualities each ore comes in: since 4.8 an ore spawns with one of a few set values (seven, and a rare perfect 1000),
-/// so a quality that is none of its ore's values is a misread, or a patch that changed them. The table ships with the app
-/// (<c>Data/ore-quality.json</c>, from the Star Citizen Wiki's "Ore quality" page, CC BY-SA 4.0); a local
-/// <c>Data/ore-quality.local.json</c> adds to it. Without any table every quality fits and nothing is checked.
+/// so a quality that is none of its ore's values is a misread, or a patch that changed them. The Blueprints page snaps a typed quality
+/// to these values. The table ships with the app (<c>Data/ore-quality.json</c>, read from the game files' quality bands by
+/// <c>scripts/blueprints/make_ore_quality.py</c>); a local <c>Data/ore-quality.local.json</c> adds to it. Without any table every
+/// quality fits, nothing is checked and nothing snaps.
 /// </summary>
 public sealed class OreQualities
 {
@@ -50,7 +51,49 @@ public sealed class OreQualities
     /// </summary>
     public bool Fits(string ore, int quality) => Find(ore) is not { } values || Array.IndexOf(values, quality) >= 0;
 
-    private int[]? Find(string ore) => _ores.TryGetValue(Key(ore), out var values) ? values : null;
+    /// <summary>
+    /// The value of <paramref name="ore"/> nearest to <paramref name="quality"/>, and not below <paramref name="atLeast"/> (a blueprint's
+    /// least quality). A quality half way between two values goes to the lower one: it never claims better ore than was typed. An ore the
+    /// table does not know, or one with no value at or above <paramref name="atLeast"/>, gets <paramref name="quality"/> back unchanged.
+    /// </summary>
+    public int Snap(string ore, int quality, int atLeast = 0) =>
+        Find(ore) is { } values ? Snap(values, quality, atLeast) : quality;
+
+    /// <summary><see cref="Snap(string, int, int)"/> on a list of values already found.</summary>
+    public static int Snap(IReadOnlyList<int> values, int quality, int atLeast = 0)
+    {
+        var allowed = values.Where(v => v >= atLeast).ToArray();
+        return allowed.Length == 0 ? quality : Nearest(allowed, quality);
+    }
+
+    /// <summary>The value in <paramref name="values"/> nearest to <paramref name="quality"/>; the lower one on a tie; the quality itself when there are none.</summary>
+    public static int Nearest(IReadOnlyList<int> values, int quality)
+    {
+        if (values.Count == 0) return quality;
+        var best = values[0];
+        foreach (var v in values)
+        {
+            var gap = Math.Abs((long)v - quality);
+            var bestGap = Math.Abs((long)best - quality);
+            if (gap < bestGap || (gap == bestGap && v < best)) best = v;
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// The ore's values. A name the table does not hold as written is tried without an ore mark at the end: the blueprints call the
+    /// harvested kind "Saldynium ore", and a panel row reads "GOLD (ORE)".
+    /// </summary>
+    private int[]? Find(string ore)
+    {
+        var key = Key(ore);
+        if (key.Length == 0) return null;
+        if (_ores.TryGetValue(key, out var values)) return values;
+        foreach (var mark in new[] { "ORE", "RAW", "GEM" })
+            if (key.Length > mark.Length && key.EndsWith(mark, StringComparison.Ordinal) && _ores.TryGetValue(key[..^mark.Length], out values))
+                return values;
+        return null;
+    }
 
     /// <summary>"Aluminium" and "Aluminum", "Pressurized Ice" and "pressurized  ice" are one key: letters and digits, upper case.</summary>
     private static string Key(string? name)

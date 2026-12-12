@@ -20,14 +20,27 @@ public class BlueprintsViewModelTests
         public BlueprintsViewModel Vm { get; set; } = null!;
     }
 
-    private static Harness Make(BlueprintBook? book = null)
+    /// <summary>
+    /// The harness types freely unless asked to snap, so the curve tests can type any number. <paramref name="qualities"/> defaults to the
+    /// shipped table.
+    /// </summary>
+    private static Harness Make(BlueprintBook? book = null, bool snap = false, OreQualities? qualities = null)
     {
         var h = new Harness();
+        h.Settings.SnapBlueprintQualities = snap;
         h.Vm = new BlueprintsViewModel(
             book ?? Shipped, () => h.Owned, () => h.Settings, _ => h.Saves++,
-            OreCatalog.Default.Ores.Select(o => o.Name), n => h.Notices.Add(n), () => h.TargetsChanged++);
+            OreCatalog.Default.Ores.Select(o => o.Name), n => h.Notices.Add(n), () => h.TargetsChanged++,
+            qualities: qualities);
         return h;
     }
+
+    /// <summary>
+    /// Aves Arms takes Ouratite, Aslarite and Lindinium (Lindinium changes no stat there). This table knows Ouratite and Lindinium, not
+    /// Aslarite.
+    /// </summary>
+    private static readonly OreQualities TwoOres = OreQualities.Load(new MemoryStream(Encoding.UTF8.GetBytes(
+        """{ "ores": { "Ouratite": [310, 523, 647, 779, 860, 912, 960, 1000], "Lindinium": [305, 585, 618, 729, 853, 930, 954, 1000] } }""")));
 
     /// <summary>An owned book with these blueprint names, read from a log the way the app reads the game's.</summary>
     private static OwnedBlueprintBook Owned(params string[] names)
@@ -396,6 +409,135 @@ public class BlueprintsViewModelTests
     {
         Assert.Equal("Needs 800+", new BlueprintSlotRow("Casing", "Laranite", true, 0.03, 800, false, 500, () => { }).NeedsText);
         Assert.Equal("", new BlueprintSlotRow("Casing", "Laranite", true, 0.03, 0, false, 500, () => { }).NeedsText);
+    }
+
+    // ---- Snap or freeform ----
+
+    [Fact]
+    public void In_snap_each_ingredient_opens_on_a_value_its_ore_comes_in()
+    {
+        var h = Make(snap: true, qualities: TwoOres);
+        h.Vm.ChosenId = AvesArms.Id;
+        Assert.Equal([523, CraftMaths.NeutralQuality, 585], h.Vm.Slots.Select(s => s.Quality).ToArray());
+        Assert.Equal("523", h.Vm.Slots[0].QualityText);
+    }
+
+    [Fact]
+    public void In_snap_a_typed_quality_counts_as_the_nearest_value_and_the_box_takes_it_when_done()
+    {
+        var h = Make(snap: true, qualities: TwoOres);
+        h.Vm.ChosenId = AvesArms.Id;
+        var slot = h.Vm.Slots[0];
+
+        slot.QualityText = "600"; // 523 is 77 away, 647 is 47
+        Assert.Equal(647, slot.Quality);
+        Assert.Equal("600", slot.QualityText); // still typing: the box is not changed under the cursor
+        Assert.Equal("Uses 647", slot.SnapNote);
+
+        slot.Commit();
+        Assert.Equal("647", slot.QualityText);
+        Assert.Equal("", slot.SnapNote);
+    }
+
+    [Fact]
+    public void In_snap_the_slider_lands_on_the_nearest_value()
+    {
+        var h = Make(snap: true, qualities: TwoOres);
+        h.Vm.ChosenId = AvesArms.Id;
+        var slot = h.Vm.Slots[0];
+        slot.QualityValue = 700;
+        Assert.Equal(647, slot.Quality);
+        Assert.Equal("647", slot.QualityText);
+        Assert.Equal(647, slot.QualityValue, 6);
+        slot.QualityValue = 1000;
+        Assert.Equal(1000, slot.Quality);
+        slot.QualityValue = 0;
+        Assert.Equal(310, slot.Quality);
+    }
+
+    [Fact]
+    public void In_freeform_a_quality_stays_exactly_as_entered()
+    {
+        var h = Make(snap: false, qualities: TwoOres);
+        h.Vm.ChosenId = AvesArms.Id;
+        var slot = h.Vm.Slots[0];
+        Assert.Equal(CraftMaths.NeutralQuality, slot.Quality);
+        slot.QualityText = "600";
+        Assert.Equal(600, slot.Quality);
+        Assert.Equal("", slot.SnapNote);
+        slot.QualityValue = 701;
+        Assert.Equal(701, slot.Quality);
+        slot.Commit();
+        Assert.Equal("701", slot.QualityText);
+    }
+
+    [Fact]
+    public void The_toggle_saves_the_choice_and_snapping_moves_each_quality_onto_a_value()
+    {
+        var h = Make(snap: false, qualities: TwoOres);
+        h.Vm.ChosenId = AvesArms.Id;
+        Assert.False(h.Vm.SnapQualities);
+        Assert.True(h.Vm.FreeformQualities);
+        h.Vm.Slots[0].QualityText = "600";
+        h.Vm.Slots[1].QualityText = "612";
+
+        h.Vm.SnapQualities = true;
+        Assert.True(h.Settings.SnapBlueprintQualities);
+        Assert.Equal(1, h.Saves);
+        Assert.False(h.Vm.FreeformQualities);
+        Assert.Equal(647, h.Vm.Slots[0].Quality);
+        Assert.Equal("647", h.Vm.Slots[0].QualityText);
+        Assert.Equal(612, h.Vm.Slots[1].Quality); // no values for Aslarite here: left as it was
+
+        h.Vm.FreeformQualities = true;
+        Assert.False(h.Settings.SnapBlueprintQualities);
+        Assert.Equal(2, h.Saves);
+        Assert.Equal(647, h.Vm.Slots[0].Quality); // going freeform changes no number
+        h.Vm.Slots[0].QualityText = "600";
+        Assert.Equal(600, h.Vm.Slots[0].Quality);
+
+        h.Vm.FreeformQualities = true; // no change, no save
+        Assert.Equal(2, h.Saves);
+    }
+
+    [Fact]
+    public void An_ingredient_with_no_known_values_types_freely_and_says_so_in_snap()
+    {
+        var h = Make(snap: true, qualities: TwoOres);
+        h.Vm.ChosenId = AvesArms.Id;
+        var aslarite = h.Vm.Slots[1];
+        Assert.False(aslarite.CanSnap);
+        aslarite.QualityText = "612";
+        Assert.Equal(612, aslarite.Quality);
+        Assert.NotEqual("", aslarite.NoValuesText);
+        Assert.Equal("", h.Vm.Slots[0].NoValuesText);
+        Assert.Equal("", h.Vm.Slots[2].NoValuesText); // Lindinium changes nothing here: no note either way
+
+        h.Vm.SnapQualities = false;
+        Assert.Equal("", h.Vm.Slots[1].NoValuesText);
+    }
+
+    [Fact]
+    public void A_snapped_quality_is_never_below_the_least_the_blueprint_takes()
+    {
+        int[] aslarite = [287, 575, 602, 741, 854, 927, 963, 1000];
+        var slot = new BlueprintSlotRow("Liner", "Aslarite", true, 0.03, 600, false, 500, () => { }, values: aslarite, snap: () => true);
+        Assert.Equal(602, slot.Quality);
+        slot.QualityText = "580"; // 575 is nearer, but under 600
+        Assert.Equal(602, slot.Quality);
+    }
+
+    [Fact]
+    public void The_shipped_values_reach_the_page_including_the_harvested_saldynium()
+    {
+        var h = Make(snap: true);
+        h.Vm.ChosenId = Shipped.All.First(b => b.Name == "Stirling Exploration Backpack").Id;
+        var slots = h.Vm.Slots;
+        Assert.Equal(["Stileron", "Aslarite", "Saldynium ore"], slots.Select(s => s.Ingredient).ToArray());
+        Assert.All(slots, s => Assert.True(s.CanSnap, s.Ingredient));
+        Assert.Equal(517, slots[0].Quality); // Stileron: 517 is 17 off 500
+        Assert.Equal(575, slots[1].Quality); // Aslarite, needs 500+
+        Assert.Equal(575, slots[2].Quality); // Saldynium
     }
 
     [Fact]

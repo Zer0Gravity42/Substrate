@@ -226,10 +226,21 @@
                     <StackPanel>
                         <TextBlock Text="CRAFTING" Style="{StaticResource Label}" />
                         <TextBlock Text="Quality is 0 to 1000. Each ingredient's effect adds to the others when they change the same thing." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        <!-- Snap: a quality counts as the nearest value its ore comes in. Freeform: it stays as typed. Saved in settings. -->
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <RadioButton Content="Snap to game values" GroupName="BlueprintQualityMode" IsChecked="{Binding SnapQualities}" Margin="0,0,16,0"
+                                         ToolTip="Each ore comes in only eight qualities. A number you type or drag moves to the nearest of them." />
+                            <RadioButton Content="Freeform" GroupName="BlueprintQualityMode" IsChecked="{Binding FreeformQualities}"
+                                         ToolTip="Any quality from 0 to 1000, exactly as typed." />
+                        </StackPanel>
                         <ItemsControl ItemsSource="{Binding Slots}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Grid Margin="0,5">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="100" />
                                             <ColumnDefinition Width="*" MinWidth="70" />
@@ -248,6 +259,7 @@
                                                 Visibility="{Binding HasEffect, Converter={StaticResource BoolToVisibility}}" />
                                         <TextBox Grid.Column="4" Text="{Binding QualityText, UpdateSourceTrigger=PropertyChanged}" Height="28" TextAlignment="Right"
                                                  ToolTip="Quality, 0 to 1000" Margin="4,0"
+                                                 LostFocus="QualityBox_LostFocus" KeyDown="QualityBox_KeyDown"
                                                  Visibility="{Binding HasEffect, Converter={StaticResource BoolToVisibility}}" />
                                         <!-- A slot whose quality changes no stat gets a line saying so, not a slider that seems broken. -->
                                         <TextBlock Grid.Column="3" Grid.ColumnSpan="2" Text="{Binding NoEffectText}"
@@ -264,7 +276,23 @@
                                                 </Style>
                                             </TextBlock.Style>
                                         </TextBlock>
-                                        <TextBlock Grid.Column="5" Text="{Binding NeedsText}" Style="{StaticResource Hint}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                        <StackPanel Grid.Column="5" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                            <TextBlock Text="{Binding NeedsText}" Style="{StaticResource Hint}" HorizontalAlignment="Right" />
+                                            <!-- While typing in Snap: the value the typed number counts as. -->
+                                            <TextBlock Text="{Binding SnapNote}" Style="{StaticResource Hint}" HorizontalAlignment="Right"
+                                                       ToolTip="The nearest quality this ore comes in. The box changes to it when you press Enter or click away." />
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="5" Text="{Binding NoValuesText}" TextWrapping="Wrap" Margin="0,2,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding NoValuesText}" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
