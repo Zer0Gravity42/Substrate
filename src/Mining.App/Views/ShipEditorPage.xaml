@@ -47,6 +47,10 @@
                     <StackPanel>
                         <TextBlock Text="{Binding Name}" FontSize="14" Foreground="{DynamicResource Text}" />
                         <TextBlock Text="{Binding Line}" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                            <ItemsControl Margin="0,0,14,0" ItemsSource="{Binding Ups}" ItemTemplate="{StaticResource GadgetEffectLine}" />
+                            <ItemsControl ItemsSource="{Binding Downs}" ItemTemplate="{StaticResource GadgetEffectLine}" />
+                        </StackPanel>
                     </StackPanel>
                 </DockPanel>
             </Border>
