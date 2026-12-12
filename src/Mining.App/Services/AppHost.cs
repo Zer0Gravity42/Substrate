@@ -808,6 +808,9 @@ public sealed class AppHost : IDisposable
                 var seat = _shipWatcher.Seat;
                 _logSeatShip = seat.Ship;
                 _logInSeat = seat.InSeat;
+                // The Loadout follows the ship the log names (once per change of ship, so a pick by hand stands).
+                if (seat.Ship is { } ship)
+                    Post(() => ViewModel.ShipFromLog(ship));
             }
             if (t.IsCompletedSuccessfully && t.Result.Ship is { } own)
             {
