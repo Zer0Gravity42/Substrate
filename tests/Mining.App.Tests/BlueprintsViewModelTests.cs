@@ -451,8 +451,65 @@ public class BlueprintsViewModelTests
         Assert.Equal(647, slot.QualityValue, 6);
         slot.QualityValue = 1000;
         Assert.Equal(1000, slot.Quality);
-        slot.QualityValue = 0;
+        slot.QualityValue = 0; // the slider's low end is quality 0
+        Assert.Equal(0, slot.Quality);
+        Assert.Equal("0", slot.QualityText);
+        slot.QualityValue = 150; // 150 from 0, 160 from Ouratite's 310
+        Assert.Equal(0, slot.Quality);
+        slot.QualityValue = 160;
         Assert.Equal(310, slot.Quality);
+    }
+
+    [Fact]
+    public void In_snap_a_typed_zero_is_kept()
+    {
+        var h = Make(snap: true, qualities: TwoOres);
+        h.Vm.ChosenId = AvesArms.Id; // Ouratite's minimum here is 0
+        var slot = h.Vm.Slots[0];
+        slot.QualityText = "0";
+        Assert.Equal(0, slot.Quality);
+        Assert.Equal("", slot.SnapNote);
+        slot.Commit();
+        Assert.Equal("0", slot.QualityText);
+    }
+
+    [Fact]
+    public void Zero_is_reachable_where_the_blueprint_takes_0_and_not_where_it_needs_1()
+    {
+        int[] aslarite = [287, 575, 602, 741, 854, 927, 963, 1000];
+        var takesZero = new BlueprintSlotRow("Liner", "Aslarite", true, 0.03, 0, false, 500, () => { }, values: [0, .. aslarite], snap: () => true);
+        takesZero.QualityText = "0";
+        Assert.Equal(0, takesZero.Quality);
+
+        var needsOne = new BlueprintSlotRow("Shell", "Aslarite", true, 0.03, 1, false, 500, () => { }, values: [0, .. aslarite], snap: () => true);
+        needsOne.QualityText = "0";
+        Assert.Equal(287, needsOne.Quality);
+        Assert.Equal("Uses 287", needsOne.SnapNote);
+        needsOne.QualityValue = 0;
+        Assert.Equal(287, needsOne.Quality);
+    }
+
+    [Fact]
+    public void An_ingredient_with_no_values_still_takes_any_number_in_snap_including_0()
+    {
+        var h = Make(snap: true, qualities: TwoOres);
+        h.Vm.ChosenId = AvesArms.Id;
+        var aslarite = h.Vm.Slots[1]; // not in this table
+        aslarite.QualityText = "0";
+        Assert.Equal(0, aslarite.Quality);
+        aslarite.QualityText = "3";
+        Assert.Equal(3, aslarite.Quality);
+        aslarite.QualityValue = 0;
+        Assert.Equal(0, aslarite.Quality);
+    }
+
+    [Fact]
+    public void The_shipped_values_on_the_page_include_0_for_crafting()
+    {
+        var h = Make(snap: true);
+        h.Vm.ChosenId = AvesArms.Id;
+        h.Vm.Slots[0].QualityText = "0";
+        Assert.Equal(0, h.Vm.Slots[0].Quality);
     }
 
     [Fact]

@@ -96,6 +96,28 @@ public class OreQualitiesTests
     }
 
     [Fact]
+    public void Crafting_adds_quality_zero_below_an_ores_values_but_the_reader_check_does_not()
+    {
+        var t = Table();
+        Assert.Equal([0, 359, 553, 644, 1000], t.CraftingValuesOf("Gold"));
+        Assert.Empty(t.CraftingValuesOf("Quantainium")); // not in this table: nothing to snap to
+        Assert.False(t.Fits("Gold", 0)); // a rock panel reading 0 is still a misread
+        Assert.Equal([359, 553, 644, 1000], t.ValuesOf("Gold"));
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0)]
+    [InlineData(100, 0, 0)]
+    [InlineData(179, 0, 0)]    // 179 from 0, 180 from 359
+    [InlineData(180, 0, 359)]  // 180 from 0, 179 from 359
+    [InlineData(0, 1, 359)]    // a blueprint that needs 1 or more never takes 0
+    [InlineData(40, 1, 359)]
+    public void Quality_zero_is_a_crafting_value_unless_the_blueprint_needs_more(int typed, int atLeast, int expected)
+    {
+        Assert.Equal(expected, OreQualities.Snap(Table().CraftingValuesOf("Gold"), typed, atLeast));
+    }
+
+    [Fact]
     public void Nearest_works_on_any_list_of_values()
     {
         Assert.Equal(20, OreQualities.Nearest([10, 20, 30], 24));

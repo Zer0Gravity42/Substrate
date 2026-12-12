@@ -1254,7 +1254,7 @@ public class UiRenderTests
             window.Shell.Select("blueprints");
             window.UpdateLayout();
 
-            var corundum = OreQualities.Default.ValuesOf("Corundum"); // Aril Arms' first ingredient
+            var corundum = OreQualities.Default.CraftingValuesOf("Corundum"); // Aril Arms' first ingredient, 0 included
             var slider = FindBlueprintSlider(window)!;
             Assert.Contains((int)slider.Value, corundum); // opens on 504, not 500
             var track = (System.Windows.Controls.Primitives.Track)slider.Template.FindName("PART_Track", slider);
@@ -1265,6 +1265,9 @@ public class UiRenderTests
                 Assert.Contains((int)slider.Value, corundum);
                 Assert.Equal((int)slider.Value, vm.Blueprints.Slots[0].Quality);
             }
+            Assert.True(Mining.App.Views.SliderJump.MoveTo(slider, new Point(-500, 0))); // the low end
+            Assert.Equal(0, slider.Value);
+            Assert.Equal(0, vm.Blueprints.Slots[0].Quality);
             window.Close();
         });
     }

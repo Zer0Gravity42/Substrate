@@ -46,6 +46,14 @@ public sealed class OreQualities
     public IReadOnlyList<int> ValuesOf(string ore) => Find(ore) ?? [];
 
     /// <summary>
+    /// The qualities a blueprint can be given for the ore: quality 0 and then the ore's values; empty for an ore the table does not
+    /// know. No band in the game files comes out at 0 (it is only the floor of the lowest band), but the game's blueprints allow for it:
+    /// 1,386 ingredient slots in 4.10.201 need at least 1, so material at 0 exists. Crafting only: <see cref="Fits"/> still treats a
+    /// panel reading of 0 as off-band.
+    /// </summary>
+    public IReadOnlyList<int> CraftingValuesOf(string ore) => Find(ore) is { } values ? [0, .. values] : [];
+
+    /// <summary>
     /// Whether <paramref name="quality"/> is one the ore comes in. True for an ore the table does not know (nothing to
     /// check it against).
     /// </summary>

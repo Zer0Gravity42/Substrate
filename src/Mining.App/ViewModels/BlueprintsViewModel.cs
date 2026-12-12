@@ -523,7 +523,7 @@ public sealed class BlueprintsViewModel : ObservableObject
             ? []
             : b.Slots.Select(s => new BlueprintSlotRow(s.Name, s.Ingredient, s.IsOre, s.Quantity, s.MinQuality,
                 useCubicScu: _get().UseCubicScu, quality: CraftMaths.NeutralQuality, changed: RaiseResults,
-                hasEffect: s.Effects.Count > 0, values: _qualities.ValuesOf(s.Ingredient), snap: () => _get().SnapBlueprintQualities)).ToList();
+                hasEffect: s.Effects.Count > 0, values: _qualities.CraftingValuesOf(s.Ingredient), snap: () => _get().SnapBlueprintQualities)).ToList();
 
     private void RaiseResults() => Raise(nameof(Results));
 
