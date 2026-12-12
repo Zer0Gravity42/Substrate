@@ -69,6 +69,17 @@ public class RefineryTrackerTests
     }
 
     [Fact]
+    public void A_countdown_that_runs_ahead_of_the_clock_still_agrees_with_itself()
+    {
+        // Levski 2026-12-12, refinery at 1779 % capacity: the terminal's time remaining jumped 20 s in 5 s, so two
+        // readings of the one iron order put it due 15 s apart and it was not taken until the jumps let up.
+        var t = Tracker();
+        t.Take(Levski, Screen(Processing(1, 958, ("Iron", 521, 316))), T0);
+        Assert.True(t.Take(Levski, Screen(Processing(1, 938, ("Iron", 521, 316))), T0.AddSeconds(5)));
+        Assert.Single(_book.All);
+    }
+
+    [Fact]
     public void A_reading_at_another_station_does_not_agree_with_the_one_before()
     {
         var t = Tracker();

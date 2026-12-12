@@ -159,9 +159,11 @@ public sealed class RefineryTracker
     /// <summary>
     /// Whether two readings of a panel, taken at <paramref name="aTaken"/> and <paramref name="bTaken"/>, are of the same
     /// thing: kind, number and rows alike; for PROCESSING, due at the same moment give or take <paramref name="slack"/>
-    /// seconds (a minute and more from an hour up, where the terminal rounds); for SETUP, the same method, cost and time.
+    /// seconds (70 from an hour up, where the terminal rounds); for SETUP, the same method, cost and time. The slack is
+    /// wide because the terminal's countdown is not a steady clock: at a busy refinery it runs ahead and then stalls
+    /// (Levski 2026-12-12: 20 s gone in 5 s, then 95 s in 7 minutes).
     /// </summary>
-    public static bool SamePanel(RefineryPanelReading a, DateTimeOffset aTaken, RefineryPanelReading b, DateTimeOffset bTaken, int slack = 5)
+    public static bool SamePanel(RefineryPanelReading a, DateTimeOffset aTaken, RefineryPanelReading b, DateTimeOffset bTaken, int slack = 60)
     {
         if (a.Kind != b.Kind || a.OrderNumber != b.OrderNumber) return false;
         if (!SameParts(PartsOf(a, refinedOnly: false), PartsOf(b, refinedOnly: false))) return false;
