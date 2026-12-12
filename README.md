@@ -7,7 +7,7 @@
   <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-FBC02D?style=flat-square&labelColor=121212"></a>
   <img alt="Windows 10 and 11, 64-bit" src="https://img.shields.io/badge/windows-10%20%7C%2011-FBC02D?style=flat-square&labelColor=121212">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-FBC02D?style=flat-square&labelColor=121212">
-  <img alt="Status: early" src="https://img.shields.io/badge/status-early-FF6D00?style=flat-square&labelColor=121212">
+  <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-FF6D00?style=flat-square&labelColor=121212">
 </p>
 
 ## Description
@@ -18,21 +18,16 @@ which blueprints use it, and how far your mining career has got.
 
 ## Basics
 
-### Screen pixels only
+### What it reads and what it sends
 
 Substrate reads the screen, the same picture you see. It never reads or changes game memory,
 never injects anything into the game and never sends it input.
 
-It fetches public prices and refinery data from [UEX](https://uexcorp.space); nothing about you is sent there.
-It also checks GitHub for updates (see Updates below). It sends the developer cut-outs of the scan panels, pings and
-refinery terminals it reads, so the reader can learn from them. This is on by default. Untick "Send mining data to the
-developer" on the Scan page to stop it (see "Sending frames" in [docs/usage.md](docs/usage.md)). Anonymous mining
-stats are a separate switch. They are on by default and send a short summary about once an hour, and when the app
-closes, under a random ID. Settings turns them off (see "Sharing stats" below).
+It fetches public prices and refinery data from [UEX](https://uexcorp.space); nothing about you is sent there. It also checks GitHub for updates (see Updates below). It sends the developer cut-outs of the scan panels, pings and refinery terminals it reads, so the reader can learn from them. This is on by default. Untick "Send mining data to the developer" on the Scan page to stop it (see "Sending frames" in [docs/usage.md](docs/usage.md)). Anonymous mining stats are a separate switch. They are on by default and send a short summary about once an hour, and when the app closes, under a random ID. Turn them off in Settings (see "Sharing stats" below).
 
 ### Status
 
-Early and rough. Tested on captures from 1920x1080 to 3840x2160, mostly with the default FOV, 86.
+Usable, and still rough in places. Tested on captures from 1920x1080 to 3840x2160, mostly with the default FOV, 86.
 
 | Ship | Close-up scan panel reader | Tested at |
 |---|---|---|
@@ -58,7 +53,7 @@ Later versions install from inside the app (see Updates).
   <img src="docs/readme/screenshots/scan-page.png" alt="The Scan page reading a rock: mass, resistance, ores and quality, and whether your lasers can break it" width="100%">
 </p>
 
-## More stuff
+## Features
 
 <table>
   <tr>
@@ -107,7 +102,7 @@ Later versions install from inside the app (see Updates).
   <img src="docs/readme/screenshots/refinery-orders.png" alt="Refinery page with two orders ready to collect and one still refining" width="100%">
 </p>
 
-## Rest of info
+## Details
 
 ### Build
 
@@ -119,18 +114,15 @@ dotnet run --project src/Mining.App -c Release
 dotnet test MiningOverlay.sln
 ```
 
-Tests that need screenshots, fonts or models skip themselves when those files are missing.
-Running, hotkeys, files and the readers are covered in [docs/usage.md](docs/usage.md).
+Tests that need screenshots, fonts or models skip themselves when those files are missing. [docs/usage.md](docs/usage.md) covers running the app, hotkeys, files and the readers.
 
 ### Updates
 
-The app checks GitHub Releases for newer versions and shows a notice when one exists.
-**Download and restart** installs it after checking the SHA-256. Settings and data are kept.
-To make a release, see [docs/RELEASING.md](docs/RELEASING.md).
+The app checks GitHub Releases for newer versions and shows a notice when one exists. **Download and restart** installs it after checking the download's SHA-256. Settings and data are kept. To make a release, see [docs/RELEASING.md](docs/RELEASING.md).
 
 ### Discord (optional)
 
-Signing in with Discord is off unless you do it. It asks Discord who you are through your own browser, and Substrate keeps:
+Signing in with Discord only happens if you start it. It asks Discord who you are through your own browser, and Substrate keeps:
 
 - your Discord name, display name, ID and profile picture, on your PC, and in the developer's storage for the account
 - a copy of your career (refinery orders, stats and career progress), saved online so a second PC can pick it up
@@ -178,9 +170,7 @@ The summary holds:
 It never holds your player name, chat, coordinates, exact times (only UTC dates), file paths, your PC or Windows user
 name, your invite code, your email, or anything from a screenshot.
 
-The Make a new random ID button in Settings replaces the ID. Summaries go to a storage bucket the developer runs on Cloudflare.
-Cloudflare is a US company, so they may be processed outside your country. They are kept for up to one year. Cloudflare
-sees your IP address when a summary is sent; the developer's server code does not store it.
+The Make a new random ID button in Settings replaces the ID. Summaries go to a storage bucket the developer runs on Cloudflare. Cloudflare is a US company, so summaries may be processed outside your country. They are kept for up to one year. Cloudflare sees your IP address when a summary is sent; the developer's server code does not store it.
 
 Switching sharing off deletes anything not yet sent from your PC. To have your data deleted, send the developer the
 random ID shown in Settings.
@@ -194,14 +184,10 @@ The short version of all this, with the Discord parts, is in [PRIVACY.md](PRIVAC
 
 These stay out on purpose. Please do not commit them in a pull request.
 
-- Reader models and templates (`models/`, and the templates under `%LOCALAPPDATA%\MiningOverlay`).
-  The Hyun's text recogniser (`models/textline`) ships with releases.
+- Reader models and templates (`models/`, and the templates under `%LOCALAPPDATA%\MiningOverlay`). The Gatac Hyun's text recogniser (`models/textline`) is included in releases.
 - Screenshots and training captures. Full frames can show other players' names.
 - The HUD font, Blender Pro, which is commercial. The app falls back to a Windows font.
-- Local copies of the data tables (`src/Mining.Core/Data/*.local.json`). The committed tables ship with the app:
-  gear and blueprints from the game files, ore locations from SCMDB, and ore qualities from the Star Citizen Wiki;
-  see [NOTICE](NOTICE) for credits. UEX prices are fetched at run time, and blueprint pictures from the Star Citizen
-  Wiki when you open one.
+- Local copies of the data tables (`src/Mining.Core/Data/*.local.json`). The committed tables ship with the app: gear and blueprints from the game files, ore locations from SCMDB, and ore qualities from the Star Citizen Wiki. See [NOTICE](NOTICE) for credits. UEX prices are fetched at run time, and blueprint pictures from the Star Citizen Wiki when you open one.
 
 ### Licence
 
