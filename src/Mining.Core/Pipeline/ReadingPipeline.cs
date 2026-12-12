@@ -53,7 +53,6 @@ public sealed class ReadingPipeline
     private readonly RockHold _hold;
     private readonly RockViewHold _view = new();
     private readonly RockLookSchedule? _schedule; // null: a full panel look on every tick (tests, the harness)
-    private readonly Func<bool>? _panelsWanted; // null: a rock panel is always looked for
     private PanelView? _shown; // the panel shown after the last full look
 
     private readonly PresenceMemory<int> _loggedPingNumbers = new(AlertEngine.ForgetAfter);
@@ -63,10 +62,9 @@ public sealed class ReadingPipeline
 
     public ReadingPipeline(IFrameSource frames, IPingReader pings, IPanelReader panel, IForegroundProbe focus, OreCatalog catalog,
         Func<Settings> settings, Func<PriceBook?> prices, Func<StationModifiers?> yields, AlertEngine alerts, SessionLog log, ReaderHealth health, Func<DateTime> clock,
-        Func<MarketBook?>? market = null, OreQualities? qualities = null, RockLookSchedule? lookSchedule = null, Func<bool>? panelsWanted = null)
+        Func<MarketBook?>? market = null, OreQualities? qualities = null, RockLookSchedule? lookSchedule = null)
     {
         _schedule = lookSchedule;
-        _panelsWanted = panelsWanted;
         _market = market ?? (() => null);
         // Qualities are checked against each ore's own values only where a table is given (the app gives its own).
         _hold = new RockHold(catalog, qualities);
@@ -119,7 +117,7 @@ public sealed class ReadingPipeline
 
         // The rock panel gets a full look on the schedule's ticks only (the reference's lookForRock); the pings every tick.
         // A tick with no look (skipped, or the reader rested) changes nothing about the rock: the panel stays as shown.
-        var looking = _schedule?.Skip(started, _panelsWanted?.Invoke() ?? true) != true;
+        var looking = _schedule?.Skip(started) != true;
         PanelReading? looked = null;
         if (looking)
         {
