@@ -27,6 +27,22 @@ public class RockLookScheduleTests
     }
 
     [Fact]
+    public void In_a_ship_that_cannot_mine_no_panel_is_looked_for_while_none_is_up()
+    {
+        var s = new RockLookSchedule();
+        Assert.True(s.Skip(T0, panelsWanted: false));
+        Assert.False(s.Skip(T0, panelsWanted: true));
+    }
+
+    [Fact]
+    public void A_panel_already_up_is_still_looked_at_in_a_ship_that_cannot_mine()
+    {
+        var s = Up();
+        Assert.True(s.Skip(T0.AddMilliseconds(699), panelsWanted: false));
+        Assert.False(s.Skip(T0.AddMilliseconds(700), panelsWanted: false));
+    }
+
+    [Fact]
     public void While_a_panel_is_up_the_next_full_look_comes_seven_tenths_of_a_second_after_the_last()
     {
         var s = Up();

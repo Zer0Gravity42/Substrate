@@ -282,9 +282,41 @@ public sealed class ReadingPipelineTests : IDisposable
         Assert.Null(pipeline.Tick().Panel);
     }
 
-    private ReadingPipeline Paced(FakePacedPanel panel, RockLookSchedule? schedule = null) => new(_frames, _pings, panel, _focus, Catalog,
+    private ReadingPipeline Paced(FakePacedPanel panel, RockLookSchedule? schedule = null, Func<bool>? panelsWanted = null) => new(_frames, _pings, panel, _focus, Catalog,
         () => _settings, () => _book, () => _yields, new AlertEngine(() => _settings, Catalog, () => _now), _log, _health, () => _now,
-        lookSchedule: schedule);
+        lookSchedule: schedule, panelsWanted: panelsWanted);
+
+    [Fact]
+    public void InAShipThatCannotMine_ThePanelIsNeverLookedFor_ButPingsAreStillReadEveryTick()
+    {
+        var panel = new FakePacedPanel { Reading = RockB() with { Seat = 'A' } };
+        _pings.Readings = [Number(3200, confidence: 0.95)];
+        var pipeline = Paced(panel, new RockLookSchedule(), panelsWanted: () => false);
+        for (var i = 0; i < 10; i++)
+        {
+            var state = pipeline.Tick();
+            Assert.Null(state.Panel);
+            Assert.Single(state.Pings);
+            _now = _now.AddMilliseconds(200);
+        }
+        Assert.Equal(0, panel.Calls);
+        Assert.Equal(10, _pings.Calls);
+    }
+
+    [Fact]
+    public void APanelAlreadyUp_IsStillLookedAt_WhenTheShipTurnsOutNotToMine()
+    {
+        _settings.QualityThreshold = 590;
+        var wanted = true;
+        var panel = new FakePacedPanel { Reading = RockB() with { Seat = 'A' } };
+        var pipeline = Paced(panel, new RockLookSchedule(), () => wanted);
+        for (var i = 0; i < 6; i++) { pipeline.Tick(); _now = _now.AddMilliseconds(200); }
+        Assert.NotNull(pipeline.Tick().Panel);
+        wanted = false;
+        var before = panel.Calls;
+        for (var i = 0; i < 10; i++) { Assert.NotNull(pipeline.Tick().Panel); _now = _now.AddMilliseconds(200); }
+        Assert.True(panel.Calls > before);
+    }
 
     [Fact]
     public void ALookTheReaderRested_IsNotAMiss_SoTheHeldPanelStays()

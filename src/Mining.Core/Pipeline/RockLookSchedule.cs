@@ -37,8 +37,10 @@ public sealed class RockLookSchedule
     /// <summary>Whether the reader may rest between searches on the next look (only with no panel up and no quick look owed).</summary>
     public bool MayRest => !PanelUp && !Quick;
 
-    /// <summary>True when this tick gets no full look: a panel is up, no re-look is owed and its wait has not passed.</summary>
-    public bool Skip(DateTime now) => PanelUp && !Quick && !Settling && _last is { } last && now - last < PanelUpWait;
+    /// <summary>True when this tick gets no full look: a panel is up, no re-look is owed and its wait has not passed; or none is up and
+    /// <paramref name="panelsWanted"/> is false (the player sits in a ship that cannot mine, <see cref="Mining.Core.Logging.ShipPanels"/>).</summary>
+    public bool Skip(DateTime now, bool panelsWanted = true) =>
+        PanelUp ? !Quick && !Settling && _last is { } last && now - last < PanelUpWait : !panelsWanted;
 
     /// <summary>A full look was made at <paramref name="now"/>: what it found.</summary>
     /// <param name="figuresRead">At least one of the panel's figures was read.</param>
