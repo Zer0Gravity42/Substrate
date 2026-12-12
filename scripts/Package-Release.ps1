@@ -64,6 +64,8 @@ if (-not $AllowMissingModels) {
     if (-not (Test-Path $models) -or -not (Get-ChildItem $models -Recurse -File | Select-Object -First 1)) {
         throw "The build output has no models folder (or it is empty): $models"
     }
+    # The refinery terminal reader reads its fields with the line model: without it a new player gets no refinery reading.
+    if (-not (Test-Path (Join-Path $models 'textline'))) { throw "The build output has no models\textline (the line model): $models" }
 }
 
 # Debug symbols stay out of the zip (smaller download).

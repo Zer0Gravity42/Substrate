@@ -30,8 +30,7 @@ Replay (cycles the PNG screenshots in a folder; no game needed):
 Replay options: `--ui-height <px>` (replay assumes a 2160 px UI; set another) or `--ui-height own`
 (use each screenshot's own height); `--overlay-debug` (overlay in a normal window over the replayed
 frame); `--overlay-shots <folder>` (also saves one composite PNG per distinct frame);
-`--settings <file>` (use that settings file); `--fonts <folder>` (read the Blender Pro fonts from
-that folder, e.g. `tools/webfonts`, instead of the app's fonts folder). These only apply with `--replay`. A bad argument starts live mode and shows the
+`--settings <file>` (use that settings file). These only apply with `--replay`. A bad argument starts live mode and shows the
 error in the app window.
 
 Replay reads each screenshot twice (values show only when two reads agree, see Reader state), so it
@@ -107,8 +106,7 @@ the screen, not a ping, and is ignored for the next minute.
 Panels are read by the shape reader, with the line model reading the names and settling the volume: a rock under
 one SCU prints "512.75m SCU" (milli-SCU), which the numeral shapes cannot see.
 
-Start-up loads the models and builds the font templates in the background (about a second); the Reader lines
-say "starting" meanwhile.
+Start-up loads the models in the background (about a second); the Reader lines say "starting" meanwhile.
 ## Hotkeys
 
 Global hotkeys, active from start-up (defaults shown; change them in the app window's **Hotkeys**
