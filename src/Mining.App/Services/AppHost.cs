@@ -326,7 +326,7 @@ public sealed class AppHost : IDisposable
                 var recorder = _recorder;
                 // The ship the log names (else the loadout's ship) gives a known HUD colour; other ships are sampled.
                 var hud = _hud = new HudColourTracker(new ShipChangeDetector(ShipChangeDetector.DefaultRegion, uiHeight),
-                    () => _logSeatShip ?? Mining.Core.Loadout.Fleet.Active(_settings.Snapshot())?.ShipType ?? _settings.Snapshot().LoadoutShip);
+                    () => _logShipClass ?? Mining.Core.Loadout.Fleet.Active(_settings.Snapshot())?.ShipType ?? _settings.Snapshot().LoadoutShip);
                 OverlayState Tick()
                 {
                     var state = recorder.Tick();
