@@ -75,7 +75,8 @@ public sealed class GearCatalog
     public static bool SameName(string? a, string? b) =>
         a is not null && b is not null && string.Equals(Plain(a), Plain(b), StringComparison.OrdinalIgnoreCase);
 
-    private static string Plain(string s)
+    /// <summary>The name trimmed and without accents.</summary>
+    internal static string Plain(string s)
     {
         var sb = new StringBuilder(s.Length);
         foreach (var c in s.Trim().Normalize(NormalizationForm.FormD))

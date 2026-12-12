@@ -115,6 +115,36 @@ public static class Fleet
         return true;
     }
 
+    /// <summary>
+    /// The gear table's ship type that a ship from Game.log names, as a class ("GAMA_Hyun") or as the crew channel's name ("Gatac
+    /// Hyun"), both "Gatac Hyūn": the type whose name without its
+    /// maker is one or more whole parts of the class, accents ignored. Null for a ship the table does not have (a scout, a hauler).
+    /// </summary>
+    public static string? TypeOfLogClass(string? logClass, IEnumerable<string> shipTypes)
+    {
+        ArgumentNullException.ThrowIfNull(shipTypes);
+        if (string.IsNullOrWhiteSpace(logClass)) return null;
+        var parts = "_" + GearCatalog.Plain(logClass).Replace(' ', '_') + "_";
+        return shipTypes.FirstOrDefault(t => GearCatalog.Plain(ShortType(t)).Replace(' ', '_') is { Length: > 0 } model
+            && parts.Contains("_" + model + "_", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Makes a ship of <paramref name="shipType"/> the active one, for the ship the game says the player is in: nothing when the
+    /// active ship is already of that type, else the first saved ship of it, else a new one with the type's stock gear. The ship
+    /// being left keeps its rig. Returns whether the active ship changed.
+    /// </summary>
+    public static bool SelectForType(Settings s, string? shipType)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        if (string.IsNullOrWhiteSpace(shipType)) return false;
+        if (GearCatalog.SameName(Active(s)?.ShipType ?? s.LoadoutShip, shipType)) return false;
+        if (s.Fleet?.FirstOrDefault(f => GearCatalog.SameName(f.ShipType, shipType)) is { } saved)
+            return Select(s, saved.Id);
+        Add(s, shipType, null);
+        return true;
+    }
+
     /// <summary>Takes a ship out. When it was the active one the first remaining ship takes over; with none left the Loadout is cleared.</summary>
     public static bool Remove(Settings s, string? id)
     {

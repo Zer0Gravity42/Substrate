@@ -126,6 +126,28 @@ public sealed partial class MainViewModel
         AfterFleetChange();
     }
 
+    private string? _logShipType;
+
+    /// <summary>
+    /// The ship Game.log says the player is in (its class, "GAMA_Hyun", or the crew channel's name for it): the first time the log
+    /// names a ship of a type, a saved ship of that type becomes the active one, or one with stock gear is added. Only a change of
+    /// ship type in the log does this, so a ship picked by hand stands until the log names another. A ship with no mining gear in
+    /// the table changes nothing, but counts as a change. UI thread.
+    /// </summary>
+    public void ShipFromLog(string? logClass)
+    {
+        if (string.IsNullOrWhiteSpace(logClass)) return;
+        var type = Fleet.TypeOfLogClass(logClass, _gear.Ships.Select(s => s.Name));
+        if (type is null ? _logShipType is null : GearCatalog.SameName(type, _logShipType)) return;
+        _logShipType = type;
+        if (type is null) return;
+        if (GearCatalog.SameName(Fleet.Active(_get())?.ShipType ?? _get().LoadoutShip, type)) return;
+        Change(s => Fleet.SelectForType(s, type));
+        AfterFleetChange();
+        if (Fleet.Active(_get()) is { } now)
+            Notify($"Loadout switched to {Fleet.DisplayName(now)}: the game says you are in it.");
+    }
+
     private void AfterFleetChange()
     {
         _editSeat = 0;

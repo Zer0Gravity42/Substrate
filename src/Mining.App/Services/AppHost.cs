@@ -798,7 +798,13 @@ public sealed class AppHost : IDisposable
                 if (info.Build is { } build) _gameBuild = build;
                 ViewModel.GameSeen(info);
             }
-            if (t.IsCompletedSuccessfully && t.Result.Ship is { Leaving: false } ship) _logShipClass = ship.Class;
+            if (t.IsCompletedSuccessfully && t.Result.Ship is { Leaving: false } ship)
+            {
+                _logShipClass = ship.Class;
+                // The Loadout follows the ship the log names (once per change of ship, so a pick by hand stands).
+                var named = ship.Class;
+                Post(() => ViewModel.ShipFromLog(named));
+            }
             TakeRefineryCompletions();
         }), TaskScheduler.Default);
     }
