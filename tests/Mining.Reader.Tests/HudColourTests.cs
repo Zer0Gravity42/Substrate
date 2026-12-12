@@ -264,8 +264,8 @@ public class HudColourTests(ITestOutputHelper output)
         Assert.Null(KnownShipColours.ByShipLabel("unknown"));
         Assert.Null(KnownShipColours.ByShipLabel(""));
         Assert.Null(KnownShipColours.ByShipLabel(null));
-        Assert.Equal(Indigo, KnownShipColours.ByShipLabel("GATAC HYUN"));
-        Assert.Equal(Indigo, KnownShipColours.ByShipLabel("Gatac Hyun"));
+        Assert.Equal(KnownShipColours.GatacHyun, KnownShipColours.ByShipLabel("GATAC HYUN"));
+        Assert.Equal(KnownShipColours.GatacHyun, KnownShipColours.ByShipLabel("Gatac Hyun"));
         Assert.Equal(KnownShipColours.Default, KnownShipColours.ByShipLabel("Argo MOLE"));
         // The Argo orange, measured with the sampler on the four Argo tag fixtures (median; see task-19-report.md).
         Assert.Equal(new Rgb(213, 128, 55), KnownShipColours.Default);
@@ -289,11 +289,18 @@ public class HudColourTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void The_hyun_colour_is_the_cobalt_measured_on_the_hyun_tags()
+    {
+        // The sampler's reading of the Hyun tag captures capture-20261203-044353 (#5E68FF) and -044409 (#6170FF): their median.
+        Assert.Equal(new Rgb(0x60, 0x6C, 0xFF), KnownShipColours.GatacHyun);
+    }
+
+    [Fact]
     public void Tracker_uses_the_ship_label_before_the_default()
     {
         var t = new HudColourTracker(new ShipChangeDetector(ShipChangeDetector.DefaultRegion), () => "Gatac Hyun");
-        Assert.Equal(Indigo, t.Current);
-        Assert.Equal(Indigo, t.Observe(Fill(200, 60, Sky), [new PixelRect(105, 25, 32, 10)]));
+        Assert.Equal(KnownShipColours.GatacHyun, t.Current);
+        Assert.Equal(KnownShipColours.GatacHyun, t.Observe(Fill(200, 60, Sky), [new PixelRect(105, 25, 32, 10)]));
     }
 
     [Fact]
@@ -303,8 +310,8 @@ public class HudColourTests(ITestOutputHelper output)
         var t = new HudColourTracker(new ShipChangeDetector(ShipChangeDetector.DefaultRegion), () => "GAMA_Hyun");
         var (f, tag) = BoxFrame(new Rgb(0, 127, 176));
 
-        Assert.Equal(Indigo, t.Observe(f, [tag]));
-        Assert.Equal(Indigo, t.Current);
+        Assert.Equal(KnownShipColours.GatacHyun, t.Observe(f, [tag]));
+        Assert.Equal(KnownShipColours.GatacHyun, t.Current);
     }
 
     [Fact]
@@ -312,7 +319,7 @@ public class HudColourTests(ITestOutputHelper output)
     {
         var label = "GAMA_Hyun";
         var t = new HudColourTracker(new ShipChangeDetector(ShipChangeDetector.DefaultRegion), () => label);
-        Assert.Equal(Indigo, t.Current);
+        Assert.Equal(KnownShipColours.GatacHyun, t.Current);
 
         label = "ARGO_MOLE";
 
