@@ -61,9 +61,7 @@ public sealed class AppHost : IDisposable
     private readonly Mining.Core.Logging.GameLogShipWatcher _shipWatcher = new();
     /// <summary>The class of the ship the log last named as the player's own (null until it does); read on the read thread, set on the UI thread.</summary>
     private volatile string? _logShipClass;
-    /// <summary>The ship the log last had the player boarding or acting in, as the crew channel or the ship class names it (null until it does).</summary>
-    private volatile string? _logSeatShip;
-    /// <summary>The player is in that ship: the crew channel was joined or a route picked, and not since left, released or the main menu.</summary>
+    /// <summary>The player is in that ship's seat: the log named it, and has not since shown the controls let go (the reference's inSeat).</summary>
     private volatile bool _logInSeat;
     private string? _liveFolder;
     private bool _logScanBusy;
@@ -320,7 +318,7 @@ public sealed class AppHost : IDisposable
                 var pipeline = new ReadingPipeline(_frames, pingReader, readers.PanelReader, probe, catalog, TickSettings,
                     () => _prices.Cached, () => _yields.Cached, new AlertEngine(TickSettings, catalog), _log, health, () => DateTime.Now,
                     () => _prices.MarketCached, OreQualities.Default, new RockLookSchedule(),
-                    () => Mining.Core.Logging.ShipPanels.Wanted(_logSeatShip, _logInSeat));
+                    () => Mining.Core.Logging.ShipPanels.Wanted(_logShipClass, _logInSeat));
                 // Replay loops the folder: alert sounds play on the first pass only.
                 Func<OverlayState> read = source is ReplayFrameSource replaySource
                     ? () => ReplayAlerts.FirstPassOnly(pipeline.Tick(), replaySource.LastPass)
@@ -803,14 +801,9 @@ public sealed class AppHost : IDisposable
                 if (info.Build is { } build) _gameBuild = build;
                 ViewModel.GameSeen(info);
             }
-            if (t.IsCompletedSuccessfully)
-            {
-                var seat = _shipWatcher.Seat;
-                _logSeatShip = seat.Ship;
-                _logInSeat = seat.InSeat;
-            }
             if (t.IsCompletedSuccessfully && t.Result.Ship is { } own)
             {
+                _logInSeat = !own.Leaving;
                 if (!own.Leaving) _logShipClass = own.Class;
             }
             TakeRefineryCompletions();
