@@ -66,7 +66,7 @@ Later versions install from inside the app (see Updates).
   </tr>
   <tr>
     <td align="center"><img src="docs/readme/icons/cannot-break.svg" width="24" alt=""></td>
-    <td>A can-break or cannot-break pill on each rock, worked out from your saved ship and heads. The game's own difficulty badge is not used.</td>
+    <td>A can-break or cannot-break pill on each rock, worked out from your saved ship and heads: one head alone, then a gadget, then as many lasers as it takes, named in the pill. A rock that is close says borderline. The game's own difficulty badge is not used.</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/readme/icons/alert-bell.svg" width="24" alt=""></td>
@@ -86,7 +86,7 @@ Later versions install from inside the app (see Updates).
   </tr>
   <tr>
     <td align="center"><img src="docs/readme/icons/blueprints.svg" width="24" alt=""></td>
-    <td>In the app window: a blueprints page. Search them, see what each one needs, and filter to the ones you own. Ownership comes from the "Received Blueprint" lines in your game log, and nothing else from the log is kept.</td>
+    <td>In the app window: a blueprints page. Search them, see what each one needs, and filter to the ones you own. Ownership comes from the "Received Blueprint" lines in your game log, and nothing else from the log is kept. If the game is installed outside the usual folders, choose its folder in Settings.</td>
   </tr>
   <tr>
     <td></td>

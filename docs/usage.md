@@ -67,6 +67,15 @@ Everything the app writes or loads at run time is under `%LOCALAPPDATA%\MiningOv
 | `stats.json` | Your own mining counts (Your stats in Settings). While stats sharing is on it also holds what has been gathered for the next summary. |
 | `stats-outbox\` | Stats summaries waiting to be sent. Only there while sharing is on; switching it off deletes the folder. |
 
+### The game's own folder
+
+The app reads the game's `Game.log` (and the saved logs beside it) for your blueprints, your ship and the system you are in. It looks for the
+`LIVE`, `PTU`, `EPTU`, `TECH-PREVIEW` and `HOTFIX` folders under `Program Files\Roberts Space Industries\StarCitizen`,
+`Roberts Space Industries\StarCitizen` and `Games\StarCitizen` on every fixed drive, and uses the one whose log was written last.
+If the game is installed anywhere else, the app window says its files were not found: use **Choose game folder** there, or in
+Settings > Reader, and pick the `StarCitizen` folder (or its `LIVE` or `PTU` folder). The choice is saved in `settings.json` as
+`gameFolder`. **Use the usual places** clears it. A chosen folder with no game log in it is ignored and the usual places are searched.
+
 ## Font
 
 The overlay uses Blender Pro, the game's HUD font, when these files exist:
