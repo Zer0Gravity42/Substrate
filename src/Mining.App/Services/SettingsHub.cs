@@ -46,6 +46,7 @@ public static class SettingsCopy
             ShowBreakPill = s.ShowBreakPill,
             ReadRefineryTerminal = s.ReadRefineryTerminal,
             ScanIncludesHead = s.ScanIncludesHead,
+            GameFolder = s.GameFolder,
             BreakMode = s.BreakMode,
             CountActiveModules = s.CountActiveModules,
             CheckForUpdates = s.CheckForUpdates,
@@ -98,6 +99,7 @@ public static class SettingsValidation
         if (!TrainingCapture.IsValidFov(s.TrainingFov))
             s.TrainingFov = TrainingCapture.DefaultFov;
         s.TrainingFolder = string.IsNullOrWhiteSpace(s.TrainingFolder) ? TrainingCapture.DefaultFolder : s.TrainingFolder.Trim();
+        s.GameFolder = (s.GameFolder ?? "").Trim();
     }
 
     private static void DropNonFinite(Dictionary<string, double>? values)

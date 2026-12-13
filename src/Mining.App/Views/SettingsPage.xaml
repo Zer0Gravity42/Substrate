@@ -264,6 +264,12 @@
                         <StackPanel>
                             <TextBlock Text="GAME AND READER" Style="{StaticResource Label}" />
                             <TextBlock Text="{Binding GameFolderText}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="Choose game folder…" Command="{Binding ChooseGameFolderCommand}" Margin="0,0,6,0"
+                                        ToolTip="Pick the StarCitizen folder, or its LIVE or PTU folder, when the game is installed somewhere else" />
+                                <Button Content="Use the usual places" Command="{Binding ClearGameFolderCommand}" IsEnabled="{Binding HasGameFolderChoice}" />
+                            </StackPanel>
+                            <TextBlock Text="Only needed when the game is installed in a place the app does not look." Style="{StaticResource Hint}" Margin="0,4,0,0" />
                             <TextBlock Text="Run the game in borderless windowed. If reading fails, try the game's default FOV, 86." Style="{StaticResource Hint}" Margin="0,6,0,0" />
                             <TextBlock Text="READER" Style="{StaticResource Caption}" Margin="0,12,0,4" />
                             <TextBlock Text="{Binding HealthText}" ToolTip="{Binding HealthDetail}" />

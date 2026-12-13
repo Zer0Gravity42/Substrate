@@ -233,6 +233,12 @@ public sealed class Settings
     public bool CaptureScreenCopy { get; set; }
 
     /// <summary>
+    /// The game folder the player picked on the Settings page: the StarCitizen folder, or its LIVE or PTU folder, for a game installed
+    /// somewhere the app does not look. Blank (the default) searches the usual places.
+    /// </summary>
+    public string GameFolder { get; set; } = "";
+
+    /// <summary>
     /// Set once <see cref="AutoTrainingCapture"/> and <see cref="SendFrames"/> have been switched on for this install. Files
     /// saved while both defaulted to off never had a choice recorded, so the first load turns them on (the tester opts out
     /// from then on, and that choice is kept).

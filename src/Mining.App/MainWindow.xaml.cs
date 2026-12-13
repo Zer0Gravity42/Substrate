@@ -60,6 +60,7 @@ public partial class MainWindow : Window
             "This deletes your career, stats and refinery orders stored online for your Discord account, and signs you out. What's on this PC stays. This can't be undone.",
             "Unlink Discord", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
         viewModel.ChooseExportPath = ChooseExportPath;
+        viewModel.ChooseGameFolderPath = ChooseGameFolder;
         viewModel.RevealRequested = Reveal;
         // Enter commits a text field (they save on losing focus).
         AddHandler(KeyDownEvent, new KeyEventHandler(OnKeyDown), handledEventsToo: true);
@@ -138,6 +139,12 @@ public partial class MainWindow : Window
         {
             // Explorer could not start: the line next to the button still says where the files are.
         }
+    }
+
+    private string? ChooseGameFolder()
+    {
+        var dialog = new OpenFolderDialog { Title = "Choose the Star Citizen folder (or its LIVE or PTU folder)" };
+        return dialog.ShowDialog(this) == true ? dialog.FolderName : null;
     }
 
     private string? ChooseExportPath()

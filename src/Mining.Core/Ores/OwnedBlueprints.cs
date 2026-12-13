@@ -157,18 +157,46 @@ public sealed partial class OwnedBlueprintBook
     public static string? FindLiveFolder(IEnumerable<string>? roots = null)
     {
         var drives = roots ?? DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.RootDirectory.FullName);
+        var parents = new[] { @"Program Files\Roberts Space Industries\StarCitizen", @"Roberts Space Industries\StarCitizen", @"Games\StarCitizen" };
+        return NewestChannel(drives.SelectMany(drive => parents.SelectMany(parent => Channels.Select(channel => Path.Combine(drive, parent, channel)))));
+    }
+
+    /// <summary>
+    /// The game folder the player chose on the Settings page (the StarCitizen folder, or its LIVE or PTU folder). It is the folder
+    /// itself when it holds Game.log, else the channel folder whose log was written last. Null when the choice is blank, missing, or
+    /// holds no channel folder, so the usual places are searched instead.
+    /// </summary>
+    public static string? ChosenFolder(string? chosen)
+    {
+        if (string.IsNullOrWhiteSpace(chosen)) return null;
+        try
+        {
+            var folder = Path.GetFullPath(chosen.Trim());
+            if (!Directory.Exists(folder)) return null;
+            if (File.Exists(Path.Combine(folder, "Game.log"))) return folder;
+            return NewestChannel(Channels.Select(channel => Path.Combine(folder, channel)));
+        }
+        catch (Exception e) when (e is ArgumentException or IOException or NotSupportedException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The game folder to read: the player's choice when it holds a game log (see <see cref="ChosenFolder"/>), else the usual places.</summary>
+    public static string? ResolveLiveFolder(string? chosen) => ChosenFolder(chosen) ?? FindLiveFolder();
+
+    /// <summary>Of these folders that exist, the one whose Game.log was written last; with no logs, the first one.</summary>
+    private static string? NewestChannel(IEnumerable<string> folders)
+    {
         string? best = null;
         var bestTime = DateTime.MinValue;
-        foreach (var drive in drives)
-            foreach (var parent in new[] { @"Program Files\Roberts Space Industries\StarCitizen", @"Roberts Space Industries\StarCitizen", @"Games\StarCitizen" })
-                foreach (var channel in Channels)
-                {
-                    var folder = Path.Combine(drive, parent, channel);
-                    if (!Directory.Exists(folder)) continue;
-                    var log = Path.Combine(folder, "Game.log");
-                    var time = File.Exists(log) ? File.GetLastWriteTimeUtc(log) : DateTime.MinValue;
-                    if (best is null || time > bestTime) (best, bestTime) = (folder, time);
-                }
+        foreach (var folder in folders)
+        {
+            if (!Directory.Exists(folder)) continue;
+            var log = Path.Combine(folder, "Game.log");
+            var time = File.Exists(log) ? File.GetLastWriteTimeUtc(log) : DateTime.MinValue;
+            if (best is null || time > bestTime) (best, bestTime) = (folder, time);
+        }
         return best;
     }
 

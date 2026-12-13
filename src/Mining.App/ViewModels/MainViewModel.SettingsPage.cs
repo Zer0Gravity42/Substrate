@@ -40,6 +40,7 @@ public sealed class QualityOverrideRow : ObservableObject
 public sealed partial class MainViewModel
 {
     private ICommand? _selectThemeCommand, _addQualityOverrideCommand, _removeQualityOverrideCommand, _openDataFolderCommand;
+    private ICommand? _chooseGameFolderCommand, _clearGameFolderCommand;
     private string? _liveFolder;
 
     // ---------------------------------------------------------------- appearance
@@ -135,7 +136,33 @@ public sealed partial class MainViewModel
 
     public string GameFolderText => _liveFolder is { } live
         ? $"Game log: {live}"
-        : "Game log not found yet: start Star Citizen once and the app finds it.";
+        : "Game log not found yet: start Star Citizen once, or choose the game folder below.";
+
+    /// <summary>Asks the window for the game folder the player picks; null when they cancel.</summary>
+    public Func<string?>? ChooseGameFolderPath { get; set; }
+
+    public bool HasGameFolderChoice => !string.IsNullOrEmpty(_get().GameFolder);
+
+    public ICommand ChooseGameFolderCommand => _chooseGameFolderCommand ??= new RelayCommand(ChooseGameFolder);
+
+    public ICommand ClearGameFolderCommand => _clearGameFolderCommand ??= new RelayCommand(() => SetGameFolder(""));
+
+    private void ChooseGameFolder()
+    {
+        if (ChooseGameFolderPath?.Invoke() is { } folder)
+            SetGameFolder(folder);
+    }
+
+    /// <summary>Saves the choice, shows the game line for it, and reads the game log again straight away.</summary>
+    private void SetGameFolder(string folder)
+    {
+        Change(s => s.GameFolder = folder);
+        if (folder.Length > 0 && Mining.Core.Ores.OwnedBlueprintBook.ChosenFolder(folder) is null)
+            Notify("No Star Citizen game log in that folder; the usual places are searched instead.");
+        LiveFolder = Mining.Core.Ores.OwnedBlueprintBook.ResolveLiveFolder(_get().GameFolder);
+        Raise(nameof(HasGameFolderChoice));
+        RescanOwned();
+    }
 
     /// <summary>The app's own folder (settings, session logs, refinery orders).</summary>
     public string DataFolder { get; set; } = Services.AppPaths.Default.Root;

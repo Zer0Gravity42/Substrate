@@ -172,4 +172,40 @@ public class OwnedBlueprintTests : IDisposable
         Directory.CreateDirectory(ptu);
         Assert.Equal(ptu, OwnedBlueprintBook.FindLiveFolder([_dir]));
     }
+
+    [Fact]
+    public void A_chosen_channel_folder_that_holds_a_log_is_used_as_it_is()
+    {
+        var live = Path.Combine(_dir, "Games", "StarCitizen", "LIVE");
+        Directory.CreateDirectory(live);
+        File.WriteAllText(Path.Combine(live, "Game.log"), "log");
+        Assert.Equal(live, OwnedBlueprintBook.ChosenFolder(live));
+        Assert.Equal(live, OwnedBlueprintBook.ResolveLiveFolder(live));
+    }
+
+    [Fact]
+    public void A_chosen_install_folder_uses_its_channel_whose_log_was_written_last()
+    {
+        var root = Path.Combine(_dir, "Games", "StarCitizen");
+        var live = Path.Combine(root, "LIVE");
+        var ptu = Path.Combine(root, "PTU");
+        Directory.CreateDirectory(live);
+        Directory.CreateDirectory(ptu);
+        File.WriteAllText(Path.Combine(live, "Game.log"), "old");
+        File.WriteAllText(Path.Combine(ptu, "Game.log"), "new");
+        File.SetLastWriteTimeUtc(Path.Combine(live, "Game.log"), new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
+        File.SetLastWriteTimeUtc(Path.Combine(ptu, "Game.log"), new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc));
+        Assert.Equal(ptu, OwnedBlueprintBook.ChosenFolder(root));
+    }
+
+    [Fact]
+    public void A_choice_with_no_game_log_is_not_used_so_the_usual_places_are_searched()
+    {
+        var empty = Path.Combine(_dir, "nothing-here");
+        Directory.CreateDirectory(empty);
+        Assert.Null(OwnedBlueprintBook.ChosenFolder(null));
+        Assert.Null(OwnedBlueprintBook.ChosenFolder("   "));
+        Assert.Null(OwnedBlueprintBook.ChosenFolder(Path.Combine(_dir, "missing")));
+        Assert.Null(OwnedBlueprintBook.ChosenFolder(empty));
+    }
 }

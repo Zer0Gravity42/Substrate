@@ -100,9 +100,12 @@ public sealed class AppHost : IDisposable
     private volatile string? _logPlace;
     private readonly Mining.Core.Career.CareerTracker _career;
 
+    /// <summary>The game's channel folder: the one the player picked in Settings, else found in the usual places (see <see cref="Mining.Core.Ores.OwnedBlueprintBook.ResolveLiveFolder"/>).</summary>
+    private string? LiveGameFolder() => Mining.Core.Ores.OwnedBlueprintBook.ResolveLiveFolder(_settings.Snapshot().GameFolder);
+
     /// <summary>True when the game's log was written to in the last ten minutes, that is, the game is running and the log is this session's.</summary>
-    private static bool LogIsLive() =>
-        Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder() is { } live
+    private bool LogIsLive() =>
+        LiveGameFolder() is { } live
         && DateTime.UtcNow - File.GetLastWriteTimeUtc(Path.Combine(live, "Game.log")) < TimeSpan.FromMinutes(10);
     private int _frameWidth;
     private int _frameHeight;
@@ -200,13 +203,13 @@ public sealed class AppHost : IDisposable
         if (!IsReplay)
         {
             // Reads only the "Received Blueprint" lines of the game's own log, off the UI thread; the page updates when done.
-            ViewModel.ScanOwned = () => Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder() is { } live ? owned.Scan(live) : null;
+            ViewModel.ScanOwned = () => LiveGameFolder() is { } live ? owned.Scan(live) : null;
             _owned = owned;
             _logScanBusy = true;
             // The same first look finds the last system the log names; it only fills the picker when you have not set one.
             _ = Task.Run(() =>
             {
-                var live = Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder();
+                var live = LiveGameFolder();
                 owned.Scan(live ?? "");
                 if (live is not null && Mining.Core.Logging.GameLogBuild.ReadInfo(live) is { } info)
                 {
@@ -782,7 +785,7 @@ public sealed class AppHost : IDisposable
         if (_owned is not { } owned || _logScanBusy) return;
         // Not installed (or on a drive not looked at yet): try again about once a minute rather than every poll.
         // looked for again now and then, not only until found: a channel folder can be renamed or another one played (LIVE, PTU...)
-        if (_logPolls++ % 12 == 0) _liveFolder = Mining.Core.Ores.OwnedBlueprintBook.FindLiveFolder();
+        if (_logPolls++ % 12 == 0) _liveFolder = LiveGameFolder();
         if (_liveFolder is not { } live) return;
         if (ViewModel.LiveFolder != live) ViewModel.LiveFolder = live; // the Settings page's game line
         _logScanBusy = true;
