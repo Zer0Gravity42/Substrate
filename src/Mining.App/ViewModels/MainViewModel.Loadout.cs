@@ -165,32 +165,11 @@ public sealed partial class MainViewModel
         set { Change(s => s.ScanIncludesHead = value); Raise(); RaiseLoadout(); }
     }
 
-    /// <summary>The break verdict looks at the best single head (solo). The radio pair on the Settings page binds to these two.</summary>
-    public bool BreakSolo
-    {
-        get => _get().BreakMode == BreakMode.Solo;
-        set { if (value) SetBreakMode(BreakMode.Solo); }
-    }
-
-    /// <summary>The break verdict looks at the heads needed together (the whole crew).</summary>
-    public bool BreakCrew
-    {
-        get => _get().BreakMode == BreakMode.Crew;
-        set { if (value) SetBreakMode(BreakMode.Crew); }
-    }
-
     /// <summary>Counts active modules (Surge and the like) as fired in the break verdict.</summary>
     public bool CountActiveModules
     {
         get => _get().CountActiveModules;
         set { Change(s => s.CountActiveModules = value); Raise(); RaiseLoadout(); }
-    }
-
-    private void SetBreakMode(BreakMode mode)
-    {
-        Change(s => s.BreakMode = mode);
-        Raise(nameof(BreakSolo), nameof(BreakCrew));
-        RaiseLoadout();
     }
 
     private void TakeRockFromScan()
@@ -295,12 +274,12 @@ public sealed partial class MainViewModel
                 lines.Add(b.HoldPercent is { } h ? HoldLine(h) : "");
             else if (b.HeadsNeeded is not { } n)
                 lines.Add("No head of yours gets through this rock's resistance.");
-            else if (_plan?.Mode == BreakMode.Solo && n > 1 && n <= HeadSlots.Count)
-                lines.Add($"One head is not enough: {n.ToString(Inv)} like your best one would break it (switch to Whole crew).");
             else
                 lines.Add($"It would take {n.ToString(Inv)} heads like your best one.");
             if (b.LinearCanBreak != (b.Through >= b.Drain))
                 lines.Add(BreakWording.UnsureExplanation);
+            if (_plan?.Options is { Count: > 1 } options)
+                lines.AddRange(options.Skip(1).Select(o => "Also possible: " + BreakWording.Describe(o, RockRig.SeatLabels(_get(), _gear))));
             if (_plan?.WithoutActive is { } without)
                 lines.Add(without.CanBreak && without.HoldPercent is { } wh
                     ? $"Without active modules: hold near {Math.Min(100, wh).ToString("0", Inv)} %."
@@ -338,7 +317,6 @@ public sealed partial class MainViewModel
 
     /// <summary>A ship with two or three numbered head seats names them by where they are: Left and Right, or Left, Right and Middle.</summary>
     internal static string SeatLabel(string name, int seatCount, int index) => SeatNames.Label(name, seatCount, index);
-
 
     private void BuildHeadSlots()
     {
@@ -426,7 +404,7 @@ public sealed partial class MainViewModel
             if (CurrentSetups().Count == 0) return "";
             var r = ReachResistance;
             var max = Reach(r);
-            var who = _get().BreakMode == BreakMode.Solo && HeadSlots.Count > 1 ? " with one head" : "";
+            var who = "";
             return max <= 0
                 ? $"Nothing breaks at {r.ToString("0.#", Inv)} % resistance{who}"
                 : $"Breaks up to {ReachText(max)} at {r.ToString("0.#", Inv)} % resistance{who}";

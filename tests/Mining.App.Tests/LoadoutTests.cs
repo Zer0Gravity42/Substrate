@@ -91,7 +91,7 @@ public class LoadoutTests
     public void A_MOLE_rock_every_head_breaks_alone_is_judged_with_the_middle_head()
     {
         var vm = Vm();
-        vm.BreakSolo = true;
+        _settings.BreakMode = BreakMode.Solo;
         vm.LoadoutShip = "MOLE"; // three Arbor MH2 heads, all the same
         vm.RockMassText = "5000";
         vm.RockResistanceText = "10";
@@ -113,17 +113,17 @@ public class LoadoutTests
     }
 
     [Fact]
-    public void Solo_on_a_three_head_ship_says_one_head_is_not_enough_and_how_many_would_be()
+    public void Solo_on_a_three_head_ship_says_how_many_heads_it_would_take()
     {
         var vm = Vm();
         vm.LoadoutShip = "MOLE";
-        vm.BreakSolo = true;
+        _settings.BreakMode = BreakMode.Solo;
         vm.RockMassText = "20000"; // drains 4,000; one MH2 gets 2,900 through at 0 %
         vm.RockResistanceText = "0";
         Assert.Equal("CANNOT BREAK", vm.VerdictText);
         Assert.Contains("one head gets", vm.VerdictLines[0], StringComparison.Ordinal);
-        Assert.Contains(vm.VerdictLines, l => l.Contains("One head is not enough", StringComparison.Ordinal) && l.Contains("Whole crew", StringComparison.Ordinal));
-        Assert.DoesNotContain(vm.VerdictLines, l => l.StartsWith("It would take", StringComparison.Ordinal));
+        Assert.DoesNotContain(vm.VerdictLines, l => l.Contains("One head is not enough", StringComparison.Ordinal));
+        Assert.Contains(vm.VerdictLines, l => l == "It would take 2 heads like your best one.");
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public class LoadoutTests
     {
         var vm = Vm();
         vm.LoadoutShip = "MOLE";
-        vm.BreakCrew = true;
+        _settings.BreakMode = BreakMode.Crew;
         vm.RockMassText = "95129";
         vm.RockResistanceText = "86"; // the heads' +25 % makes it 107.5 %: nothing gets through
         Assert.Contains("no power gets through", vm.VerdictLines[0], StringComparison.Ordinal);
@@ -221,7 +221,7 @@ public class LoadoutTests
     {
         var vm = Vm();
         vm.LoadoutShip = "MOLE";
-        vm.BreakCrew = true;
+        _settings.BreakMode = BreakMode.Crew;
         vm.RockMassText = "95129";
         vm.RockResistanceText = "86";
         Assert.EndsWith("stops all their power.", vm.BreakReason);
@@ -267,7 +267,7 @@ public class LoadoutTests
     {
         var vm = Vm();
         vm.LoadoutShip = "MOLE";
-        vm.BreakSolo = true;
+        _settings.BreakMode = BreakMode.Solo;
         Assert.Equal(["0 %", "20 %", "40 %", "60 %", "80 %"], vm.ReachCells.Select(c => c.ResistanceText));
         Assert.Equal("14,500 kg", vm.ReachCells[0].MassText); // one MH2: 2,900 power over 0.2 per kg
         Assert.StartsWith("Breaks up to ", vm.ReachHeadline);
@@ -275,7 +275,7 @@ public class LoadoutTests
         Assert.True(vm.ReachCells[2].IsCurrent);
 
         var solo = vm.ReachCells.Select(c => c.MassText).ToList();
-        vm.BreakCrew = true;
+        _settings.BreakMode = BreakMode.Crew;
         Assert.NotEqual(solo, vm.ReachCells.Select(c => c.MassText).ToList());
 
         vm.RockResistanceText = "20";
@@ -384,12 +384,10 @@ public class LoadoutTests
     public void The_break_settings_write_through_to_the_saved_settings()
     {
         var vm = Vm();
-        Assert.True(vm.BreakSolo);
+        Assert.Equal(BreakMode.Auto, _settings.BreakMode);
 
-        vm.BreakCrew = true;
+        _settings.BreakMode = BreakMode.Crew;
         Assert.Equal(BreakMode.Crew, _settings.BreakMode);
-        Assert.False(vm.BreakSolo);
-        Assert.True(vm.BreakCrew);
 
         vm.CountActiveModules = false;
         Assert.False(_settings.CountActiveModules);
@@ -436,7 +434,7 @@ public class LoadoutTests
     {
         var vm = Vm();
         vm.LoadoutShip = vm.LoadoutShips.First(s => s.Contains("MOLE", StringComparison.OrdinalIgnoreCase));
-        vm.BreakCrew = true;
+        _settings.BreakMode = BreakMode.Crew;
         vm.RockMassText = "8000";
         vm.RockResistanceText = "30";
 
@@ -447,7 +445,8 @@ public class LoadoutTests
         Assert.Equal("Not needed", rows[1].RequiresText);
         Assert.StartsWith("Requires", rows[2].RequiresText, StringComparison.Ordinal);
 
-        vm.BreakSolo = true;
+        _settings.BreakMode = BreakMode.Solo;
+        vm.CountActiveModules = true; // re-plan with the mode just set
         Assert.All(vm.HeadSummaries, r => Assert.StartsWith("Requires", r.RequiresText, StringComparison.Ordinal));
     }
 }

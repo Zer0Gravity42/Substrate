@@ -69,7 +69,7 @@ public static class RockRig
             gadget = null;
         if (s.ScanIncludesHead && setups[0].ResistanceFactor > 0)
             resistance /= setups[0].ResistanceFactor;
-        return BreakPlanner.Plan(mass, resistance, setups, gadget, s.BreakMode, s.CountActiveModules);
+        return BreakPlanner.Plan(mass, resistance, setups, gadget, s.BreakMode, s.CountActiveModules, gear.Gadgets);
     }
 
     /// <summary>

@@ -12,6 +12,8 @@ public static class BreakReach
     {
         ArgumentNullException.ThrowIfNull(heads);
         if (heads.Count == 0) return 0;
+        if (mode == BreakMode.Auto)
+            return Math.Max(MaxMass(heads, resistancePct, BreakMode.Solo, gadget, countActive), MaxMass(heads, resistancePct, BreakMode.Crew, gadget, countActive));
         var usable = countActive ? heads : heads.Select(h => h.WithoutActive()).ToList();
         if (mode == BreakMode.Solo)
             return usable.Max(h => Sure([h], resistancePct, gadget));

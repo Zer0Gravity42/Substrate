@@ -13,23 +13,53 @@ public static class BreakWording
     /// <summary>A break that needs more than one head (a Mole rock one laser cannot break): the pill's orange answer.</summary>
     public static bool NeedsMultiple(BreakPlan plan) => plan.Result.Verdict == BreakVerdict.Yes && plan.Seats.Count > 1;
 
-    /// <summary>The overlay pill: CAN BREAK, NEEDS MULTIPLE LASER, CANNOT BREAK or UNSURE, with the seat when one head is needed.</summary>
-    public static string Pill(BreakPlan plan, IReadOnlyList<string> labels) => plan.Result.Verdict switch
+    /// <summary>A break that one head makes once a gadget is applied: the same orange as <see cref="NeedsMultiple"/>.</summary>
+    public static bool NeedsGadget(BreakPlan plan) => plan.Headline?.Kind == BreakOptionKind.SoloWithGadget;
+
+    /// <summary>The overlay pill: CAN BREAK, NEEDS MULTIPLE LASER, SOLO WITH A GADGET, CANNOT BREAK or UNSURE, with the seat when one head is needed.</summary>
+    public static string Pill(BreakPlan plan, IReadOnlyList<string> labels)
     {
-        BreakVerdict.Yes when NeedsMultiple(plan) => "NEEDS MULTIPLE LASER",
-        BreakVerdict.Yes => "CAN BREAK" + PillSuffix(plan, labels),
-        BreakVerdict.No => "CANNOT BREAK",
-        _ => "UNSURE",
-    };
+        if (plan.Headline is { Kind: BreakOptionKind.SoloWithGadget, Gadget: { } g })
+            return $"SOLO WITH {g.Name.ToUpperInvariant()}";
+        return plan.Result.Verdict switch
+        {
+            BreakVerdict.Yes when NeedsMultiple(plan) => "NEEDS MULTIPLE LASER",
+            BreakVerdict.Yes => "CAN BREAK" + PillSuffix(plan, labels),
+            BreakVerdict.No => "CANNOT BREAK",
+            _ => "UNSURE",
+        };
+    }
 
     /// <summary>The Scan headline: which lasers break the deposit, or that they cannot. Null plan = no verdict yet.</summary>
-    public static string Headline(BreakPlan? plan, IReadOnlyList<string> labels) => plan?.Result.Verdict switch
+    public static string Headline(BreakPlan? plan, IReadOnlyList<string> labels)
     {
-        BreakVerdict.Yes => YesHeadline(plan!, labels),
-        BreakVerdict.No => "LASERS CANNOT BREAK DEPOSIT",
-        BreakVerdict.Unsure => "BREAK UNSURE: THE TWO CALCULATIONS DISAGREE",
-        _ => "NO VERDICT YET",
-    };
+        if (plan?.Headline is { Kind: BreakOptionKind.SoloWithGadget, Gadget: { } g })
+            return $"POSSIBLE TO BREAK SOLO WITH {g.Name.ToUpperInvariant()}";
+        return plan?.Result.Verdict switch
+        {
+            BreakVerdict.Yes => YesHeadline(plan!, labels),
+            BreakVerdict.No => "LASERS CANNOT BREAK DEPOSIT",
+            BreakVerdict.Unsure => "BREAK UNSURE: THE TWO CALCULATIONS DISAGREE",
+            _ => "NO VERDICT YET",
+        };
+    }
+
+    /// <summary>
+    /// One way that breaks the rock, in words for the Scan card: "Breaks solo with the Front head", "Breaks solo with the Front head
+    /// and Sabir", "Needs 2 lasers: Front + Port", "Needs all 3 lasers: Front + Port + Rear".
+    /// </summary>
+    public static string Describe(BreakOption option, IReadOnlyList<string> labels)
+    {
+        var seats = option.Seats.Select(i => labels[i]).ToList();
+        var count = option.Seats.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return option.Kind switch
+        {
+            BreakOptionKind.Solo => $"Breaks solo with the {seats[0]} head",
+            BreakOptionKind.SoloWithGadget => $"Breaks solo with the {seats[0]} head and {option.Gadget?.Name}",
+            BreakOptionKind.Multiple => $"Needs {count} lasers: {string.Join(" + ", seats)}",
+            _ => $"Needs all {count} lasers: {string.Join(" + ", seats)}",
+        };
+    }
 
     private static string PillSuffix(BreakPlan plan, IReadOnlyList<string> labels)
     {

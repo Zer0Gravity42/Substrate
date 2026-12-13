@@ -217,7 +217,7 @@ public static class OverlayPlanner
         return (plan.NeedsActive ? "NEEDS ACTIVE MODULE · " : "") + text + " (EST.)";
     }
 
-    private static string BreakLevel(BreakPlan plan) => BreakWording.NeedsMultiple(plan) ? "Multi" : plan.Result.Verdict switch
+    private static string BreakLevel(BreakPlan plan) => BreakWording.NeedsMultiple(plan) || BreakWording.NeedsGadget(plan) ? "Multi" : plan.Result.Verdict switch
     {
         BreakVerdict.Yes => "Good",
         BreakVerdict.No => "Bad",

@@ -108,6 +108,12 @@ public sealed class SettingsStore
             loaded.PingSize = Settings.PingSizeFromVersion3(loaded.PingSize);
             loaded.Version = 4;
         }
+        // Version 5 drops the solo or whole-crew choice: the break verdict is worked out automatically now.
+        if (loaded.Version < 5)
+        {
+            loaded.BreakMode = Mining.Core.Loadout.BreakMode.Auto;
+            loaded.Version = 5;
+        }
         return Normalise(loaded);
     }
 

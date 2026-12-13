@@ -54,8 +54,6 @@
                     </TextBlock>
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <RadioButton Content="One head (solo)" GroupName="LoadoutMode" IsChecked="{Binding BreakSolo}" Margin="0,0,16,0" />
-                            <RadioButton Content="Whole crew" GroupName="LoadoutMode" IsChecked="{Binding BreakCrew}" Margin="0,0,16,0" />
                             <CheckBox Content="Fire active modules" IsChecked="{Binding CountActiveModules}"
                                       ToolTip="Count Surge and the like as fired" />
                         </StackPanel>

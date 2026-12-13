@@ -16,8 +16,9 @@ public sealed class Settings
     /// 1: before refinery orders were read by default. 2: the one-time switch-on for version 1 files has been made.
     /// 3: the readable-height default moved to 1080, and the one-time move for files on the old 1440 or 2000 has been made.
     /// 4: the ping size scale moved so 100% is the old 75%, and version 3 sizes have been moved onto it.
+    /// 5: the break verdict is automatic (solo, then the crew); a saved solo or crew choice is no longer read.
     /// </summary>
-    public int Version { get; set; } = 4;
+    public int Version { get; set; } = 5;
 
     /// <summary>Ore names, case-insensitive.</summary>
     public HashSet<string> TargetOres { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -130,7 +131,7 @@ public sealed class Settings
     public bool ScanIncludesHead { get; set; }
 
     /// <summary>How the break verdict is worked out: one head on its own (Solo, the default) or the whole crew together.</summary>
-    public Mining.Core.Loadout.BreakMode BreakMode { get; set; } = Mining.Core.Loadout.BreakMode.Solo;
+    public Mining.Core.Loadout.BreakMode BreakMode { get; set; } = Mining.Core.Loadout.BreakMode.Auto;
 
     /// <summary>Counts active modules (Surge and the like) as fired in the break verdict. On by default, as the game runs them.</summary>
     public bool CountActiveModules { get; set; } = true;

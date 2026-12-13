@@ -627,7 +627,7 @@ public sealed class AppHost : IDisposable
             var hud = Mining.Core.Training.ShipForCapture.Decide(seat, _logShipClass, s.LoadoutShip, s.TrainingManufacturer).Manufacturer;
             var mode = _readers?.Setup is { } setup ? "one" : "starting";
             var context = new Mining.Core.Stats.StatsContext(_gameBuild, _logSystem, gear.FindShip(s.LoadoutShip)?.Name, hud, s.TrainingFov,
-                _statsWidth, _statsHeight, mode, s.BreakMode == Mining.Core.Loadout.BreakMode.Crew ? "crew" : "solo",
+                _statsWidth, _statsHeight, mode, s.BreakMode switch { Mining.Core.Loadout.BreakMode.Crew => "crew", Mining.Core.Loadout.BreakMode.Auto => "auto", _ => "solo" },
                 Mining.Core.Stats.StatsLoadout.From(s), reading => Mining.Core.Loadout.RockRig.Verdict(reading, s, gear)?.Verdict);
             stats.Observe(state, context, DateTime.UtcNow);
         }

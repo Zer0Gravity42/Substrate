@@ -48,7 +48,7 @@ public sealed class SettingsTests : IDisposable
         store.Save(s);
         var loaded = store.Load();
 
-        Assert.Equal(4, loaded.Version);
+        Assert.Equal(5, loaded.Version);
         Assert.Equal(650, loaded.QualityThreshold);
         Assert.False(loaded.SoundsOn);
         Assert.True(loaded.SpeakQuality);
@@ -460,7 +460,7 @@ public sealed class SettingsTests : IDisposable
         var loaded = new SettingsStore(_path).Load();
 
         Assert.Equal(expected, loaded.PingSize, 6);
-        Assert.Equal(4, loaded.Version);
+        Assert.Equal(5, loaded.Version);
     }
 
     [Fact]
@@ -574,7 +574,7 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
-    public void Break_mode_and_active_modules_round_trip_and_old_files_default_to_solo_counting_active()
+    public void Break_mode_and_active_modules_round_trip_and_old_files_move_to_auto_counting_active()
     {
         var saved = new Settings { BreakMode = Mining.Core.Loadout.BreakMode.Crew, CountActiveModules = false };
         new SettingsStore(_path).Save(saved);
@@ -585,7 +585,7 @@ public sealed class SettingsTests : IDisposable
 
         File.WriteAllText(_path, "{}");
         var old = new SettingsStore(_path).Load();
-        Assert.Equal(Mining.Core.Loadout.BreakMode.Solo, old.BreakMode);
+        Assert.Equal(Mining.Core.Loadout.BreakMode.Auto, old.BreakMode);
         Assert.True(old.CountActiveModules);
     }
 
@@ -639,7 +639,7 @@ public sealed class SettingsTests : IDisposable
         var loaded = new SettingsStore(_path).Load();
 
         Assert.True(loaded.ReadRefineryTerminal);
-        Assert.Equal(4, loaded.Version);
+        Assert.Equal(5, loaded.Version);
     }
 
     [Fact]
@@ -654,7 +654,7 @@ public sealed class SettingsTests : IDisposable
         var loaded = new SettingsStore(_path).Load();
 
         Assert.Equal(1080, loaded.MinReadableHeight);
-        Assert.Equal(4, loaded.Version);
+        Assert.Equal(5, loaded.Version);
     }
 
     [Fact]

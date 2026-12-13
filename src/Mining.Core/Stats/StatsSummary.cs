@@ -19,7 +19,7 @@ public sealed record StatsEnvironment(string AppVersion, string Windows, int Mon
     {
         ArgumentNullException.ThrowIfNull(s);
         return new StatsEnvironment(appVersion, windows, monitors, displayScale, s.Theme, s.PriceMode.ToString(),
-            s.BreakMode == Loadout.BreakMode.Crew ? "crew" : "solo");
+            s.BreakMode switch { Loadout.BreakMode.Crew => "crew", Loadout.BreakMode.Auto => "auto", _ => "solo" });
     }
 }
 
@@ -262,7 +262,7 @@ public static partial class StatsSummary
         ["badge"] = Safe(r.Badge),
         ["ping"] = r.Ping,
         ["verdict"] = r.Verdict is "can" or "cannot" or "unsure" ? r.Verdict : null,
-        ["breakMode"] = r.BreakMode is "solo" or "crew" ? r.BreakMode : null,
+        ["breakMode"] = r.BreakMode is "solo" or "crew" or "auto" ? r.BreakMode : null,
         ["confident"] = r.Confident,
     };
 

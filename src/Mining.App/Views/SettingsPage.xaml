@@ -182,8 +182,6 @@
                             <CheckBox Content="Show the most profitable ore" IsChecked="{Binding ShowTopLine}" />
                             <CheckBox Content="Show the break pill: CAN BREAK, NEEDS MULTIPLE LASER or CANNOT MINE" IsChecked="{Binding ShowBreakPill}" />
                             <StackPanel Style="{StaticResource Indent}" IsEnabled="{Binding ShowBreakPill}">
-                                <RadioButton Content="One head (solo)" GroupName="BreakMode" IsChecked="{Binding BreakSolo}" />
-                                <RadioButton Content="Whole crew" GroupName="BreakMode" IsChecked="{Binding BreakCrew}" />
                                 <CheckBox Content="Count active modules (Surge and the like) as fired" IsChecked="{Binding CountActiveModules}" />
                             </StackPanel>
                             <CheckBox Content="Show the sell value" IsChecked="{Binding ShowSellValue}" />
