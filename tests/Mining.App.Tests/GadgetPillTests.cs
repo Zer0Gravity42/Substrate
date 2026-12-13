@@ -34,7 +34,7 @@ public class GadgetPillTests
             BreakPlanner.Plan(m, 50, [Head], null, BreakMode.Solo, true)?.Result.Verdict == BreakVerdict.Unsure
             && GadgetAdvisor.Advise(m, 50, 2, [Head], Gadgets, BreakMode.Solo, true)?.Need == GadgetNeed.Settles);
         var pill = Pill(mass);
-        Assert.Equal("UNSURE", pill.Text);
+        Assert.StartsWith("BORDERLINE", pill.Text, StringComparison.Ordinal);
         Assert.Equal("Unsure", pill.Level);
         Assert.Contains("ADVISED", pill.Hold);
     }

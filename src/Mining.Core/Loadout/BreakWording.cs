@@ -7,8 +7,7 @@ namespace Mining.Core.Loadout;
 public static class BreakWording
 {
     /// <summary>Why a rock is UNSURE, in plain words: shown under the headline.</summary>
-    public const string UnsureExplanation = "Break power is worked out in two ways because Star Citizen's math isn't fully known. "
-        + "The two checks disagree, and this rock may be breakable.";
+    public const string UnsureExplanation = "The two checks disagree on this rock. It comes close to the power needed, so it may break.";
 
     /// <summary>A break that needs more than one head (a Mole rock one laser cannot break): the pill's orange answer.</summary>
     public static bool NeedsMultiple(BreakPlan plan) => plan.Result.Verdict == BreakVerdict.Yes && plan.Seats.Count > 1;
@@ -23,10 +22,10 @@ public static class BreakWording
             return $"SOLO WITH {g.Name.ToUpperInvariant()}";
         return plan.Result.Verdict switch
         {
-            BreakVerdict.Yes when NeedsMultiple(plan) => "NEEDS MULTIPLE LASER",
+            BreakVerdict.Yes when NeedsMultiple(plan) => NeedsText(plan, labels),
             BreakVerdict.Yes => "CAN BREAK" + PillSuffix(plan, labels),
             BreakVerdict.No => "CANNOT BREAK",
-            _ => "UNSURE",
+            _ => BorderlineText(plan),
         };
     }
 
@@ -39,7 +38,7 @@ public static class BreakWording
         {
             BreakVerdict.Yes => YesHeadline(plan!, labels),
             BreakVerdict.No => "LASERS CANNOT BREAK DEPOSIT",
-            BreakVerdict.Unsure => "BREAK UNSURE: THE TWO CALCULATIONS DISAGREE",
+            BreakVerdict.Unsure => BorderlineHeadline(plan, labels),
             _ => "NO VERDICT YET",
         };
     }
@@ -60,6 +59,25 @@ public static class BreakWording
             _ => $"Needs all {count} lasers: {string.Join(" + ", seats)}",
         };
     }
+
+    /// <summary>"NEEDS ALL 3 LASERS" when every head is needed, else "NEEDS 2 LASERS · LEFT + MIDDLE".</summary>
+    private static string NeedsText(BreakPlan plan, IReadOnlyList<string> labels)
+    {
+        var count = plan.Seats.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (plan.Seats.Count == labels.Count)
+            return "NEEDS ALL " + count + " LASERS";
+        return "NEEDS " + count + " LASERS · " + string.Join(" + ", plan.Seats.Select(i => labels[i].ToUpperInvariant()));
+    }
+
+    /// <summary>The pill for a rock the two checks disagree on: it is close, so the answer is borderline with every laser the rig would need.</summary>
+    private static string BorderlineText(BreakPlan plan) =>
+        plan.Seats.Count > 1 ? "BORDERLINE · " + plan.Seats.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " LASERS" : "BORDERLINE";
+
+    private static string BorderlineHeadline(BreakPlan plan, IReadOnlyList<string> labels) =>
+        labels.Count == 1 ? "BORDERLINE: THE LASER MAY BREAK IT" :
+        plan.Seats.Count == labels.Count
+            ? "BORDERLINE: ALL " + labels.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " LASERS MAY BREAK IT"
+            : "BORDERLINE: " + plan.Seats.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " LASERS MAY BREAK IT";
 
     private static string PillSuffix(BreakPlan plan, IReadOnlyList<string> labels)
     {

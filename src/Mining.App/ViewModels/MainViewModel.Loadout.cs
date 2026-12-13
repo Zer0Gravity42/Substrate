@@ -236,7 +236,7 @@ public sealed partial class MainViewModel
     {
         BreakVerdict.Yes => "CAN BREAK",
         BreakVerdict.No => "CANNOT BREAK",
-        BreakVerdict.Unsure => "UNSURE",
+        BreakVerdict.Unsure => "BORDERLINE",
         _ => "—",
     };
 

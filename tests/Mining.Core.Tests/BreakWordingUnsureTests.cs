@@ -14,13 +14,12 @@ public class BreakWordingUnsureTests
     [Fact]
     public void The_headline_says_the_two_calculations_disagree()
     {
-        Assert.Equal("BREAK UNSURE: THE TWO CALCULATIONS DISAGREE", BreakWording.Headline(UnsurePlan(), ["Head 1"]));
+        Assert.Equal("BORDERLINE: THE LASER MAY BREAK IT", BreakWording.Headline(UnsurePlan(), ["Head 1"]));
     }
 
     [Fact]
     public void The_explanation_says_why_in_plain_words()
     {
-        Assert.Equal("Break power is worked out in two ways because Star Citizen's math isn't fully known. "
-            + "The two checks disagree, and this rock may be breakable.", BreakWording.UnsureExplanation);
+        Assert.Equal("The two checks disagree on this rock. It comes close to the power needed, so it may break.", BreakWording.UnsureExplanation);
     }
 }

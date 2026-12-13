@@ -365,7 +365,7 @@ public partial class OverlayWindow : Window
                         // (Place adds the game's offset back, so it comes out off by nothing).
                         var d = double.IsFinite(dpi) && dpi > 0 ? dpi : 1.0;
                         Place(breakView, new PixelRect((int)Math.Round(under.X * d) - offset.X, (int)Math.Round(under.Bottom * d) - offset.Y, 1, 1),
-                            OverlayElements.BreakPill, Placement.BelowAnchor, breakPill.TextHeight);
+                            OverlayElements.BreakPillUnderTop, Placement.BelowAnchor, breakPill.TextHeight);
                     }
                     else
                         Place(breakView, breakPill.Anchor, OverlayElements.BreakPill, Placement.BelowAnchor, breakPill.TextHeight);

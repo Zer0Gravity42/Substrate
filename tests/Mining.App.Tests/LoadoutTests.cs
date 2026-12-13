@@ -151,12 +151,12 @@ public class LoadoutTests
         for (var mass = 1_000; mass <= 40_000 && !found; mass += 250)
         {
             vm.RockMassText = mass.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            found = vm.VerdictText == "UNSURE";
+            found = vm.VerdictText == "BORDERLINE";
         }
         Assert.True(found, "no mass between 1,000 and 40,000 kg gave an unsure rock for this head");
         Assert.Contains(vm.VerdictLines, l => l == BreakWording.UnsureExplanation);
         Assert.DoesNotContain(vm.VerdictLines, l => l.Contains("toss-up", StringComparison.Ordinal));
-        Assert.Equal("BREAK UNSURE: THE TWO CALCULATIONS DISAGREE", vm.BreakHeadline);
+        Assert.StartsWith("BORDERLINE: ", vm.BreakHeadline, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public class LoadoutTests
         for (var mass = 1_000; mass <= 40_000 && !found; mass += 250)
         {
             vm.RockMassText = mass.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            found = vm.VerdictText == "UNSURE";
+            found = vm.VerdictText == "BORDERLINE";
         }
         Assert.True(found, "no mass between 1,000 and 40,000 kg gave an unsure rock for this head");
         Assert.EndsWith(BreakWording.UnsureExplanation, vm.BreakReason, StringComparison.Ordinal);

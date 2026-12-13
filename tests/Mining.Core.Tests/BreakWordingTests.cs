@@ -34,7 +34,7 @@ public class BreakWordingTests
         // 20 000 kg at 30 %: Helix I alone is short, so the crew is Helix I (Middle) and one Arbor MH1 (Left).
         var plan = BreakPlanner.Plan(20_000, 30, [Bare(ArborMh1), Bare(ArborMh1), Bare(HelixI)], null, BreakMode.Crew, true)!;
 
-        Assert.Equal("NEEDS MULTIPLE LASER", BreakWording.Pill(plan, Three));
+        Assert.Equal("NEEDS 2 LASERS · LEFT + MIDDLE", BreakWording.Pill(plan, Three));
         Assert.Equal("2 LASERS REQUIRED · LEFT + MIDDLE", BreakWording.Headline(plan, Three));
     }
 
@@ -44,7 +44,7 @@ public class BreakWordingTests
         // 10 000 kg at 30 %: one Arbor MH1 falls short of 2 000, two of them get there.
         var plan = BreakPlanner.Plan(10_000, 30, [Bare(ArborMh1), Bare(ArborMh1)], null, BreakMode.Crew, true)!;
 
-        Assert.Equal("NEEDS MULTIPLE LASER", BreakWording.Pill(plan, ["Left", "Right"]));
+        Assert.Equal("NEEDS ALL 2 LASERS", BreakWording.Pill(plan, ["Left", "Right"]));
         Assert.Equal("LASERS CAN BREAK DEPOSIT", BreakWording.Headline(plan, ["Left", "Right"]));
         Assert.True(BreakWording.NeedsMultiple(plan));
     }

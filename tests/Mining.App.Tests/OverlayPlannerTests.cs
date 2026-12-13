@@ -552,7 +552,7 @@ public class BreakPillMergeTests
     }
 
     [Fact]
-    public void A_break_that_needs_several_heads_is_the_orange_multiple_laser_pill()
+    public void A_break_that_needs_several_heads_is_the_orange_needs_lasers_pill()
     {
         var found = false;
         var seen = new SortedSet<string>();
@@ -562,7 +562,7 @@ public class BreakPillMergeTests
             crew.BreakMode = Mining.Core.Loadout.BreakMode.Crew;
             var pills = OverlayPlanner.Plan(OverlayPlannerTests.State(panel: BreakPillTests.Rock(mass, 30)), crew, W, H).OfType<BreakPillItem>().ToList();
             foreach (var p in pills) seen.Add(p.Text);
-            if (pills is not [{ Text: "NEEDS MULTIPLE LASER" } pill]) continue;
+            if (pills is not [{ Text: var text } pill] || !text.StartsWith("NEEDS ", StringComparison.Ordinal)) continue;
             Assert.Equal("Multi", pill.Level);
             found = true;
         }

@@ -19,6 +19,8 @@ public static class OverlayDefaults
         OverlayElements.CloseNotes => new ElementLayout(1.464, 10, 0),
         OverlayElements.TopLine => new ElementLayout(1.331, -19, 54),
         OverlayElements.BreakPill => new ElementLayout(1.464, -5, 28),
+        // Under the TOP line: moved up from the badge spot (28) so the two pills clear the LOCK / TARG / AUTO row (owner, 2026-12-13).
+        OverlayElements.BreakPillUnderTop => new ElementLayout(1.464, -5, -4),
         OverlayElements.FarTag => new ElementLayout(1.0, -2, -3),
         _ => throw new ArgumentOutOfRangeException(nameof(element), element, null),
     };

@@ -178,6 +178,7 @@ public class OverlayMathTests
         Assert.Equal(new ElementLayout(1.464, 10, 0), OverlayDefaults.For(OverlayElements.CloseNotes));
         Assert.Equal(new ElementLayout(1.331, -19, 54), OverlayDefaults.For(OverlayElements.TopLine));
         Assert.Equal(new ElementLayout(1.464, -5, 28), OverlayDefaults.For(OverlayElements.BreakPill));
+        Assert.Equal(new ElementLayout(1.464, -5, -4), OverlayDefaults.For(OverlayElements.BreakPillUnderTop));
         Assert.Equal(new ElementLayout(1.0, -2, -3), OverlayDefaults.For(OverlayElements.FarTag));
         Assert.Throws<ArgumentOutOfRangeException>(() => OverlayDefaults.For("badgePill"));
     }
