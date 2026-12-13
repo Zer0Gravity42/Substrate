@@ -130,13 +130,32 @@ public sealed partial class MainViewModel
         set
         {
             _liveFolder = value;
-            Raise(nameof(LiveFolder), nameof(GameFolderText));
+            Raise(nameof(LiveFolder), nameof(GameFolderText), nameof(GameFilesNoticeVisible));
         }
     }
 
     public string GameFolderText => _liveFolder is { } live
         ? $"Game log: {live}"
         : "Game log not found yet: start Star Citizen once, or choose the game folder below.";
+
+    private bool _gameFolderLookedFor, _gameFilesNoticeDismissed;
+    private ICommand? _dismissGameFilesNoticeCommand;
+
+    /// <summary>The first look for the game's folder is done (set by the app): the notice below may show from now on.</summary>
+    public void GameFolderLookedFor(string? live)
+    {
+        _gameFolderLookedFor = true;
+        LiveFolder = live;
+    }
+
+    /// <summary>The app window's notice: the game's files were not found, with a button to choose the folder. Gone once a folder is found or for this run after "Not now".</summary>
+    public bool GameFilesNoticeVisible => _gameFolderLookedFor && _liveFolder is null && !_gameFilesNoticeDismissed;
+
+    public ICommand DismissGameFilesNoticeCommand => _dismissGameFilesNoticeCommand ??= new RelayCommand(() =>
+    {
+        _gameFilesNoticeDismissed = true;
+        Raise(nameof(GameFilesNoticeVisible));
+    });
 
     /// <summary>Asks the window for the game folder the player picks; null when they cancel.</summary>
     public Func<string?>? ChooseGameFolderPath { get; set; }

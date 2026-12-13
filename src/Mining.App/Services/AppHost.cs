@@ -207,9 +207,10 @@ public sealed class AppHost : IDisposable
             _owned = owned;
             _logScanBusy = true;
             // The same first look finds the last system the log names; it only fills the picker when you have not set one.
+            string? firstLive = null;
             _ = Task.Run(() =>
             {
-                var live = LiveGameFolder();
+                var live = firstLive = LiveGameFolder();
                 owned.Scan(live ?? "");
                 if (live is not null && Mining.Core.Logging.GameLogBuild.ReadInfo(live) is { } info)
                 {
@@ -221,6 +222,7 @@ public sealed class AppHost : IDisposable
             {
                 _logScanBusy = false;
                 ViewModel.OwnedBlueprints = owned;
+                ViewModel.GameFolderLookedFor(firstLive); // no folder: the app window asks the player to choose it
                 if (t.IsCompletedSuccessfully && t.Result is { } logged) (_logSystem, _logPlace) = (logged.System, Mining.Core.Career.CareerReads.PlaceOf(logged));
                 // The log wins over a saved system when the game is running (its log was written in the last ten minutes);
                 // with the game closed, the log is an old session's and only fills an empty picker.

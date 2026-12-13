@@ -132,6 +132,19 @@
             </Border>
             </Grid>
 
+            <!-- The game's folder was not found in the usual places: the player can point the app at it. Gone once a folder is found, or for this run after Not now. -->
+            <Border Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10" BorderBrush="{DynamicResource Warn}"
+                    Visibility="{Binding GameFilesNoticeVisible, Converter={StaticResource BoolToVisible}}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Star Citizen's game files were not found" FontWeight="SemiBold" Foreground="{DynamicResource Warn}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <Button Content="Choose game folder…" Command="{Binding ChooseGameFolderCommand}" Margin="0,0,6,0" />
+                        <Button Content="Not now" Command="{Binding DismissGameFilesNoticeCommand}" />
+                    </StackPanel>
+                    <TextBlock Text="Substrate reads the game's log for your blueprints, your ship and the system you are in. If the game is installed somewhere other than the usual folder, choose the StarCitizen folder (or its LIVE folder)." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
             <!-- Shown once, when the window is first displayed after the sharing text changed: sharing is already on; OK keeps it, Turn off stops it. Same quiet layout as the update notice. -->
             <Border Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10"
                     Visibility="{Binding StatsNoticeVisible, Converter={StaticResource BoolToVisible}}">

@@ -73,6 +73,68 @@ public class SettingsPageTests
     }
 
     [Fact]
+    public void The_game_files_notice_shows_only_after_a_look_that_found_nothing()
+    {
+        var vm = Vm();
+        Assert.False(vm.GameFilesNoticeVisible); // not looked yet
+        vm.GameFolderLookedFor(null);
+        Assert.True(vm.GameFilesNoticeVisible);
+        vm.LiveFolder = @"C:\Games\StarCitizen\LIVE";
+        Assert.False(vm.GameFilesNoticeVisible);
+
+        var found = Vm();
+        found.GameFolderLookedFor(@"C:\Games\StarCitizen\LIVE");
+        Assert.False(found.GameFilesNoticeVisible);
+    }
+
+    [Fact]
+    public void Not_now_puts_the_game_files_notice_away()
+    {
+        var vm = Vm();
+        vm.GameFolderLookedFor(null);
+        vm.DismissGameFilesNoticeCommand.Execute(null);
+        Assert.False(vm.GameFilesNoticeVisible);
+    }
+
+    [Fact]
+    public void A_chosen_game_folder_is_saved_and_used_and_can_be_cleared()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "game-folder-" + Guid.NewGuid().ToString("N"), "LIVE");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "Game.log"), "log");
+            var vm = Vm();
+            vm.GameFolderLookedFor(null);
+            vm.ChooseGameFolderPath = () => dir;
+
+            vm.ChooseGameFolderCommand.Execute(null);
+
+            Assert.Equal(dir, _settings.GameFolder);
+            Assert.True(vm.HasGameFolderChoice);
+            Assert.Equal(dir, vm.LiveFolder);
+            Assert.False(vm.GameFilesNoticeVisible);
+
+            vm.ClearGameFolderCommand.Execute(null);
+            Assert.Equal("", _settings.GameFolder);
+            Assert.False(vm.HasGameFolderChoice);
+        }
+        finally
+        {
+            try { Directory.Delete(Path.GetDirectoryName(dir)!, true); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
+    public void Cancelling_the_folder_dialog_changes_nothing()
+    {
+        var vm = Vm();
+        vm.ChooseGameFolderPath = () => null;
+        vm.ChooseGameFolderCommand.Execute(null);
+        Assert.Equal("", _settings.GameFolder);
+    }
+
+    [Fact]
     public void Open_data_folder_reveals_the_apps_folder()
     {
         var vm = Vm();
