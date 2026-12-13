@@ -102,6 +102,12 @@ public sealed class SettingsStore
                 loaded.MinReadableHeight = Settings.DefaultMinReadableHeight;
             loaded.Version = 3;
         }
+        // Version 4 rescales the ping size so 100% (the middle of the slider) is the old 75%.
+        if (loaded.Version < 4)
+        {
+            loaded.PingSize = Settings.PingSizeFromVersion3(loaded.PingSize);
+            loaded.Version = 4;
+        }
         return Normalise(loaded);
     }
 

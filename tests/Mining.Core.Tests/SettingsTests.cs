@@ -48,7 +48,7 @@ public sealed class SettingsTests : IDisposable
         store.Save(s);
         var loaded = store.Load();
 
-        Assert.Equal(3, loaded.Version);
+        Assert.Equal(4, loaded.Version);
         Assert.Equal(650, loaded.QualityThreshold);
         Assert.False(loaded.SoundsOn);
         Assert.True(loaded.SpeakQuality);
@@ -419,9 +419,9 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0.2, 0.75)]
-    [InlineData(3.0, 2.0)]
-    [InlineData(1.5, 1.5)]
+    [InlineData(0.2, 0.5)]
+    [InlineData(3.0, 1.5)]
+    [InlineData(1.25, 1.25)]
     public void Load_ClampsPingSize(double written, double expected)
     {
         var store = new SettingsStore(_path);
@@ -431,10 +431,44 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
-    public void PingSize_DefaultsToOne()
+    public void PingSize_DefaultsToOne_InTheMiddleOfTheSlider()
     {
         Assert.Equal(1.0, new Settings().PingSize);
         Assert.Equal(1.0, Settings.ClampPingSize(double.NaN));
+        Assert.Equal(1.0, (Settings.MinPingSize + Settings.MaxPingSize) / 2, 6);
+    }
+
+    [Theory]
+    [InlineData(1.0, 0.75)]
+    [InlineData(0.5, 0.375)]
+    [InlineData(1.5, 1.125)]
+    public void PingTagScale_IsThreeQuartersOfTheGameTextSizeAtOneHundredPercent(double pingSize, double scale)
+    {
+        Assert.Equal(scale, Settings.PingTagScale(pingSize), 6);
+    }
+
+    [Theory]
+    [InlineData(1.0, 1.0)]   // never changed: moves to the new 100%
+    [InlineData(0.8, 1.05)]  // chosen: keeps its size, 0.8 / 0.75 to the nearest 5%
+    [InlineData(0.75, 1.0)]
+    [InlineData(1.1, 1.45)]
+    [InlineData(2.0, 1.5)]   // larger than the new top
+    public void Load_MovesAVersion3PingSizeOntoTheNewScale(double old, double expected)
+    {
+        File.WriteAllText(_path, $$"""{ "Version": 3, "PingSize": {{old.ToString(System.Globalization.CultureInfo.InvariantCulture)}} }""");
+
+        var loaded = new SettingsStore(_path).Load();
+
+        Assert.Equal(expected, loaded.PingSize, 6);
+        Assert.Equal(4, loaded.Version);
+    }
+
+    [Fact]
+    public void Load_KeepsAVersion4PingSize()
+    {
+        File.WriteAllText(_path, """{ "Version": 4, "PingSize": 0.8 }""");
+
+        Assert.Equal(0.8, new SettingsStore(_path).Load().PingSize, 6);
     }
 
     // ---- Sound volume ----
@@ -605,7 +639,7 @@ public sealed class SettingsTests : IDisposable
         var loaded = new SettingsStore(_path).Load();
 
         Assert.True(loaded.ReadRefineryTerminal);
-        Assert.Equal(3, loaded.Version);
+        Assert.Equal(4, loaded.Version);
     }
 
     [Fact]
@@ -620,7 +654,7 @@ public sealed class SettingsTests : IDisposable
         var loaded = new SettingsStore(_path).Load();
 
         Assert.Equal(1080, loaded.MinReadableHeight);
-        Assert.Equal(3, loaded.Version);
+        Assert.Equal(4, loaded.Version);
     }
 
     [Fact]

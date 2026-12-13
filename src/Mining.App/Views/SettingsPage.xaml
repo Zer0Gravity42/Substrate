@@ -175,7 +175,7 @@
                             <DockPanel>
                                 <TextBlock Text="{Binding PingSize, StringFormat={}{0:P0}}" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" Width="44"
                                            TextAlignment="Right" VerticalAlignment="Center" />
-                                <Slider Minimum="0.75" Maximum="2" SmallChange="0.05" LargeChange="0.25" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                <Slider Minimum="0.5" Maximum="1.5" SmallChange="0.05" LargeChange="0.25" TickFrequency="0.05" IsSnapToTickEnabled="True"
                                         Value="{Binding PingSize, Delay=400}" VerticalAlignment="Center" AutomationProperties.Name="Ping size" />
                             </DockPanel>
                             <TextBlock Text="On a scanned rock" Style="{StaticResource SubHead}" Margin="0,0,0,4" />

@@ -903,7 +903,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>The ping tag's size, 0.75..2.0 (see Settings.PingSize); NaN or infinity is rejected.</summary>
+    /// <summary>The ping tag's size, 0.5..1.5 with 1.0 in the middle (see Settings.PingSize); NaN or infinity is rejected.</summary>
     public double PingSize
     {
         get => _get().PingSize;

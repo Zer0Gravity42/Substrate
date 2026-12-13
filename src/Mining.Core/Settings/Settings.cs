@@ -15,8 +15,9 @@ public sealed class Settings
     /// <summary>
     /// 1: before refinery orders were read by default. 2: the one-time switch-on for version 1 files has been made.
     /// 3: the readable-height default moved to 1080, and the one-time move for files on the old 1440 or 2000 has been made.
+    /// 4: the ping size scale moved so 100% is the old 75%, and version 3 sizes have been moved onto it.
     /// </summary>
-    public int Version { get; set; } = 3;
+    public int Version { get; set; } = 4;
 
     /// <summary>Ore names, case-insensitive.</summary>
     public HashSet<string> TargetOres { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -144,14 +145,31 @@ public sealed class Settings
     /// <summary>0.3..1.0; out-of-range values are clamped on load.</summary>
     public double OverlayOpacity { get; set; } = 1.0;
 
-    /// <summary>The ping tag's size on the overlay, 0.75..2.0 times its size from the game's text. Out-of-range values are clamped on load.</summary>
+    /// <summary>
+    /// The ping tag's size on the overlay, 0.5..1.5, where 1.0 (the middle of the slider) is <see cref="PingBaseScale"/> times
+    /// its size from the game's text. Out-of-range values are clamped on load. Version 3 files held 0.75..2.0 times the text size
+    /// and move to this scale once (see SettingsStore).
+    /// </summary>
     public double PingSize { get; set; } = 1.0;
 
-    public const double MinPingSize = 0.75, MaxPingSize = 2.0;
+    public const double MinPingSize = 0.5, MaxPingSize = 1.5;
 
-    /// <summary>A finite ping size pulled into 0.75..2.0; NaN or infinity becomes the default.</summary>
+    /// <summary>The tag's size at 100%, against its size from the game's text (the old 75%).</summary>
+    public const double PingBaseScale = 0.75;
+
+    /// <summary>A finite ping size pulled into 0.5..1.5; NaN or infinity becomes the default.</summary>
     public static double ClampPingSize(double size) =>
         double.IsFinite(size) ? Math.Clamp(size, MinPingSize, MaxPingSize) : 1.0;
+
+    /// <summary>How much the ping tag is scaled from its size from the game's text, for a ping size.</summary>
+    public static double PingTagScale(double pingSize) => PingBaseScale * ClampPingSize(pingSize);
+
+    /// <summary>
+    /// A version 3 ping size on the new scale: 1.0 was the old default, so it was never chosen and moves to the new 100%;
+    /// any other value keeps its size on screen, to the nearest 5%.
+    /// </summary>
+    public static double PingSizeFromVersion3(double old) =>
+        !double.IsFinite(old) || old == 1.0 ? 1.0 : ClampPingSize(Math.Round(old / PingBaseScale * 20, MidpointRounding.AwayFromZero) / 20);
 
     /// <summary>
     /// Captured frames (the game window's client area) lower than this many pixels are not read

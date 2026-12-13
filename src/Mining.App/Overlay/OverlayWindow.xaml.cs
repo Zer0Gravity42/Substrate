@@ -315,8 +315,8 @@ public partial class OverlayWindow : Window
         // Row notes without a measured text height are stacked: each clears the one above, so they do not overlap.
         var notesBottom = double.NegativeInfinity;
 
-        // The player's ping size (Settings.PingSize) scales the ping tag only, on top of its size from the game's text.
-        var pingSize = Settings.ClampPingSize(settings.PingSize);
+        // The player's ping size (Settings.PingSize) scales the ping tag only, on top of its size from the game's text (100% is 0.75 of it).
+        var pingSize = Settings.PingTagScale(settings.PingSize);
 
         Rect Place(FrameworkElement view, PixelRect anchor, string element, Placement placement, double textHeight)
         {
