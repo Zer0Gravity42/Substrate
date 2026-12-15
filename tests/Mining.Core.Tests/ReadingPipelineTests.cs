@@ -859,8 +859,8 @@ public sealed class ReadingPipelineTests : IDisposable
         Assert.NotNull(panel.Summary);
         Assert.Equal(5.69, panel.Summary.Rows[0].Scu);
         Assert.Equal(5, panel.RowValues.Count);
-        // No station data: best default yield 93 %. 5.69 x 28567 x 0.93 = 151,168
-        Assert.Equal("151k", panel.RowValues[0]);
+        // No station data: best default yield 45 %. 5.69 x 28567 x 0.45 = 73,146
+        Assert.Equal("73k", panel.RowValues[0]);
         Assert.Null(panel.RowValues[4]);
     }
 
@@ -873,11 +873,11 @@ public sealed class ReadingPipelineTests : IDisposable
 
         var panel = Twice(Pipeline()).Panel;
 
-        // Bexalite at Levski: 93 + 8 capped at 100. 5.69 x 28567 = 162,546
-        Assert.Equal("163k", panel!.RowValues[0]);
-        // Gold at Levski: 93 + 5 = 98 %. 3.63 % of 57.65 = 2.09 SCU x 28629 x 0.98
+        // Bexalite at Levski: 45 x 1.08 = 48.6 %. 5.69 x 28567 x 0.486 = 78,997
+        Assert.Equal("79k", panel!.RowValues[0]);
+        // Gold at Levski: 45 x 1.05 = 47.25 %. 3.63 % of 57.65 = 2.09 SCU x 28629 x 0.4725
         var goldScu = panel.Summary!.Rows[2].Scu;
-        Assert.Equal(SellValue.Format(SellValue.Estimate(goldScu, 28629m, 98)), panel.RowValues[2]);
+        Assert.Equal(SellValue.Format(SellValue.Estimate(goldScu, 28629m, 47.25)), panel.RowValues[2]);
     }
 
     [Fact]
@@ -885,13 +885,13 @@ public sealed class ReadingPipelineTests : IDisposable
     {
         _book = PriceBook.FromUexJson(PricesJson, FetchedAt);
         _settings.StationModifierOverrides[RefineryMethods.DefaultStation] =
-            new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase) { ["Bexalite"] = -43 };
+            new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase) { ["Bexalite"] = -10 };
         _panel.Reading = RockB();
 
         var panel = Twice(Pipeline()).Panel;
 
-        // 93 - 43 = 50 %. 5.69 x 0.5 x 28567 = 81,273
-        Assert.Equal("81k", panel!.RowValues[0]);
+        // 45 x 0.9 = 40.5 %. 5.69 x 0.405 x 28567 = 65,831
+        Assert.Equal("66k", panel!.RowValues[0]);
     }
 
     [Fact]
@@ -904,7 +904,7 @@ public sealed class ReadingPipelineTests : IDisposable
         var state = Twice(Pipeline());
 
         Assert.Equal(EngineStatus.Active, state.Status);
-        Assert.Equal("151k", state.Panel!.RowValues[0]);
+        Assert.Equal("73k", state.Panel!.RowValues[0]);
     }
 
     [Fact]

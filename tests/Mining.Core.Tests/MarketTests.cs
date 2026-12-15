@@ -224,7 +224,7 @@ public sealed class MarketTests : IDisposable
 
     private const string LindiniumPrice = """{"status":"ok","data":[{"name":"Lindinium","price_sell":46915}]}""";
 
-    // 10 SCU total, 20 % Lindinium Q950 = 2 SCU. No station data: best default yield 93 %.
+    // 10 SCU total, 20 % Lindinium Q950 = 2 SCU. No station data: best default yield 45 %.
     private static PanelReading LindiniumRock() =>
         new(new PixelRect(100, 100, 400, 500), 9000, 0.0, 0.0, Badge.Other, new PixelRect(400, 120, 80, 20), 10.0,
         [
@@ -267,7 +267,7 @@ public sealed class MarketTests : IDisposable
     [Fact]
     public void Pipeline_ValueUsesTheBestRecentBuyerAndSaysWhoIt_Is()
     {
-        // 2 SCU Lindinium at the default 93 % yield: 2 x 0.93 x 51,000 = 94,860, not the 46,915 average (87,262).
+        // 2 SCU Lindinium at the default 45 % yield: 2 x 0.45 x 51,000 = 45,900, not the 46,915 average (42,224).
         var sell = SellBook.FromUexJson($$"""
             {"status":"ok","data":[
               {"commodity_name":"Lindinium","terminal_name":"TDD Area 18","price_sell":51000,"date_modified":{{Now.AddDays(-1).ToUnixTimeSeconds()}}},
@@ -276,7 +276,7 @@ public sealed class MarketTests : IDisposable
 
         var panel = Tick(new Settings(), InGame(), () => null, sell: sell);
 
-        Assert.Equal("95k", panel.RowValues[0]);
+        Assert.Equal("46k", panel.RowValues[0]);
         var sale = panel.RowSales![0]!;
         Assert.Equal("TDD Area 18", sale.Terminal);
         Assert.Equal(51000m, sale.PricePerScu);
@@ -307,16 +307,16 @@ public sealed class MarketTests : IDisposable
         // 500,000 is 10.7x the in-game 46,915.
         var panel = Tick(new Settings(), InGame(), () => Market(500_000m));
 
-        // In game: 2 x 0.93 x 46,915 = 87,262. Market: 2 x 0.93 x 500,000 = 930,000.
-        Assert.Equal("87k", panel.RowValues[0]);
+        // In game: 2 x 0.45 x 46,915 = 42,224. Market: 2 x 0.45 x 500,000 = 450,000.
+        Assert.Equal("42k", panel.RowValues[0]);
         Assert.NotNull(panel.RowMarkets);
         var market = panel.RowMarkets[0];
         Assert.NotNull(market);
-        Assert.Equal("930k", market.Text);
+        Assert.Equal("450k", market.Text);
         Assert.Equal(500_000m, market.PerScu);
         Assert.Equal(3, market.Listings.Count);
         Assert.False(market.ReplacesInGame);
-        Assert.Equal("≈ 87k · ≈ market 930k", panel.ValueText(0));
+        Assert.Equal("≈ 42k · ≈ market 450k", panel.ValueText(0));
         Assert.Null(panel.ValueText(1));
     }
 
@@ -328,7 +328,7 @@ public sealed class MarketTests : IDisposable
         var panel = Tick(new Settings(), InGame(), () => Market(median));
 
         Assert.Equal(shows, panel.MarketAt(0) is not null);
-        Assert.Equal("87k", panel.RowValues[0]);
+        Assert.Equal("42k", panel.RowValues[0]);
     }
 
     [Theory]
@@ -343,12 +343,12 @@ public sealed class MarketTests : IDisposable
         // 2,000,000 is 42.6x the in-game 46,915: far more likely a whole-lot price than a market.
         var normal = Tick(new Settings(), InGame(), () => Market(2_000_000m));
         Assert.Null(normal.MarketAt(0));
-        Assert.Equal("≈ 87k", normal.ValueText(0));
+        Assert.Equal("≈ 42k", normal.ValueText(0));
 
         var marketOnly = Tick(new Settings { PriceMode = PriceMode.MarketOnly }, InGame(), () => Market(2_000_000m));
         Assert.Null(marketOnly.MarketAt(0));
-        Assert.Equal("87k", marketOnly.RowValues[0]);
-        Assert.Equal("≈ 87k", marketOnly.ValueText(0));
+        Assert.Equal("42k", marketOnly.RowValues[0]);
+        Assert.Equal("≈ 42k", marketOnly.ValueText(0));
     }
 
     [Fact]
@@ -359,7 +359,7 @@ public sealed class MarketTests : IDisposable
             () => MarketBook.FromUexJson(Listings("Lindinium", 950, 100_000m, 300_000m, 600_000m), Catalog));
 
         Assert.Null(panel.MarketAt(0));
-        Assert.Equal("≈ 87k", panel.ValueText(0));
+        Assert.Equal("≈ 42k", panel.ValueText(0));
     }
 
     [Fact]
@@ -367,9 +367,9 @@ public sealed class MarketTests : IDisposable
     {
         var panel = Tick(new Settings(), InGame(), () => Market(60_000m));
 
-        Assert.Equal("87k", panel.RowValues[0]);
+        Assert.Equal("42k", panel.RowValues[0]);
         Assert.Null(panel.RowMarkets?[0]);
-        Assert.Equal("≈ 87k", panel.ValueText(0));
+        Assert.Equal("≈ 42k", panel.ValueText(0));
     }
 
     [Fact]
@@ -378,7 +378,7 @@ public sealed class MarketTests : IDisposable
         var calls = 0;
         var panel = Tick(new Settings { PriceMode = PriceMode.InGame }, InGame(), () => { calls++; return Market(500_000m); });
 
-        Assert.Equal("≈ 87k", panel.ValueText(0));
+        Assert.Equal("≈ 42k", panel.ValueText(0));
         Assert.Null(panel.RowMarkets?[0]);
         Assert.Equal(0, calls);
     }
@@ -387,15 +387,15 @@ public sealed class MarketTests : IDisposable
     public void Pipeline_MarketOnly_ReplacesTheInGameFigure_WhenOneExists()
     {
         var withMarket = Tick(new Settings { PriceMode = PriceMode.MarketOnly }, InGame(), () => Market(60_000m));
-        // Under 2x still counts in MarketOnly: 2 x 0.93 x 60,000 = 111,600.
-        Assert.Equal("112k", withMarket.RowValues[0]);
+        // Under 2x still counts in MarketOnly: 2 x 0.45 x 60,000 = 54,000.
+        Assert.Equal("54k", withMarket.RowValues[0]);
         Assert.True(withMarket.RowMarkets![0]!.ReplacesInGame);
-        Assert.Equal("≈ market 112k", withMarket.ValueText(0));
+        Assert.Equal("≈ market 54k", withMarket.ValueText(0));
 
         var without = Tick(new Settings { PriceMode = PriceMode.MarketOnly }, InGame(),
             () => MarketBook.FromUexJson(Listings("Lindinium", 950, 1m, 2m), Catalog));
-        Assert.Equal("87k", without.RowValues[0]);
-        Assert.Equal("≈ 87k", without.ValueText(0));
+        Assert.Equal("42k", without.RowValues[0]);
+        Assert.Equal("≈ 42k", without.ValueText(0));
     }
 
     [Fact]
@@ -404,9 +404,9 @@ public sealed class MarketTests : IDisposable
         // No in-game book at all: nothing to cap against, so only the listing guards (3+, 5x spread) apply.
         var panel = Tick(new Settings { PriceMode = PriceMode.MarketOnly }, null, () => Market(2_000_000m));
 
-        Assert.Equal("3.7M", panel.RowValues[0]);
+        Assert.Equal("1.8M", panel.RowValues[0]);
         Assert.True(panel.MarketAt(0)!.ReplacesInGame);
-        Assert.Equal("≈ market 3.7M", panel.ValueText(0));
+        Assert.Equal("≈ market 1.8M", panel.ValueText(0));
 
         // The spread guard still holds without an in-game price.
         var spread = Tick(new Settings { PriceMode = PriceMode.MarketOnly }, null,
@@ -436,9 +436,9 @@ public sealed class MarketTests : IDisposable
     {
         var panel = Tick(new Settings(), InGame(), () => throws ? throw new InvalidOperationException("boom") : null);
 
-        Assert.Equal("87k", panel.RowValues[0]);
+        Assert.Equal("42k", panel.RowValues[0]);
         Assert.Null(panel.RowMarkets?[0]);
-        Assert.Equal("≈ 87k", panel.ValueText(0));
+        Assert.Equal("≈ 42k", panel.ValueText(0));
     }
 
     // ---- PriceService: listings fetch ----

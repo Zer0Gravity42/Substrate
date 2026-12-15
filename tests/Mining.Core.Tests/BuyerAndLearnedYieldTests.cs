@@ -82,10 +82,10 @@ public sealed class BuyerAndLearnedYieldTests
     {
         var uex = Fixture();
         var settings = new Settings();
-        var learned = LearnedYields.From([Order("Iron", 6.5, 3.16)]);
+        var learned = LearnedYields.From([Order("Iron", 6.5, 2.9)]);
 
         var ironFormula = RefineryYield.PercentFor("Iron", settings, uex, Levski, "Ferron Exchange");
-        var scale = 3.16 / 6.5 * 100.0 / ironFormula;
+        var scale = 2.9 / 6.5 * 100.0 / ironFormula;
         var gold = learned.Estimate("Gold", settings, uex);
 
         Assert.Equal(YieldSource.Scaled, gold.Source);
@@ -139,8 +139,9 @@ public sealed class BuyerAndLearnedYieldTests
     public void A_named_method_uses_only_its_own_base_yield()
     {
         var settings = new Settings();
-        Assert.Equal(90, RefineryYield.PercentFor("Unobtainium", settings, null, null, "Ferron Exchange"));
-        Assert.Equal(93, RefineryYield.PercentFor("Unobtainium", settings, null, null, null));
-        Assert.Equal(93, RefineryYield.PercentFor("Unobtainium", settings, null, null, "Something Else"));
+        settings.MethodBaseYields["Ferron Exchange"] = 40;
+        Assert.Equal(40, RefineryYield.PercentFor("Unobtainium", settings, null, null, "Ferron Exchange"));
+        Assert.Equal(45, RefineryYield.PercentFor("Unobtainium", settings, null, null, null));
+        Assert.Equal(45, RefineryYield.PercentFor("Unobtainium", settings, null, null, "Something Else"));
     }
 }

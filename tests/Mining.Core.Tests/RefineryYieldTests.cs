@@ -25,9 +25,9 @@ public sealed class RefineryYieldTests
         Assert.Equal(
             new[] { "Dinyx Solventation", "Pyrometric Chromalysis", "Ferron Exchange" }.Order(),
             RefineryMethods.TopYield.Order());
-        Assert.Equal(93, RefineryMethods.DefaultBaseYields[RefineryMethods.Dinyx]);
-        Assert.Equal(90, RefineryMethods.DefaultBaseYields[RefineryMethods.Ferron]);
-        Assert.Equal(88, RefineryMethods.DefaultBaseYields[RefineryMethods.Pyrometric]);
+        Assert.Equal(45, RefineryMethods.DefaultBaseYields[RefineryMethods.Dinyx]);
+        Assert.Equal(45, RefineryMethods.DefaultBaseYields[RefineryMethods.Ferron]);
+        Assert.Equal(45, RefineryMethods.DefaultBaseYields[RefineryMethods.Pyrometric]);
         Assert.Equal(Levski, RefineryMethods.DefaultStation);
     }
 
@@ -41,23 +41,34 @@ public sealed class RefineryYieldTests
         Assert.Empty(s.StationModifierOverrides);
     }
 
-    // ---- PercentFor ----
+    // ---- PercentFor: base yield x (1 + station bonus / 100) ----
 
     [Theory]
-    [InlineData("Savrilium", 94)] // 93 + 1
-    [InlineData("Gold", 98)]      // 93 + 5
-    [InlineData("Ice", 100)]      // 93 + 10, capped
-    [InlineData("Bexalite", 100)] // 93 + 8, capped
-    [InlineData("Unobtainium", 93)]
+    [InlineData("Savrilium", 45.45)] // 45 x 1.01
+    [InlineData("Gold", 47.25)]      // 45 x 1.05
+    [InlineData("Ice", 49.5)]        // 45 x 1.10
+    [InlineData("Bexalite", 48.6)]   // 45 x 1.08, the owner's Levski order
+    [InlineData("Unobtainium", 45)]
     public void PercentFor_Levski_WithFixture(string ore, double expected)
     {
-        Assert.Equal(expected, RefineryYield.PercentFor(ore, new Settings(), Fixture()));
+        Assert.Equal(expected, RefineryYield.PercentFor(ore, new Settings(), Fixture()), 6);
+    }
+
+    [Fact]
+    public void PercentFor_MatchesTheOwnersLevskiIronOrder()
+    {
+        // 6.5 SCU of Iron through Ferron Exchange at Levski came out as 3.16 SCU. 6.5 x 0.45 x 1.08 = 3.159.
+        var uex = StationModifiers.FromUexJson("""{"status":"ok","data":[{"commodity_name":"Iron (Ore)","terminal_name":"Refinement Center - Levski","value":8}]}""", Now);
+
+        var percent = RefineryYield.PercentFor("Iron", new Settings(), uex, Levski, "Ferron Exchange");
+
+        Assert.Equal(3.16, 6.5 * percent / 100, 2);
     }
 
     [Fact]
     public void PercentFor_NoUexData_IsBestDefault()
     {
-        Assert.Equal(93, RefineryYield.PercentFor("Savrilium", new Settings(), null));
+        Assert.Equal(45, RefineryYield.PercentFor("Savrilium", new Settings(), null));
     }
 
     [Fact]
@@ -66,26 +77,28 @@ public sealed class RefineryYieldTests
         var s = new Settings();
         s.StationModifierOverrides[Levski] = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase) { ["Savrilium"] = 3 };
 
-        Assert.Equal(96, RefineryYield.PercentFor("Savrilium", s, Fixture()));
-        Assert.Equal(98, RefineryYield.PercentFor("Gold", s, Fixture())); // other ores still use UEX
+        Assert.Equal(46.35, RefineryYield.PercentFor("Savrilium", s, Fixture()), 6);
+        Assert.Equal(47.25, RefineryYield.PercentFor("Gold", s, Fixture()), 6); // other ores still use UEX
     }
 
     [Fact]
     public void PercentFor_UserBaseYield_CanMakeAnotherMethodBest()
     {
         var s = new Settings();
-        s.MethodBaseYields[RefineryMethods.Ferron] = 96;
+        s.MethodBaseYields[RefineryMethods.Ferron] = 50;
 
-        Assert.Equal(97, RefineryYield.PercentFor("Savrilium", s, Fixture()));
+        Assert.Equal(50.5, RefineryYield.PercentFor("Savrilium", s, Fixture()), 6);
     }
 
     [Fact]
     public void PercentFor_UserBaseYield_LowerThanDefault_IsUsed()
     {
         var s = new Settings();
-        s.MethodBaseYields[RefineryMethods.Dinyx] = 80;
+        s.MethodBaseYields[RefineryMethods.Dinyx] = 30;
+        s.MethodBaseYields[RefineryMethods.Ferron] = 30;
+        s.MethodBaseYields[RefineryMethods.Pyrometric] = 38.25;
 
-        Assert.Equal(90, RefineryYield.PercentFor("Unobtainium", s, null)); // Ferron 90 is now best
+        Assert.Equal(38.25, RefineryYield.PercentFor("Unobtainium", s, null)); // Pyrometric is now best
     }
 
     [Theory]
@@ -101,7 +114,7 @@ public sealed class RefineryYieldTests
         s.MethodBaseYields[RefineryMethods.Ferron] = bad;
         s.MethodBaseYields[RefineryMethods.Pyrometric] = bad;
 
-        Assert.Equal(94, RefineryYield.PercentFor("Savrilium", s, Fixture()));
+        Assert.Equal(45.45, RefineryYield.PercentFor("Savrilium", s, Fixture()), 6);
     }
 
     [Theory]
@@ -113,21 +126,21 @@ public sealed class RefineryYieldTests
         var s = new Settings();
         s.StationModifierOverrides[Levski] = new Dictionary<string, double> { ["Savrilium"] = bad, ["Unobtainium"] = bad };
 
-        Assert.Equal(94, RefineryYield.PercentFor("Savrilium", s, Fixture()));
-        Assert.Equal(93, RefineryYield.PercentFor("Unobtainium", s, Fixture()));
+        Assert.Equal(45.45, RefineryYield.PercentFor("Savrilium", s, Fixture()), 6);
+        Assert.Equal(45, RefineryYield.PercentFor("Unobtainium", s, Fixture()), 6);
     }
 
     [Theory]
     [InlineData(-500, 0)]
     [InlineData(500, 100)]
-    [InlineData(-93, 0)]
-    [InlineData(-3, 90)]
+    [InlineData(-100, 0)]
+    [InlineData(-10, 40.5)]
     public void PercentFor_NeverLeavesZeroToHundred(double modifier, double expected)
     {
         var s = new Settings();
         s.StationModifierOverrides[Levski] = new Dictionary<string, double> { ["Gold"] = modifier };
 
-        Assert.Equal(expected, RefineryYield.PercentFor("Gold", s, Fixture()));
+        Assert.Equal(expected, RefineryYield.PercentFor("Gold", s, Fixture()), 6);
     }
 
     [Fact]
@@ -135,8 +148,8 @@ public sealed class RefineryYieldTests
     {
         var s = new Settings { RefineryStation = MicL5 };
 
-        Assert.Equal(99, RefineryYield.PercentFor("Savrilium", s, Fixture())); // 93 + 6
-        Assert.Equal(93, RefineryYield.PercentFor("Gold", s, Fixture()));      // no MIC-L5 Gold row
+        Assert.Equal(47.7, RefineryYield.PercentFor("Savrilium", s, Fixture()), 6); // 45 x 1.06
+        Assert.Equal(45, RefineryYield.PercentFor("Gold", s, Fixture()), 6);        // no MIC-L5 Gold row
     }
 
     [Fact]
@@ -144,7 +157,7 @@ public sealed class RefineryYieldTests
     {
         var s = new Settings { RefineryStation = MicL2 };
 
-        Assert.Equal(85, RefineryYield.PercentFor("Beryl", s, Fixture())); // 93 - 8
+        Assert.Equal(41.4, RefineryYield.PercentFor("Beryl", s, Fixture()), 6); // 45 x 0.92
     }
 
     [Theory]
@@ -155,7 +168,7 @@ public sealed class RefineryYieldTests
     {
         var s = new Settings { RefineryStation = station! };
 
-        Assert.Equal(98, RefineryYield.PercentFor("Gold", s, Fixture()));
+        Assert.Equal(47.25, RefineryYield.PercentFor("Gold", s, Fixture()), 6);
     }
 
     [Fact]
@@ -163,22 +176,23 @@ public sealed class RefineryYieldTests
     {
         var s = new Settings { MethodBaseYields = null!, StationModifierOverrides = null! };
 
-        Assert.Equal(98, RefineryYield.PercentFor("Gold", s, Fixture()));
+        Assert.Equal(47.25, RefineryYield.PercentFor("Gold", s, Fixture()), 6);
     }
 
     [Fact]
     public void PercentFor_CaseInsensitive_AfterJsonRoundTrip()
     {
         var s = new Settings { RefineryStation = "  refinement center - LEVSKI " };
-        s.MethodBaseYields["FERRON EXCHANGE"] = 95;
+        s.MethodBaseYields["FERRON EXCHANGE"] = 50;
         s.StationModifierOverrides["REFINEMENT CENTER - levski"] =
             new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase) { ["SAVRILIUM"] = 3 };
 
         var loaded = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(s))!;
 
-        Assert.Equal(98, RefineryYield.PercentFor("savrilium", loaded, Fixture())); // Ferron 95 + override 3
-        Assert.Equal(100, RefineryYield.PercentFor("gold", loaded, Fixture()));     // 95 + UEX 5
+        Assert.Equal(51.5, RefineryYield.PercentFor("savrilium", loaded, Fixture()), 6); // Ferron 50 x 1.03 override
+        Assert.Equal(52.5, RefineryYield.PercentFor("gold", loaded, Fixture()), 6);      // 50 x 1.05 UEX
     }
+
 
     // ---- StationModifiers ----
 

@@ -397,7 +397,7 @@ public class MainViewModelTests
     {
         var vm = Vm();
         var dinyx = vm.BaseYieldRows.Single(r => r.Method == RefineryMethods.Dinyx);
-        Assert.Equal("93", dinyx.DefaultText);
+        Assert.Equal("45", dinyx.DefaultText);
 
         dinyx.OverrideText = "95";
         Assert.Equal(95, _settings.MethodBaseYields[RefineryMethods.Dinyx]);

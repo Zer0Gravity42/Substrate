@@ -13,21 +13,24 @@ public static class RefineryMethods
     /// <summary>The three highest-yield methods.</summary>
     public static IReadOnlyList<string> TopYield { get; } = [Dinyx, Pyrometric, Ferron];
 
-    /// <summary>Base yield in percent per method. Community estimate for 4.10.1, unverified in game.</summary>
+    /// <summary>
+    /// Base yield in percent of the ore SCU per method since patch 4.5 (high-tier methods 45 %; the moderate and low
+    /// tiers would be 38.25 and 31.5). A station bonus multiplies it. Checked against one Levski Ferron Exchange order.
+    /// </summary>
     public static IReadOnlyDictionary<string, double> DefaultBaseYields { get; } =
         new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
         {
-            [Dinyx] = 93,
-            [Ferron] = 90,
-            [Pyrometric] = 88,
+            [Dinyx] = 45,
+            [Ferron] = 45,
+            [Pyrometric] = 45,
         };
 }
 
-/// <summary>Expected refinery yield of an ore: best method base yield plus the station's modifier, capped at 100.</summary>
+/// <summary>Expected refinery yield of an ore: best method base yield times (1 + the station bonus / 100), kept within 0..100.</summary>
 public static class RefineryYield
 {
     /// <summary>
-    /// clamp(max over <see cref="RefineryMethods.TopYield"/> of base yield + modifier, 0, 100). A method's base
+    /// clamp(max over <see cref="RefineryMethods.TopYield"/> of base yield x (1 + modifier / 100), 0, 100). A method's base
     /// yield is the user's value when it is finite and within 0..100, else the default. The modifier is the
     /// user's override for (station, ore) when finite, else the UEX value, else 0. The station is
     /// <see cref="Settings.RefineryStation"/>, or <see cref="RefineryMethods.DefaultStation"/> when blank.
@@ -66,7 +69,7 @@ public static class RefineryYield
             modifier = fromUex;
         }
 
-        return Math.Clamp(best + modifier, 0, 100);
+        return Math.Clamp(best * (1 + modifier / 100), 0, 100);
     }
 
     private static double BaseYield(string method, Dictionary<string, double>? user) =>
