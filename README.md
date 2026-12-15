@@ -13,7 +13,7 @@
 ## Description
 
 Substrate reads your screen while you mine in Star Citizen. It shows what each rock holds: the ores, the SCU, a rough
-sell value, and whether your ship can break it. It also tracks your refinery orders, shows where each ore can be found,
+sell value after refining, and whether your ship can break it. It also tracks your refinery orders, shows where each ore can be found,
 which blueprints use it, and how far your mining career has got.
 
 ## Basics
@@ -62,7 +62,7 @@ Later versions install from inside the app (see Updates).
   </tr>
   <tr>
     <td align="center"><img src="docs/readme/icons/scu-cargo.svg" width="24" alt=""></td>
-    <td>SCU and a rough sell value for each scan panel row.</td>
+    <td>SCU and a rough sell value after refining for each scan panel row, priced at the best recent buyer.</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/readme/icons/cannot-break.svg" width="24" alt=""></td>
