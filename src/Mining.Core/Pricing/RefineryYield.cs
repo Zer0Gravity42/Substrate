@@ -2,20 +2,24 @@ using Mining.Core.Config;
 
 namespace Mining.Core.Pricing;
 
-/// <summary>The refinery methods the yield estimate considers, with their default base yields.</summary>
+/// <summary>The refinery methods the yield estimate knows, with their default base yields.</summary>
 public static class RefineryMethods
 {
     public const string Dinyx = "Dinyx Solventation", Pyrometric = "Pyrometric Chromalysis", Ferron = "Ferron Exchange";
+    public const string Electrostarolysis = "Electrostarolysis", Gaskin = "Gaskin Process", Thermonatic = "Thermonatic Deposition";
+    public const string Cormack = "Cormack Method", Kazen = "Kazen Winnowing", Xcr = "XCR Reaction";
 
     /// <summary>The refinery shown first in the app: the user's home station.</summary>
     public const string DefaultStation = "Refinement Center - Levski";
 
-    /// <summary>The three highest-yield methods.</summary>
+    /// <summary>The three highest-yield methods. With no method named, the estimate uses the best of these.</summary>
     public static IReadOnlyList<string> TopYield { get; } = [Dinyx, Pyrometric, Ferron];
 
     /// <summary>
-    /// Base yield in percent of the ore SCU per method since patch 4.5 (high-tier methods 45 %; the moderate and low
-    /// tiers would be 38.25 and 31.5). A station bonus multiplies it. Checked against one Levski Ferron Exchange order.
+    /// Base yield in percent of the ore SCU per method since patch 4.5: 45 for the high tier, 38.25 for the moderate
+    /// tier and 31.5 for the low tier (45 x 1.00, 0.85, 0.70). Tiers from UEX's refinery method ratings, which put
+    /// Thermonatic in the moderate tier. A station bonus multiplies the base. The high tier is checked against one
+    /// Levski Ferron Exchange order; the lower tiers are not yet checked against an order.
     /// </summary>
     public static IReadOnlyDictionary<string, double> DefaultBaseYields { get; } =
         new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
@@ -23,6 +27,12 @@ public static class RefineryMethods
             [Dinyx] = 45,
             [Ferron] = 45,
             [Pyrometric] = 45,
+            [Electrostarolysis] = 38.25,
+            [Gaskin] = 38.25,
+            [Thermonatic] = 38.25,
+            [Cormack] = 31.5,
+            [Kazen] = 31.5,
+            [Xcr] = 31.5,
         };
 }
 
@@ -41,7 +51,7 @@ public static class RefineryYield
 
     /// <summary>
     /// The same estimate for a named station and method, as a finished order recorded them: a method among
-    /// <see cref="RefineryMethods.TopYield"/> uses only its own base yield, any other (or null) the best one; a non-blank
+    /// known method name (any in <see cref="RefineryMethods.DefaultBaseYields"/>) uses only its own base yield, any other (or null) the best high-tier one; a non-blank
     /// <paramref name="station"/> replaces <see cref="Settings.RefineryStation"/>.
     /// </summary>
     public static double PercentFor(string oreName, Settings settings, StationModifiers? uex, string? station, string? method)
@@ -49,7 +59,7 @@ public static class RefineryYield
         ArgumentNullException.ThrowIfNull(settings);
 
         var best = double.MinValue;
-        var named = RefineryMethods.TopYield.FirstOrDefault(m => string.Equals(m, method?.Trim(), StringComparison.OrdinalIgnoreCase));
+        var named = !string.IsNullOrWhiteSpace(method) && RefineryMethods.DefaultBaseYields.ContainsKey(method.Trim()) ? method.Trim() : null;
         foreach (var m in named is null ? RefineryMethods.TopYield : [named])
             best = Math.Max(best, BaseYield(m, settings.MethodBaseYields));
 

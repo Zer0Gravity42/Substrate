@@ -395,9 +395,11 @@ five orders (SCU out divided by SCU in, from the terminal). Any other ore uses t
 how far all your orders fell short of it. Until you have a finished order the formula stands on its
 own: the best of Dinyx, Ferron and Pyrometric (editable base yields, default 45 % of the ore's SCU
 each since patch 4.5), multiplied by 1 plus the selected station's bonus for that ore (UEX value, or
-your own). Levski Iron, for example, is 45 % x 1.08 = 48.6 %. The default station is Levski. The base
-is a community figure checked against one real order, so the estimate gets closer after your first
-orders. Fees and refining time are not modelled. Prices come from
+your own). Levski Iron, for example, is 45 % x 1.08 = 48.6 %. The default station is Levski. The high
+tier is checked against one real order. A finished order records its method, and an order at a moderate
+method (Electrostarolysis, Gaskin, Thermonatic: 38.25 %) or a low one (Cormack, Kazen, XCR: 31.5 %) uses
+that method's base. The rock estimate still assumes the best high method, so it runs high for a station
+where you refine with a lower one. Fees and refining time are not modelled. Prices come from
 UEX's public API at run time (the app's only network use; nothing about you is sent) and are cached;
 the window shows when they were last updated.
 

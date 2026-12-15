@@ -65,6 +65,41 @@ public sealed class RefineryYieldTests
         Assert.Equal(3.16, 6.5 * percent / 100, 2);
     }
 
+    [Theory]
+    [InlineData("Electrostarolysis", 38.25)]
+    [InlineData("Gaskin Process", 38.25)]
+    [InlineData("Thermonatic Deposition", 38.25)]
+    [InlineData("Cormack Method", 31.5)]
+    [InlineData("Kazen Winnowing", 31.5)]
+    [InlineData("XCR Reaction", 31.5)]
+    public void Every_method_has_its_tier_base(string method, double expected)
+    {
+        Assert.Equal(expected, RefineryMethods.DefaultBaseYields[method], 6);
+    }
+
+    [Fact]
+    public void A_moderate_method_at_Levski_uses_its_own_base()
+    {
+        // Iron at Levski is +8. 38.25 x 1.08 = 41.31 %, so 6.5 SCU in gives 2.685 SCU out.
+        var uex = StationModifiers.FromUexJson("""{"status":"ok","data":[{"commodity_name":"Iron (Ore)","terminal_name":"Refinement Center - Levski","value":8}]}""", Now);
+
+        var percent = RefineryYield.PercentFor("Iron", new Settings(), uex, Levski, "Gaskin Process");
+
+        Assert.Equal(41.31, percent, 6);
+    }
+
+    [Fact]
+    public void A_low_method_uses_its_own_base_even_when_a_high_one_would_be_better()
+    {
+        Assert.Equal(31.5, RefineryYield.PercentFor("Unobtainium", new Settings(), null, null, "Cormack Method"), 6);
+    }
+
+    [Fact]
+    public void No_method_still_means_the_best_high_method()
+    {
+        Assert.Equal(45, RefineryYield.PercentFor("Unobtainium", new Settings(), null, null, null), 6);
+    }
+
     [Fact]
     public void PercentFor_NoUexData_IsBestDefault()
     {
