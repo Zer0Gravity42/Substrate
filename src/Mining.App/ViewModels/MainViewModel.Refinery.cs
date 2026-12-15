@@ -63,6 +63,7 @@ public sealed partial class MainViewModel
         set
         {
             _ledger = value ?? new RefineryLedger();
+            RelearnYields();
             RecordDoneOrders();
         }
     }
@@ -71,7 +72,14 @@ public sealed partial class MainViewModel
     public Func<string, double?>? PricePerScu { get; set; }
 
     private double? SellPrice(string material) =>
-        _sell?.For(material) is { Count: > 0 } points ? (double)points.Max(p => p.PricePerScu) : null;
+        BuyerPrice.Best(material, _sell, _prices, DateTimeOffset.UtcNow) is { } buyer ? (double)buyer.PricePerScu : null;
+
+    private LearnedYields _learnedYields = LearnedYields.None;
+
+    /// <summary>What the finished refinery orders in the ledger really returned; the reader prices rocks with it.</summary>
+    public LearnedYields LearnedYields => _learnedYields;
+
+    private void RelearnYields() => Volatile.Write(ref _learnedYields, LearnedYields.From(_ledger.Entries));
 
     /// <summary>Puts a finished order in the ledger (once: the ledger ignores an Id it has) and counts it for the shared stats.</summary>
     private void RecordFinished(RefineryOrder order)
@@ -83,6 +91,7 @@ public sealed partial class MainViewModel
                 if (_ledger.Add(entry)) added.Add(entry);
             if (added.Count > 0)
             {
+                RelearnYields();
                 _stats?.RefineryFinished(added);
                 RefreshCareer();
             }
@@ -283,7 +292,8 @@ public sealed partial class MainViewModel
     /// </summary>
     private decimal? OrderValue(RefineryOrder o)
     {
-        if (_prices is not { } book) return null;
+        if (_prices is null && _sell is null) return null;
+        var now = DateTimeOffset.UtcNow;
         if (o.Parts.Count > 0)
         {
             decimal sum = 0;
@@ -291,7 +301,7 @@ public sealed partial class MainViewModel
             foreach (var p in o.Parts.Where(p => p.Yield > 0))
             {
                 var name = _catalog.Find(p.Material)?.Name ?? p.Material;
-                if (book.RefinedPricePerScu(name) is not { } price) continue;
+                if (BuyerPrice.Best(name, _sell, _prices, now) is not { PricePerScu: var price }) continue;
                 sum += SellValue.Estimate(p.Yield / 100.0, price);
                 any = true;
             }
@@ -299,8 +309,8 @@ public sealed partial class MainViewModel
         }
         var names = o.Contents.Split([',', ';', '+', '/', '&'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (names.Length != 1 || o.Scu <= 0 || _catalog.Find(names[0]) is not { } ore) return null;
-        if (book.RefinedPricePerScu(ore.Name) is not { } each) return null;
-        return SellValue.Estimate(o.Scu, each, RefineryYield.PercentFor(ore.Name, _get(), _yields));
+        if (BuyerPrice.Best(ore.Name, _sell, _prices, now) is not { PricePerScu: var each }) return null;
+        return SellValue.Estimate(o.Scu, each, LearnedYields.Estimate(ore.Name, _get(), _yields).Percent);
     }
 
     private static string AutoDetail(RefineryOrder o)

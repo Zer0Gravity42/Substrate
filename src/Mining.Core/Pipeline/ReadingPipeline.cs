@@ -44,6 +44,8 @@ public sealed class ReadingPipeline
     private readonly Func<PriceBook?> _prices;
     private readonly Func<StationModifiers?> _yields;
     private readonly Func<MarketBook?> _market;
+    private readonly Func<SellBook?> _sell;
+    private readonly Func<LearnedYields?> _learned;
     private readonly AlertEngine _alerts;
     private readonly SessionLog _log;
     private readonly ReaderHealth _health;
@@ -60,9 +62,11 @@ public sealed class ReadingPipeline
 
     public ReadingPipeline(IFrameSource frames, IPingReader pings, IPanelReader panel, IForegroundProbe focus, OreCatalog catalog,
         Func<Settings> settings, Func<PriceBook?> prices, Func<StationModifiers?> yields, AlertEngine alerts, SessionLog log, ReaderHealth health, Func<DateTime> clock,
-        Func<MarketBook?>? market = null, OreQualities? qualities = null)
+        Func<MarketBook?>? market = null, OreQualities? qualities = null, Func<SellBook?>? sell = null, Func<LearnedYields?>? learned = null)
     {
         _market = market ?? (() => null);
+        _sell = sell ?? (() => null);
+        _learned = learned ?? (() => null);
         // Qualities are checked against each ore's own values only where a table is given (the app gives its own).
         _hold = new RockHold(catalog, qualities);
         _frames = frames ?? throw new ArgumentNullException(nameof(frames));
@@ -185,31 +189,52 @@ public sealed class ReadingPipeline
         var summary = MostProfitable(ScuCalculator.Summarise(reading, _catalog), settings);
         var values = new string?[summary.Rows.Count];
         MarketFigure?[]? markets = null;
+        RowSale?[]? sales = null;
         var book = settings.ShowSellValue ? _prices() : null;
+        var sell = settings.ShowSellValue ? Safe(_sell) : null;
         var mode = settings.PriceMode;
         var market = settings.ShowSellValue && mode != PriceMode.InGame ? MarketListings() : null;
-        if (book is not null || market is not null)
+        if (book is not null || sell is not null || market is not null)
         {
             var yields = StationYields();
+            var learned = Safe(_learned) ?? LearnedYields.None;
+            var now = new DateTimeOffset(_clock());
             for (var i = 0; i < values.Length; i++)
             {
                 var row = summary.Rows[i];
                 if (row.IsInert)
                     continue;
-                var yieldPercent = RefineryYield.PercentFor(row.OreName, settings, yields);
-                var inGame = book?.RefinedPricePerScu(row.OreName);
-                var figure = market is null ? null : MarketFor(row, market, inGame, mode, yieldPercent);
+                var estimate = learned.Estimate(row.OreName, settings, yields);
+                var buyer = BuyerPrice.Best(row.OreName, sell, book, now);
+                decimal? inGame = buyer?.PricePerScu;
+                var figure = market is null ? null : MarketFor(row, market, inGame, mode, estimate.Percent);
                 if (figure is not null)
                     (markets ??= new MarketFigure?[values.Length])[i] = figure;
 
                 // The market figure replaces the in-game one only in MarketOnly, and only when it exists.
                 if (figure is { ReplacesInGame: true })
                     values[i] = figure.Text;
-                else if (inGame is decimal price)
-                    values[i] = SellValue.Format(SellValue.Estimate(row.Scu, price, yieldPercent));
+                else if (buyer is not null)
+                {
+                    values[i] = SellValue.Format(SellValue.Estimate(row.Scu, buyer.PricePerScu, estimate.Percent));
+                    (sales ??= new RowSale?[values.Length])[i] = new RowSale(buyer.Terminal, buyer.PricePerScu, estimate.Percent, estimate.Source);
+                }
             }
         }
-        return new PanelView(reading, validation, summary, values, markets);
+        return new PanelView(reading, validation, summary, values, markets, RowSales: sales);
+    }
+
+    /// <summary>The provider's value, or null when it throws (the figure then falls back to what is left).</summary>
+    private static T? Safe<T>(Func<T?> provider) where T : class
+    {
+        try
+        {
+            return provider();
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -220,16 +245,19 @@ public sealed class ReadingPipeline
     private PanelSummary MostProfitable(PanelSummary summary, Settings settings)
     {
         var book = _prices();
-        if (book is null)
+        var sell = Safe(_sell);
+        if (book is null && sell is null)
             return summary;
         var yields = StationYields();
+        var learned = Safe(_learned) ?? LearnedYields.None;
+        var now = new DateTimeOffset(_clock());
         ScuRow? best = null;
         var bestValue = 0m;
         foreach (var row in summary.Rows)
         {
-            if (row.IsInert || book.RefinedPricePerScu(row.OreName) is not decimal price)
+            if (row.IsInert || BuyerPrice.Best(row.OreName, sell, book, now) is not { } buyer)
                 continue;
-            var value = SellValue.Estimate(row.Scu, price, RefineryYield.PercentFor(row.OreName, settings, yields));
+            var value = SellValue.Estimate(row.Scu, buyer.PricePerScu, learned.Estimate(row.OreName, settings, yields).Percent);
             if (value > bestValue)
                 (best, bestValue) = (row, value);
         }

@@ -33,16 +33,25 @@ public static class RefineryYield
     /// <see cref="Settings.RefineryStation"/>, or <see cref="RefineryMethods.DefaultStation"/> when blank.
     /// All keys are matched case-insensitively (and trimmed), whatever the dictionaries' comparers.
     /// </summary>
-    public static double PercentFor(string oreName, Settings settings, StationModifiers? uex)
+    public static double PercentFor(string oreName, Settings settings, StationModifiers? uex) =>
+        PercentFor(oreName, settings, uex, null, null);
+
+    /// <summary>
+    /// The same estimate for a named station and method, as a finished order recorded them: a method among
+    /// <see cref="RefineryMethods.TopYield"/> uses only its own base yield, any other (or null) the best one; a non-blank
+    /// <paramref name="station"/> replaces <see cref="Settings.RefineryStation"/>.
+    /// </summary>
+    public static double PercentFor(string oreName, Settings settings, StationModifiers? uex, string? station, string? method)
     {
         ArgumentNullException.ThrowIfNull(settings);
 
         var best = double.MinValue;
-        foreach (var method in RefineryMethods.TopYield)
-            best = Math.Max(best, BaseYield(method, settings.MethodBaseYields));
+        var named = RefineryMethods.TopYield.FirstOrDefault(m => string.Equals(m, method?.Trim(), StringComparison.OrdinalIgnoreCase));
+        foreach (var m in named is null ? RefineryMethods.TopYield : [named])
+            best = Math.Max(best, BaseYield(m, settings.MethodBaseYields));
 
-        var station = string.IsNullOrWhiteSpace(settings.RefineryStation)
-            ? RefineryMethods.DefaultStation
+        station = !string.IsNullOrWhiteSpace(station) ? station.Trim()
+            : string.IsNullOrWhiteSpace(settings.RefineryStation) ? RefineryMethods.DefaultStation
             : settings.RefineryStation.Trim();
         var ore = oreName?.Trim() ?? "";
 

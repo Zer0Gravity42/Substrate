@@ -382,12 +382,23 @@ the tests.
 
 ## Sell value and price modes
 
-Each panel row can show a faint estimated value: ore SCU x refining yield x the UEX in-game refined
-price. Yield is the best of Dinyx, Ferron and Pyrometric (editable base yields, defaults 93 / 90 /
-88 %, unverified) plus the selected station's modifier for that ore (UEX value, or your own),
-capped at 100 %. Default station: Levski. Fees and refining time are not modelled. Prices come from
-UEX's public API at run time (the app's only network use; nothing about you is sent) and are
-cached; the window shows when they were last updated.
+Each panel row can show a faint estimated value: the ore's SCU, times what the refinery returns, times
+the best price any terminal pays for the refined ore. The scan detail names the terminal and the yield
+used under each row.
+
+The price is the highest per-SCU price among terminals whose UEX report is under a week old. Older
+reports are skipped, since one stale spike would inflate every rock. With no recent report for an ore
+the row falls back to UEX's general price for it, and the detail line says so.
+
+The yield comes from your own refinery orders. An ore you have refined uses the average of its last
+five orders (SCU out divided by SCU in, from the terminal). Any other ore uses the formula scaled by
+how far all your orders fell short of it. Until you have a finished order the formula stands on its
+own: the best of Dinyx, Ferron and Pyrometric (editable base yields, defaults 93 / 90 / 88 %,
+unverified) plus the selected station's modifier for that ore (UEX value, or your own), capped at
+100 %. The default station is Levski. Real yields can be well below that, so the
+estimate gets closer after your first order. Fees and refining time are not modelled. Prices come from
+UEX's public API at run time (the app's only network use; nothing about you is sent) and are cached;
+the window shows when they were last updated.
 
 The price mode (Overlay section, under **Show sell value**):
 

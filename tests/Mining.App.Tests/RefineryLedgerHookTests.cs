@@ -47,6 +47,31 @@ public class RefineryLedgerHookTests
     }
 
     [Fact]
+    public void A_finished_order_teaches_the_reader_what_the_refinery_returns()
+    {
+        var (vm, book, _) = Make();
+        Assert.True(vm.LearnedYields.IsEmpty);
+
+        book.Put(Read("a", TimeSpan.FromMinutes(30)));
+        _now = _now.AddMinutes(31);
+        vm.TickOrders();
+
+        // 8 SCU in, 4 out (the fixture spells the ore "Quantanium").
+        var estimate = vm.LearnedYields.Estimate("Quantanium", new Settings(), null);
+        Assert.Equal(Mining.Core.Pricing.YieldSource.Orders, estimate.Source);
+        Assert.Equal(50.0, estimate.Percent, 6);
+    }
+
+    [Fact]
+    public void Orders_already_in_the_ledger_count_when_it_is_set()
+    {
+        var ledger = new RefineryLedger();
+        ledger.Add(new LedgerEntry("x:0", "2026-12-12", "Levski", "Ferron Exchange", "Iron", 521, 6.5, 3.16, null, null, 16, false));
+        var (vm, _, _) = Make(ledger: ledger);
+        Assert.Equal(48.6, vm.LearnedYields.Estimate("Iron", new Settings(), null).Percent, 1);
+    }
+
+    [Fact]
     public void An_order_collected_before_the_tick_is_still_recorded()
     {
         var (vm, book, ledger) = Make();

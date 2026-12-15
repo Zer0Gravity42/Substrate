@@ -421,6 +421,8 @@ public sealed partial class MainViewModel : ObservableObject
                     var marketText = market is null ? "" : $"  ·  market {market.Text} aUEC";
                     var top = ReferenceEquals(row, summary.Top) ? "  (top)" : "";
                     lines.Add($"{row.Percent.ToString("0.##", Inv)}%  {row.OreName}  Q{row.Quality.ToString(Inv)}  ·  {row.Scu.ToString("0.##", Inv)} SCU{inGame}{marketText}{top}");
+                    if (p.RowSales is { } sales && i < sales.Count && sales[i] is { } sale && market is not { ReplacesInGame: true })
+                        lines.Add(SaleLine(sale));
                     if (market is not null)
                         lines.AddRange(MarketLines(row, market));
                 }
@@ -432,6 +434,21 @@ public sealed partial class MainViewModel : ObservableObject
             }
             return lines;
         }
+    }
+
+    /// <summary>How a row's in-game value was worked out, indented under the row: the buyer, its price and the yield used.</summary>
+    private static string SaleLine(RowSale sale)
+    {
+        var buyer = sale.Terminal.Length > 0
+            ? $"best buyer {sale.Terminal}, {sale.PricePerScu.ToString("N0", Inv)}/SCU"
+            : $"UEX average {sale.PricePerScu.ToString("N0", Inv)}/SCU (no terminal report in the last week)";
+        var source = sale.YieldSource switch
+        {
+            YieldSource.Orders => "from your refinery orders",
+            YieldSource.Scaled => "scaled from your refinery orders",
+            _ => "estimate; no refinery orders of yours yet",
+        };
+        return $"      {buyer}; {sale.YieldPercent.ToString("0.#", Inv)}% yield ({source})";
     }
 
     /// <summary>The listings behind a row's market figure, indented under the row.</summary>

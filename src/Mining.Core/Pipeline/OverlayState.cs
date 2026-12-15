@@ -19,6 +19,12 @@ public sealed record PingView(PingResult Result, TagView Tag);
 public sealed record MarketFigure(decimal PerScu, decimal Value, string Text, IReadOnlyList<MarketListing> Listings, bool ReplacesInGame);
 
 /// <summary>
+/// How a row's in-game value was worked out: the buyer and its price per SCU, and the refinery yield applied with where
+/// that yield came from. Terminal is empty when the price is UEX's general one (no recent terminal report).
+/// </summary>
+public sealed record RowSale(string Terminal, decimal PricePerScu, double YieldPercent, YieldSource YieldSource);
+
+/// <summary>
 /// RowValues is aligned with Reading.Rows: formatted value text such as "163k", or null for inert rows,
 /// when prices are off, or when no price exists. In <see cref="PriceMode.MarketOnly"/> a row with a market
 /// figure has the market text here. RowMarkets, when not null, is aligned the same way: the market figure
@@ -27,7 +33,7 @@ public sealed record MarketFigure(decimal PerScu, decimal Value, string Text, IR
 /// it then carries <see cref="PendingValidation"/>, no summary and no values, so it is never shown, alerted or logged.
 /// </summary>
 public sealed record PanelView(PanelReading Reading, PanelValidation Validation, PanelSummary? Summary, IReadOnlyList<string?> RowValues,
-    IReadOnlyList<MarketFigure?>? RowMarkets = null, bool Pending = false)
+    IReadOnlyList<MarketFigure?>? RowMarkets = null, bool Pending = false, IReadOnlyList<RowSale?>? RowSales = null)
 {
     /// <summary>The validation of a pending panel: not (yet) valid.</summary>
     public static readonly PanelValidation PendingValidation = new(false, "Waiting for a second, agreeing read");

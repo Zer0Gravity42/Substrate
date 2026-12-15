@@ -9,6 +9,7 @@ using Mining.Core.Ores;
 using Mining.Core.Pipeline;
 using Mining.Core.Pricing;
 using Mining.Core.Reading;
+using Mining.Core.Refining;
 
 namespace Mining.Core.Tests;
 
@@ -231,12 +232,13 @@ public sealed class MarketTests : IDisposable
             new CompositionRow(80, "INERT MATERIALS", 0, new PixelRect(110, 330, 380, 24)),
         ], 0.95);
 
-    private PanelView Tick(Settings settings, PriceBook? prices, Func<MarketBook?> market, PanelReading? rock = null)
+    private PanelView Tick(Settings settings, PriceBook? prices, Func<MarketBook?> market, PanelReading? rock = null,
+        SellBook? sell = null, LearnedYields? learned = null)
     {
         using var log = new SessionLog(Path.Combine(_dir, Guid.NewGuid().ToString("N")), () => Now.DateTime);
         var pipeline = new ReadingPipeline(new OneFrame(), new NoPings(), new OnePanel(rock ?? LindiniumRock()), new Focused(), Catalog,
             () => settings, () => prices, () => null, new AlertEngine(() => settings, Catalog), log, new ReaderHealth(),
-            () => Now.DateTime, market);
+            () => Now.DateTime, market, null, sell is null ? null : () => sell, learned is null ? null : () => learned);
         pipeline.Tick(); // a valid panel is shown when a second read agrees
         var state = pipeline.Tick();
         Assert.Equal(EngineStatus.Active, state.Status);
@@ -261,6 +263,39 @@ public sealed class MarketTests : IDisposable
     }
 
     private static PriceBook InGame() => PriceBook.FromUexJson(LindiniumPrice, Now);
+
+    [Fact]
+    public void Pipeline_ValueUsesTheBestRecentBuyerAndSaysWhoIt_Is()
+    {
+        // 2 SCU Lindinium at the default 93 % yield: 2 x 0.93 x 51,000 = 94,860, not the 46,915 average (87,262).
+        var sell = SellBook.FromUexJson($$"""
+            {"status":"ok","data":[
+              {"commodity_name":"Lindinium","terminal_name":"TDD Area 18","price_sell":51000,"date_modified":{{Now.AddDays(-1).ToUnixTimeSeconds()}}},
+              {"commodity_name":"Lindinium","terminal_name":"Stale Outpost","price_sell":90000,"date_modified":{{Now.AddDays(-20).ToUnixTimeSeconds()}}}]}
+            """, Catalog, Now);
+
+        var panel = Tick(new Settings(), InGame(), () => null, sell: sell);
+
+        Assert.Equal("95k", panel.RowValues[0]);
+        var sale = panel.RowSales![0]!;
+        Assert.Equal("TDD Area 18", sale.Terminal);
+        Assert.Equal(51000m, sale.PricePerScu);
+        Assert.Equal(YieldSource.Formula, sale.YieldSource);
+    }
+
+    [Fact]
+    public void Pipeline_ValueUsesTheYieldYourOrdersReturned()
+    {
+        // The player's orders returned 50 % of Lindinium: 2 x 0.5 x 46,915 = 46,915.
+        var learned = LearnedYields.From([new LedgerEntry("a", "2026-12-12", "Levski", "Ferron Exchange", "Lindinium", 900, 10.0, 5.0, null, null, 10, false)]);
+
+        var panel = Tick(new Settings(), InGame(), () => null, learned: learned);
+
+        Assert.Equal("47k", panel.RowValues[0]);
+        Assert.Equal(50.0, panel.RowSales![0]!.YieldPercent, 6);
+        Assert.Equal(YieldSource.Orders, panel.RowSales![0]!.YieldSource);
+        Assert.Equal("", panel.RowSales![0]!.Terminal); // no terminal report: UEX's general price
+    }
 
     // Three Lindinium Q950 sell listings: median - 10,000, median, median + 10,000 (well inside the 5x spread).
     private static MarketBook Market(decimal median) =>
